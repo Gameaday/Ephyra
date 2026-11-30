@@ -7,6 +7,15 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 ---
 
 ## [Unreleased]
+### 🧭 Navigation — back at a tab root returns to Library before exiting (2026-11-30)
+- **Back from Updates, History, Browse or More now goes to the Library tab first; back again
+  exits.** Exiting straight out of the app from any tab lost the place the gesture was
+  supposed to return to (owner report). The walk is deliberately NOT the tab-visit history
+  removed on 2026-11-08 — that one ping-ponged between the two most recent tabs because its
+  target moved with every press. This walk has a fixed target, so it terminates, and it
+  reuses the tab-switch navigate, so each tab's state survives and the arrival renders as
+  the peer slide. The structural gate pinning the old exit behaviour was amended to pin the
+  new contract and keep the history-walk machinery banned.
 ### 🧭 Navigation — the system's back preview shrank in-app surfaces (2026-11-30)
 - **Back gestures inside the app no longer scale the whole page.** The manifest opts into
   predictive back, but only the series screen registered a gesture handler, so on every other

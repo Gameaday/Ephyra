@@ -1,5 +1,6 @@
 package ephyra.app.ui.home
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
@@ -177,6 +178,29 @@ fun HomeScreen(
     // the pop slots ask for direction in bar order like every other slot — whichever slots
     // fire, the slide follows the bar.
 
+    // **Amended again on the owner's report (2026-11-30): back at a non-start tab root now
+    // walks to the start tab (Library) instead of exiting.** Exiting straight out of the app
+    // from any tab lost the place the gesture was supposed to return to. This is deliberately
+    // NOT the history walk the 2026-11-08 report rejected: that one ping-ponged between the
+    // two most recent tabs because its target moved with every press. This walk has a fixed
+    // target — the start tab — so it terminates: back at Library the handler is disabled and
+    // the root hand-off (MainActivity) owns back, and a second back exits. It reuses the
+    // tab-switch navigate (`popUpTo(0)` + `saveState` + `restoreState`), so each tab's state
+    // survives and the arrival renders as the peer slide, not a system preview.
+    val currentTabRoute by bottomNavController.currentBackStackEntryAsState()
+    BackHandler(
+        enabled = currentTabRoute?.destination?.route != null &&
+            currentTabRoute?.destination?.route != TAB_ROOT_ROUTES.first(),
+    ) {
+        bottomNavController.navigate(TAB_ROOT_ROUTES.first()) {
+            popUpTo(0) {
+                inclusive = true
+                saveState = true
+            }
+            launchSingleTop = true
+            restoreState = true
+        }
+    }
     LaunchedEffect(Unit) {
         HomeScreen.openTabEvent.collect { tab ->
             val homeTab = when (tab) {

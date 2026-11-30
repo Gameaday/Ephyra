@@ -86,25 +86,34 @@ class TabNavControllerLifetimeTest {
     }
 
     @Test
-    fun `back at a tab root exits instead of hopping to the previous tab`() {
+    fun `back at a non-start tab root walks to the start tab, then exits`() {
         val home = sourceFile("app/src/main/java/ephyra/app/ui/home/HomeScreen.kt")
         // Comments stripped: the prose above the tab shell *names* the removed walk to explain
         // it, so a raw readText() would let the description of the defect trip a rule about it.
         val text = codeOf(home)
 
-        // **This rule is a deliberate reversal of an earlier one, on the owner's defect report
-        // (2026-11-08).** The tab shell used to intercept back and walk a tab-visit history: back
-        // at a main tab after visiting another main tab navigated to that tab - pressed again, it
-        // swapped between the two most recent tabs - instead of leaving, and the gesture replayed
-        // a tab-slide animation the predictive-back hand-off never previews. The earlier rule
-        // asserted the walk existed; it encoded the defect as a contract. Back at a peer
-        // destination now exits to the system, per Android's top-level guidance; each tab's
-        // state survives through the tab strip's saveState/restoreState, not a history.
+        // **This rule supersedes two earlier ones on the owner's report (2026-11-30).** The
+        // tab shell first walked a tab-visit HISTORY (removed 2026-11-08: back hopped between
+        // the two most recent tabs, a ping-pong that read as a glitch), then exited at every
+        // tab root (2026-11-11, which also required popUpTo(0) tab switches). The owner then
+        // reported that exiting straight out of the app from any tab lost the place the
+        // gesture was supposed to return to. The contract is now a walk to the FIXED start
+        // tab: back at a non-start tab goes to Library, back again exits. A fixed target
+        // terminates, so the 2026-11-08 ping-pong cannot return: the handler only ever
+        // navigates to the start tab, and at Library it is disabled and the root hand-off
+        // owns back.
         assertTrue(
-            !text.contains("BackHandler"),
-            "HomeScreen must not intercept back at the tab shell: the tab-history walk hopped " +
-                "between the two most recent tabs on back (the reported defect), where the system " +
-                "back should exit through the predictive-back hand-off.",
+            text.contains("BackHandler"),
+            "HomeScreen must intercept back at a non-start tab root and walk to the start tab " +
+                "(the owner's 2026-11-30 report): exiting straight out of the app from any tab " +
+                "loses the place the gesture was supposed to return to.",
+        )
+        assertTrue(
+            Regex("BackHandler\\(").containsMatchIn(text) &&
+                Regex("TAB_ROOT_ROUTES\\.first\\(\\)").containsMatchIn(text),
+            "the back walk must target the start tab via TAB_ROOT_ROUTES.first() - a history " +
+                "walk (whose target moved with every press) is the 2026-11-08 defect this file " +
+                "removed once already",
         )
         for (token in listOf("tabHistory", "appendTabHistory", "previousTabIn", "dropLastTab")) {
             assertTrue(
@@ -113,22 +122,19 @@ class TabNavControllerLifetimeTest {
             )
         }
 
-        // **Amended on the owner's second defect report (2026-11-11).** The exit above only held
-        // at the start tab: tab switching left `Library` - the graph's start destination -
-        // beneath every other tab, so back from History or Updates popped the tab stack and
-        // dropped the user into Library - the very hop this test is named after - through pop
-        // slots that also inverted the slide. Every tab-switch site must clear the stack, so no
-        // tab is ever beneath another and the gesture reaches the system from every tab root.
+        // Tab switching and the back walk all clear the stack, so no tab is ever beneath
+        // another and each tab's state survives through saveState/restoreState.
         assertTrue(
             Regex("popUpTo\\(0\\)").containsMatchIn(text),
             "Tab switching must clear the tab stack (popUpTo(0)): with the start destination left " +
                 "beneath every other tab, back from a non-start tab popped the stack and dropped " +
-                "the user into Library instead of leaving through the system hand-off.",
+                "the user into Library through pop slots that also inverted the slide.",
         )
         assertTrue(
-            Regex("inclusive = true").findAll(text).count() >= 3,
-            "All three tab-switch sites - the openTab event, the bar item and the rail item - must " +
-                "clear the stack inclusively; one site left behind reintroduces the hop from that tab.",
+            Regex("inclusive = true").findAll(text).count() >= 4,
+            "All four clear-the-stack sites - the openTab event, the bar item, the rail item and " +
+                "the back walk - must clear the stack inclusively; one site left behind " +
+                "reintroduces the hop from that tab.",
         )
     }
 
