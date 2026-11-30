@@ -51,7 +51,6 @@ import ephyra.presentation.core.util.system.name
 import ephyra.presentation.core.util.system.toast
 import ephyra.source.api.SourceGateway
 import ephyra.source.local.isLocal
-import eu.kanade.tachiyomi.source.online.HttpSource
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.PersistentSet
 import kotlinx.collections.immutable.persistentSetOf
@@ -529,7 +528,10 @@ class MangaViewModel @Inject constructor(
                         mangaTrackInteractor.getTracks(success.manga.id)
                     }.getOrDefault(emptyList())
                     val trackingScore = tracks.firstOrNull { it.score > 0.0 }?.score
-                    val url = (success.source as? HttpSource)?.let {
+                    // success.source is a gateway; the old raw `as? HttpSource` never matched, so the
+                    // share-recommendation dialog always shipped without a url. Unwrap through the
+                    // adapter instead.
+                    val url = success.source.asHttpSource()?.let {
                         runCatching { it.getMangaUrl(success.manga.toSManga()) }.getOrNull()
                     }
                     updateState { state ->

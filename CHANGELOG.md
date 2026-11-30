@@ -7,6 +7,18 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 ---
 
 ## [Unreleased]
+### 🌐 Webview & share — two more always-null gateway safe-casts (same fallout, 2026-11-30)
+- **Opening a source's page in the webview sends the source's headers.** `WebViewActivity`
+  safe-cast the gateway to `HttpSource` — always null — so the webview opened without the
+  source's own headers, which Cloudflare-challenged and login-walled sites need. It now
+  unwraps through `asHttpSource()`, the same fix the webview view model got.
+- **The share-recommendation dialog carries a link again.** `MangaViewModel` built the share
+  url through the same always-null cast, so the dialog shipped without one. Same adapter
+  unwrap.
+- **The UI gate bans the safe-cast form.** `SourceGatewayUiContractTest` already failed hard
+  casts (they crash) and stub identity checks (dead code); `as? HttpSource` on a gateway is
+  equally dead but reads like a null check, so the safe-cast forms join the forbidden
+  patterns.
 ### 🧭 Sources — every source mapped to id -1 and a fake language (SourceGateway migration fallout, 2026-11-30)
 - **The Sources tab lists sources again.** The repository mapped gateways onto the domain model
   by parsing the descriptor's stable string id (`legacy:123`) as a number — every legacy source

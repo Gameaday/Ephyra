@@ -33,10 +33,13 @@ class SourceGatewayUiContractTest {
     )
 
     /**
-     * Hard casts to, and identity checks against, the legacy source types. Safe casts
-     * (`as? HttpSource`) on a gateway are equally dead but read like a null check; this gate
-     * starts with the patterns that crash or can never be true, and widens only with an
-     * explicit compatibility migration.
+     * Hard casts to, and identity checks against, the legacy source types, plus the
+     * safe-cast forms. An `as? HttpSource` on a gateway is as dead as the hard cast but
+     * reads like a null check, so instead of crashing it silently disables a feature:
+     * the webview opened without the source's headers and the share-recommendation
+     * dialog shipped without a url before the safe casts were banned. The initial gate
+     * deliberately started with the crashing/never-true patterns; the safe-cast forms
+     * joined in the same-day sweep that found the last two live sites.
      */
     private val forbiddenPatterns = listOf(
         Regex("""\bas\s+HttpSource\b"""),
@@ -48,6 +51,9 @@ class SourceGatewayUiContractTest {
         Regex("""\bas\s+UnmeteredSource\b"""),
         Regex("""\bas\s+Source\b"""),
         Regex("""[!\s]is\s+StubSource\b"""),
+        // Safe casts are as dead as the hard casts above: on a gateway `as? HttpSource`
+        // is always null, so the guarded block silently never runs.
+        Regex("""\bas\?\s+(?:HttpSource|CatalogueSource|LocalSource|StubSource|ResolvableSource|ConfigurableSource|UnmeteredSource|Source)\b"""),
     )
 
     @Test

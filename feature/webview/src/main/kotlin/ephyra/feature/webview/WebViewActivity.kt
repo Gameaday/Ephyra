@@ -20,11 +20,11 @@ import ephyra.presentation.core.ui.navigation.LocalMotionPreference
 import ephyra.presentation.core.ui.navigation.effectiveReducedMotion
 import ephyra.presentation.core.ui.navigation.rememberSystemReducedMotion
 import ephyra.presentation.core.util.collectAsState
+import ephyra.presentation.core.util.system.asHttpSource
 import ephyra.presentation.core.util.system.toShareIntent
 import ephyra.presentation.core.util.system.toast
 import ephyra.presentation.core.util.view.setComposeContent
 import eu.kanade.tachiyomi.network.NetworkHelper
-import eu.kanade.tachiyomi.source.online.HttpSource
 import logcat.LogPriority
 import okhttp3.HttpUrl.Companion.toHttpUrl
 import javax.inject.Inject
@@ -59,7 +59,10 @@ class WebViewActivity : BaseActivity() {
         assistUrl = url
 
         var headers = emptyMap<String, String>()
-        (sourceManager.get(intent.extras!!.getLong(SOURCE_KEY)) as? HttpSource)?.let { source ->
+        // The source manager hands back a gateway; the legacy source, and its headers, live
+        // behind the adapter. The old raw `as? HttpSource` compiled but matched nothing, so
+        // every web view opened from a source browsed without the source headers.
+        sourceManager.get(intent.extras!!.getLong(SOURCE_KEY))?.asHttpSource()?.let { source ->
             try {
                 headers = source.headers.toMultimap().mapValues { it.value.getOrNull(0) ?: "" }
             } catch (e: Exception) {
