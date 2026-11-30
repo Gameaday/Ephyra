@@ -17,6 +17,9 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
   `filterIsInstance<HttpSource>()` over a list that no longer contains legacy sources, so it
   always searched nothing and reported no covers. It now filters on the gateway declared
   `SEARCH` capability and searches through the gateway contract.
+- **Compilation restored.** The rewrite initially logged failures via the presentation-core
+  `name` extension without importing it, which broke `:feature:manga` compilation on main;
+  the log now reads the descriptor display name directly.
 ### 🔀 Migration — source list came up empty (SourceGateway migration fallout, 2026-11-30)
 - **Migration source selection shows sources again.** Same dead-filter defect in
   `MigrationConfigViewModel`: the migration config screen offered an empty source list. The
