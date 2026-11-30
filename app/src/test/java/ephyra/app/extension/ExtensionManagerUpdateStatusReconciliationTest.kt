@@ -20,6 +20,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
 
 /**
  * Pins the update-flag reconciliation in [ExtensionManager.initExtensions].
@@ -36,6 +37,11 @@ import org.robolectric.RobolectricTestRunner
  *    stale flag" fix would pin the badge forever).
  */
 @RunWith(RobolectricTestRunner::class)
+// The repo convention pins 36 (the app's minimum): the merged test APK cannot parse below
+// it, and running at the manifest's target (37) instead spins up a brand-new sandbox whose
+// framework jar is not pre-fetched, which alone pushed the app test task past its
+// 10-minute hung-suite gate.
+@Config(sdk = [36])
 class ExtensionManagerUpdateStatusReconciliationTest {
 
     private val context: Context = ApplicationProvider.getApplicationContext()
@@ -113,7 +119,9 @@ class ExtensionManagerUpdateStatusReconciliationTest {
 
         val manager = newManager(loader, api)
         runBlocking {
-            manager.isInitialized.first { it }
+            // Bounded: if init never completes in this environment the test must fail
+            // here with a name, not hang the suite until the task-level stop.
+            withTimeout(15_000) { manager.isInitialized.first { it } }
             manager.findAvailableExtensions()
         }
         val bWithFlag = manager.installedExtensionsState.value.getValue("b")
@@ -144,7 +152,9 @@ class ExtensionManagerUpdateStatusReconciliationTest {
 
         val manager = newManager(loader, api)
         runBlocking {
-            manager.isInitialized.first { it }
+            // Bounded: if init never completes in this environment the test must fail
+            // here with a name, not hang the suite until the task-level stop.
+            withTimeout(15_000) { manager.isInitialized.first { it } }
             manager.findAvailableExtensions()
         }
         val aWithFlag = manager.installedExtensionsState.value.getValue("a")
