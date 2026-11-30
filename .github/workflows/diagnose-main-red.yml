@@ -1,0 +1,97 @@
+# TEMPORARY diagnosis workflow (throwaway branch, delete before any merge):
+# main's Build & Test on ad8050d9f produced no failing-test annotations, which means the
+# failure never reached the test-XML summariser (a compile error or a dead worker).
+# This workflow re-runs the suite with --continue and emits every diagnosis channel we
+# have (kotlin compile errors, failed tasks, failing tests) as check-run annotations,
+# which are readable without authentication.
+name: Diagnose main red
+
+on:
+  push:
+    branches:
+      - diagnose/main-red-ad8050
+
+permissions:
+  contents: read
+
+jobs:
+  diagnose:
+    name: Diagnose
+    runs-on: 'ubuntu-24.04'
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Set up JDK
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          java-version: 21
+          distribution: temurin
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
+        with:
+          cache-read-only: true
+
+      - name: Restore google-services.json
+        if: ${{ env.GOOGLE_SERVICES_JSON != '' }}
+        env:
+          GOOGLE_SERVICES_JSON: ${{ secrets.GOOGLE_SERVICES_JSON }}
+        run: echo "$GOOGLE_SERVICES_JSON" | base64 --decode > app/google-services.json
+
+      - name: Run the full unit-test suite with --continue
+        run: |
+          ./gradlew "testDebug" "UnitTest" --continue --max-workers=2 > gradle-diagnose.txt 2>&1 || true
+          tail -60 gradle-diagnose.txt > gradle-diagnose-tail.txt
+          true
+
+      - name: Kotlin compile errors (first 10)
+        if: always()
+        run: |
+          grep -E "^e: " gradle-diagnose.txt | head -10 | while IFS= read -r line; do
+            echo "::error title=Kotlin compile error::$line"
+          done
+
+      - name: Failed gradle tasks (first 10)
+        if: always()
+        run: |
+          grep -E "^> Task .*(FAILED)$" gradle-diagnose.txt | head -10 | while IFS= read -r line; do
+            echo "::error title=Failed task::$line"
+          done
+
+      - name: Failing tests (first 10)
+        if: always()
+        run: |
+          python3 - <<'PY'
+          import glob
+          import xml.etree.ElementTree as ET
+
+          files = sorted(glob.glob("**/build/test-results/testDebugUnitTest/TEST-*.xml", recursive=True))
+          failures = 0
+          for path in files:
+              try:
+                  root = ET.parse(path).getroot()
+              except Exception:
+                  continue
+              for case in root.iter("testcase"):
+                  for child in case:
+                      if child.tag not in ("failure", "error"):
+                          continue
+                      if failures >= 10:
+                          break
+                      failures += 1
+                      cls = case.get("classname", "?")
+                      name = case.get("name", "?")
+                      message = (child.get("message") or "").strip()
+                      first = message.splitlines()[0][:300] if message else "(no message)"
+                      print(f"::error title=Failing test::{cls}.{name} :: {first}")
+
+          if failures == 0:
+              print("::error title=No failing testcases::No failing <testcase> XML found; the failure is a compile error or a dead worker. Read the Kotlin-compile-error and Failed-task annotations.")
+          PY
+
+      - name: Build failure block (first 10 lines as one annotation)
+        if: always()
+        run: |
+          BLOCK=$(sed -n '/\* What went wrong:/,/^\* Try:/p' gradle-diagnose.txt | head -14 | tr '\n' '|' | cut -c1-900)
+          echo "::error title=What went wrong::$BLOCK"
