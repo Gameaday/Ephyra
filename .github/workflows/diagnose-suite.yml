@@ -1,0 +1,60 @@
+name: Diagnose suite failure
+on:
+  push:
+
+concurrency:
+  group: diagnose-suite
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  diagnose:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+
+      - name: Set up JDK
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880
+        with:
+          java-version: 21
+          distribution: temurin
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c
+
+      - name: Run unit tests, capture everything
+        run: |
+          set +e
+          ./gradlew testDebugUnitTest --max-workers=2 --continue > full_log.txt 2>&1
+          echo "exit=$?" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Extract failure evidence
+        if: always()
+        run: |
+          {
+            echo "## Gradle failure evidence"
+            echo
+            echo '~~~'
+            echo "=== first FAILURE: block ==="
+            awk '/^FAILURE: Build failed/,0' full_log.txt | head -80
+            echo
+            echo "=== kotlin compile errors (e: lines) ==="
+            grep -E '^e: ' full_log.txt | head -60
+            echo
+            echo "=== FAILED tasks ==="
+            grep -E '^> Task .*FAILED|^> .*Failed' full_log.txt | head -40
+            echo
+            echo "=== Compilation error / Uncompilable / Caused by ==="
+            grep -nE 'Compilation error|Uncompilable|Caused by|error: ' full_log.txt | head -60
+            echo
+            echo "=== last 60 lines ==="
+            tail -60 full_log.txt
+            echo '~~~'
+          } >> "$GITHUB_STEP_SUMMARY" 2>&1 || true
+      - name: Show summary location
+        if: always()
+        run: echo "Evidence written to the run summary"
