@@ -78,9 +78,9 @@ import ephyra.feature.reader.session.ReaderViewportMode
 import ephyra.feature.reader.viewer.Viewer
 import ephyra.feature.reader.viewermode.ViewerModeEffectHandler
 import ephyra.feature.reader.viewermode.ViewerModeResolver
-import ephyra.presentation.core.util.system.asHttpSource
 import ephyra.presentation.core.udf.BaseUdfViewModel
 import ephyra.presentation.core.util.manga.editCover
+import ephyra.presentation.core.util.system.asHttpSource
 import ephyra.source.local.image.LocalCoverManager
 import eu.kanade.tachiyomi.source.online.HttpSource
 import kotlinx.coroutines.CancellationException

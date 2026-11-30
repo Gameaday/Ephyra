@@ -5,6 +5,7 @@ import androidx.paging.PagingState
 import ephyra.data.room.daos.MangaDao
 import ephyra.domain.manga.interactor.NetworkToLocalManga
 import ephyra.domain.manga.model.Manga
+import ephyra.domain.source.model.Source as DomainSource
 import ephyra.domain.source.model.SourceFilter
 import ephyra.domain.source.model.SourceWithCount
 import ephyra.domain.source.model.StubSource
@@ -22,7 +23,6 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.map
 import javax.inject.Inject
-import ephyra.domain.source.model.Source as DomainSource
 
 class SourceRepositoryImpl @Inject constructor(
     private val sourceManager: SourceManager,

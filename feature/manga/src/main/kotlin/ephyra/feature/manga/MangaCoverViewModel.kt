@@ -21,9 +21,9 @@ import ephyra.domain.manga.interactor.UpdateManga
 import ephyra.domain.manga.model.Manga
 import ephyra.domain.manga.service.CoverCache
 import ephyra.domain.source.service.SourceManager
-import ephyra.presentation.core.util.system.asHttpSource
 import ephyra.presentation.core.udf.BaseUdfViewModel
 import ephyra.presentation.core.util.manga.editCover
+import ephyra.presentation.core.util.system.asHttpSource
 import ephyra.presentation.core.util.system.encoder
 import ephyra.presentation.core.util.system.getBitmapOrNull
 import ephyra.source.local.image.LocalCoverManager
