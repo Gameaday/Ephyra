@@ -15,14 +15,13 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
-import org.junit.jupiter.api.Assertions.assertFalse
-import org.junit.jupiter.api.Assertions.assertTrue
-import org.junit.jupiter.api.Test
-import org.junit.jupiter.api.Timeout
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import org.junit.runner.RunWith
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
-import java.util.concurrent.TimeUnit
 
 /**
  * Pins the update-flag reconciliation in [ExtensionManager.initExtensions].
@@ -102,7 +101,6 @@ class ExtensionManagerUpdateStatusReconciliationTest {
     }
 
     @Test
-    @Timeout(60, unit = TimeUnit.SECONDS)
     fun `reload keeps the update flag of extensions that still have a pending update`() {
         val bOnDisk = installedExt("b", 1)
         val cOnDisk = installedExt("c", 1)
@@ -135,7 +133,6 @@ class ExtensionManagerUpdateStatusReconciliationTest {
     }
 
     @Test
-    @Timeout(60, unit = TimeUnit.SECONDS)
     fun `reload drops the update flag of an extension whose update was completed`() {
         val loader = mockk<ExtensionLoader>(relaxed = true)
         val api = mockk<ExtensionApi>(relaxed = true)

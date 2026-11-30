@@ -21,6 +21,7 @@ import ephyra.feature.migration.list.models.MigratingManga.SearchResult
 import ephyra.presentation.core.udf.BaseUdfViewModel
 import ephyra.presentation.core.util.system.getMangaDetails
 import ephyra.presentation.core.util.system.getNameForMangaInfo
+import ephyra.presentation.core.util.system.asCatalogueSource
 import eu.kanade.tachiyomi.source.CatalogueSource
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
@@ -119,7 +120,7 @@ class MigrationListViewModel @Inject constructor(
         val deepSearchMode = preferences.migrationDeepSearchMode().get()
 
         val sources = preferences.migrationSources().get()
-            .mapNotNull { sourceManager.get(it) as? CatalogueSource }
+            .mapNotNull { sourceManager.get(it)?.asCatalogueSource() }
 
         for (manga in mangas) {
             if (!currentCoroutineContext().isActive) break

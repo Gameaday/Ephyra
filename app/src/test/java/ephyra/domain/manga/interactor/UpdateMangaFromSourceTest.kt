@@ -43,6 +43,7 @@ class UpdateMangaFromSourceTest {
 
     private fun testManga(
         id: Long = 1L,
+        url: String = "https://example.com/manga/test",
         title: String = "Test Manga",
         author: String? = null,
         artist: String? = null,
@@ -57,6 +58,7 @@ class UpdateMangaFromSourceTest {
         lockedFields: Long = 0L,
     ) = Manga.create().copy(
         id = id,
+        url = url,
         title = title,
         author = author,
         artist = artist,
@@ -72,6 +74,7 @@ class UpdateMangaFromSourceTest {
     )
 
     private fun testSManga(
+        url: String = "https://example.com/manga/test",
         title: String = "Test Manga",
         author: String? = null,
         artist: String? = null,
@@ -81,6 +84,10 @@ class UpdateMangaFromSourceTest {
         thumbnailUrl: String? = null,
         updateStrategy: UpdateStrategy = UpdateStrategy.ALWAYS_UPDATE,
     ): SManga = SManga.create().apply {
+        // SManga.url is lateinit and the interactor reads it; production extensions always
+        // set it, so the fixture must too — and it must match the local manga's url so the
+        // change-detection tests never see a phantom url diff.
+        this.url = url
         this.title = title
         this.author = author
         this.artist = artist

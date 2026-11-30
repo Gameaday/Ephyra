@@ -19,7 +19,10 @@ import ephyra.domain.source.service.SourceManager
 import ephyra.domain.source.service.SourcePreferences
 import ephyra.domain.track.interactor.AddTracks
 import ephyra.presentation.core.util.system.legacyId
+import ephyra.source.api.LegacySourceGateway
 import ephyra.source.api.SourceGateway
+import eu.kanade.tachiyomi.source.CatalogueSource
+import eu.kanade.tachiyomi.source.model.FilterList
 import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.every
@@ -64,7 +67,11 @@ class BrowseSourceViewModelTest {
     private val lastUsedSourcePref: Preference<Long> = mockk(relaxed = true)
     private val hideInLibraryPref: Preference<Boolean> = mockk(relaxed = true)
 
-    private val catalogueSource: SourceGateway = mockk(relaxed = true)
+    private val catalogueDelegate: CatalogueSource = mockk(relaxed = true)
+    // A REAL gateway wrapping a mocked delegate: the adapters (asCatalogueSource,
+    // legacyId) are inline and dispatch on the runtime type, so a bare SourceGateway
+    // mock fails every unwrap and silently disables the paths under test.
+    private val catalogueSource: SourceGateway = LegacySourceGateway(catalogueDelegate)
     private val testDispatcher = StandardTestDispatcher()
 
     @BeforeEach
@@ -81,6 +88,7 @@ class BrowseSourceViewModelTest {
         coEvery { hideInLibraryPref.get() } returns false
         every { sourcePreferences.hideInLibraryItems() } returns hideInLibraryPref
 
+        every { catalogueDelegate.getFilterList() } returns FilterList()
         every { sourceManager.isInitialized } returns MutableStateFlow(true)
         every { sourceManager.getOrStub(100L) } returns catalogueSource
         every { getIncognitoState.await(100L) } returns false
@@ -185,7 +193,6 @@ class BrowseSourceViewModelTest {
         // `LocalSource.ID` is 0L — the only legitimate source id that is not positive. A guard
         // written as `sourceId <= 0` conflates it with the "not set" sentinel and yields a
         // perpetual spinner on the Local source browse screen (DEF-010).
-        every { catalogueSource.legacyId } returns 0L
         every { sourceManager.getOrStub(0L) } returns catalogueSource
         every { getIncognitoState.await(0L) } returns false
 
@@ -276,13 +283,11 @@ class BrowseSourceViewModelTest {
         viewModel.init(100L, GetRemoteManga.QUERY_POPULAR)
         advanceUntilIdle()
 
-        viewModel.state.test {
-            awaitItem()
-
-            viewModel.onEvent(BrowseSourceScreenEvent.ResetFilters)
-            val updated = awaitItem()
-            assertEquals(0, updated.filters.size)
-        }
+        // resetFilters runs synchronously, and resetting an empty source filter list to the
+        // same empty state is deduped by MutableStateFlow — no new emission. Assert the state
+        // value instead of awaiting an emission that never comes.
+        viewModel.onEvent(BrowseSourceScreenEvent.ResetFilters)
+        assertEquals(0, viewModel.state.value.filters.size)
     }
 
     @Test

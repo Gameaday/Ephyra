@@ -125,7 +125,7 @@ class DownloadCache(
 
     /**
      * Signals that the initial cache state is ready for queries. Completed once immediately
-     * after the disk-cache load attempt in [init] ÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â¢ÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â¢ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬Ãƒâ€¦Ã‚Â¡ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â¬ÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â¢ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã…Â¡Ãƒâ€šÃ‚Â¬ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â before the first filesystem-renewal job
+     * after the disk-cache load attempt in [init] — before the first filesystem-renewal job
      * runs. Callers that need a reliable answer should call [awaitCacheReady] (via
      * [ephyra.app.data.download.DownloadManager.awaitCacheReady]) before calling
      * [isChapterDownloaded], so they see the disk-cached state rather than the transient empty
@@ -561,7 +561,7 @@ private class UniFileSerializer(private val context: Application) : KSerializer<
 
     override fun deserialize(decoder: Decoder): UniFile {
         return requireNotNull(UniFile.fromUri(context, decoder.decodeString().toUri())) {
-            "Failed to resolve a UniFile from the stored URI ÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â¢ÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â¢ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬Ãƒâ€¦Ã‚Â¡ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â¬ÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â¢ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã…Â¡Ãƒâ€šÃ‚Â¬ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â the download cache will be rebuilt."
+            "Failed to resolve a UniFile from the stored URI — the download cache will be rebuilt."
         }
     }
 }

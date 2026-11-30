@@ -7,6 +7,24 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 ---
 
 ## [Unreleased]
+### 🧪 Tests — first-execution repairs across the gateway-migration suites (2026-11-30)
+- **Migration search and the migration list were silently empty.** Both view models
+  filtered migration sources with `sourceManager.get(id) as? CatalogueSource` — always null
+  on a gateway — so no migration candidate ever reached either screen. They now unwrap
+  through `asCatalogueSource()`.
+- **The extension reconciliation test ran under the wrong JUnit generation.** It paired
+  Robolectric's JUnit4 runner with JUnit5 annotations: the class reported "no runnable
+  methods", and the platform fallback that did run it had no Robolectric instrumentation.
+  Converted to the repo's JUnit4 + Robolectric house style.
+- **The source reconciler test's mocks had no name answer** (the gateway descriptor reads
+  the delegate's name), **the manga-from-source fixture never set `SManga.url`** (lateinit;
+  production extensions always set it), and **the browse view model fixture mocked the
+  gateway type itself** instead of a real gateway wrapping a mocked delegate, so every
+  adapter unwrap returned null and the reset-filters path became a silent no-op. All fixed;
+  the reset-filters test now asserts the state value, since resetting an empty filter list
+  to the same empty list is deduped by the state flow.
+- **DownloadCache held CP1252-mangled UTF-8** in two comment/log strings; recovered to the
+  intended em dashes (the encoding gate's first run caught it).
 ### 🌐 Webview & share — two more always-null gateway safe-casts (same fallout, 2026-11-30)
 - **Opening a source's page in the webview sends the source's headers.** `WebViewActivity`
   safe-cast the gateway to `HttpSource` — always null — so the webview opened without the

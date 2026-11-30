@@ -13,6 +13,7 @@ import ephyra.domain.source.service.SourcePreferences
 import ephyra.feature.browse.source.globalsearch.GlobalSearchCache
 import ephyra.feature.browse.source.globalsearch.SearchItemResult
 import ephyra.feature.browse.source.globalsearch.SearchViewModel
+import ephyra.presentation.core.util.system.asCatalogueSource
 import eu.kanade.tachiyomi.source.CatalogueSource
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
@@ -83,6 +84,6 @@ class MigrateSearchViewModel @Inject constructor(
     }
 
     override fun getEnabledSources(): List<CatalogueSource> {
-        return migrationSources.mapNotNull { sourceManager.get(it) as? CatalogueSource }
+        return migrationSources.mapNotNull { sourceManager.get(it)?.asCatalogueSource() }
     }
 }

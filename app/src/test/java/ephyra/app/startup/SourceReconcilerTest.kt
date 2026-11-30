@@ -45,6 +45,9 @@ class SourceReconcilerTest {
     private fun catalogSource(id: Long): SourceGateway {
         val source = mockk<CatalogueSource>()
         every { source.id } returns id
+        // Building the gateway's descriptor reads the delegate's name; a strict mock with
+        // only an id answer died there on the suite's first execution.
+        every { source.name } returns "source " + id
         return LegacySourceGateway(source)
     }
 
