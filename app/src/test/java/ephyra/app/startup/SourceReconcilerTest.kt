@@ -43,10 +43,12 @@ class SourceReconcilerTest {
     )
 
     private fun catalogSource(id: Long): SourceGateway {
-        val source = mockk<CatalogueSource>()
+        // Building the gateway's descriptor reads several delegate members (name,
+        // supportsLatest, ...): a strict mock died on the first un-stubbed read on the
+        // suite's first execution, so the delegate is relaxed with the identity answers
+        // kept explicit for the reconciler's map side.
+        val source = mockk<CatalogueSource>(relaxed = true)
         every { source.id } returns id
-        // Building the gateway's descriptor reads the delegate's name; a strict mock with
-        // only an id answer died there on the suite's first execution.
         every { source.name } returns "source " + id
         return LegacySourceGateway(source)
     }

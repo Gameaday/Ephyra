@@ -20,7 +20,6 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import org.robolectric.annotation.Config
 
 /**
  * Pins the update-flag reconciliation in [ExtensionManager.initExtensions].
@@ -37,7 +36,6 @@ import org.robolectric.annotation.Config
  *    stale flag" fix would pin the badge forever).
  */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [34])
 class ExtensionManagerUpdateStatusReconciliationTest {
 
     private val context: Context = ApplicationProvider.getApplicationContext()

@@ -37,6 +37,13 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 - **The converted reconciliation test itself had to compile.** The JUnit4 conversion left a
   duplicated `RunWith` import and JUnit5's message-last assert order, which JUnit4 reads as
   `(message, condition)` — the asserts now pass the message first.
+- **The reconciliation test's Robolectric sandbox sat below the app's floor.** It pinned
+  `sdk = [34]`, but the app's minimum is 36, so once the test first actually ran, the
+  merged test APK could not even be parsed ("requires newer sdk version #36"). The override
+  is gone: Robolectric now runs against the manifest's own target SDK like every other test.
+- **The source reconciler test's catalogue mock answered only id and name** — the gateway
+  descriptor also reads `supportsLatest` (and more), and the strict mock died on the first
+  un-stubbed read. The delegate is relaxed with the identity answers kept explicit.
 ### 🌐 Webview & share — two more always-null gateway safe-casts (same fallout, 2026-11-30)
 - **Opening a source's page in the webview sends the source's headers.** `WebViewActivity`
   safe-cast the gateway to `HttpSource` — always null — so the webview opened without the
