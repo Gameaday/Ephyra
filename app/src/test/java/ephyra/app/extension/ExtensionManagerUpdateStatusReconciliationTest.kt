@@ -9,7 +9,6 @@ import ephyra.app.extension.util.ExtensionLoader
 import ephyra.core.common.core.security.SecurityPreferences
 import ephyra.domain.extension.interactor.TrustExtension
 import ephyra.domain.extension.model.Extension
-import ephyra.domain.source.model.SourcePreferences
 import io.mockk.coEvery
 import io.mockk.mockk
 import kotlinx.coroutines.delay
