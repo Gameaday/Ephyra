@@ -16,6 +16,17 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
   extensions against the previous state: a pending-update flag is kept only while the freshly
   loaded version still has a newer available version, so a just-updated extension loses its badge
   and the still-pending ones keep theirs.
+### 💥 Browse — hard cast of a SourceGateway crashed the browse screen (SourceGateway migration fallout, 2026-11-30)
+- **Browsing or searching within any source no longer crashes.** The browse screen evaluated
+  `(source as CatalogueSource).supportsLatest` during composition; since the migration hands out
+  `SourceGateway` objects, that cast threw `ClassCastException` on every source browse. The Latest
+  chip now asks `asCatalogueSource()`, the WebView action unwraps through `asHttpSource()` (the old
+  safe-cast was always null, so the button silently did nothing), and the missing-source branch goes
+  through `asStubSource()`, which also makes it reachable again.
+- **Stub detection repaired on the manga screens.** `MangaScreen` and `DuplicateMangaDialog`
+  checked `source is StubSource` against gateway values, so the info box never showed the
+  missing-source state and duplicate suggestions never flagged an uninstalled source. Both now
+  unwrap through `asStubSource()`.
 ### 🌐 WebView — source web views browsed without the source headers (SourceGateway migration fallout, 2026-11-30)
 - **Headers restored.** `WebViewViewModel.loadHeaders` cast the `SourceManager` result with
   `as? HttpSource`; since the migration hands out `SourceGateway` objects, the cast was always

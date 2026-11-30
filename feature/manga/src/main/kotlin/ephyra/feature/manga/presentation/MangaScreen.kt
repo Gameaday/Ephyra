@@ -55,7 +55,6 @@ import ephyra.domain.download.model.Download
 import ephyra.domain.library.service.LibraryPreferences
 import ephyra.domain.manga.model.Manga
 import ephyra.domain.manga.model.SourceStatus
-import ephyra.domain.source.model.StubSource
 import ephyra.feature.manga.ChapterList
 import ephyra.feature.manga.MangaViewModel
 import ephyra.feature.manga.presentation.components.ChapterDownloadAction
@@ -77,6 +76,7 @@ import ephyra.presentation.core.i18n.stringResource
 import ephyra.presentation.core.util.formatChapterNumber
 import ephyra.presentation.core.util.manga.DownloadAction
 import ephyra.presentation.core.util.shouldExpandFAB
+import ephyra.presentation.core.util.system.asStubSource
 import ephyra.presentation.core.util.system.copyToClipboard
 import ephyra.presentation.core.util.system.getNameForMangaInfo
 import ephyra.source.local.isLocal
@@ -408,7 +408,7 @@ private fun MangaScreenSmallImpl(
                             appBarPadding = topPadding,
                             manga = state.manga,
                             sourceName = remember { state.source.getNameForMangaInfo() },
-                            isStubSource = remember { state.source is StubSource },
+                            isStubSource = remember { state.source?.asStubSource() != null },
                             sourceStatus = state.manga.sourceStatus,
                             metadataSourceName = state.metadataSourceName,
                             jellyfinServerUrl = state.jellyfinServerUrl,
@@ -438,7 +438,7 @@ private fun MangaScreenSmallImpl(
                     }
 
                     // Only show source health banner for real remote sources (not local or stub)
-                    if (!state.manga.isLocal() && state.source !is StubSource) {
+                    if (!state.manga.isLocal() && state.source?.asStubSource() == null) {
                         item(
                             key = MangaScreenItem.SOURCE_HEALTH_BANNER,
                             contentType = MangaScreenItem.SOURCE_HEALTH_BANNER,
@@ -669,7 +669,7 @@ fun MangaScreenLargeImpl(
                             appBarPadding = contentPadding.calculateTopPadding(),
                             manga = state.manga,
                             sourceName = remember { state.source.getNameForMangaInfo() },
-                            isStubSource = remember { state.source is StubSource },
+                            isStubSource = remember { state.source?.asStubSource() != null },
                             sourceStatus = state.manga.sourceStatus,
                             metadataSourceName = state.metadataSourceName,
                             jellyfinServerUrl = state.jellyfinServerUrl,
@@ -691,7 +691,7 @@ fun MangaScreenLargeImpl(
                             onEditCategory = onEditCategoryClicked,
                         )
                         // Only show source health banner for real remote sources (not local or stub)
-                        if (!state.manga.isLocal() && state.source !is StubSource) {
+                        if (!state.manga.isLocal() && state.source?.asStubSource() == null) {
                             SourceHealthBanner(
                                 sourceStatus = SourceStatus.fromValue(state.manga.sourceStatus),
                                 deadSince = state.manga.deadSince,
