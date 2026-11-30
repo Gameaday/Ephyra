@@ -32,20 +32,20 @@ class SourceRepositoryImpl @Inject constructor(
 
     override fun getSources(): Flow<List<DomainSource>> {
         return sourceManager.catalogueSourceFlow.map { sources ->
-            sources.map { gateway ->
-                mapGatewayToDomainSource(gateway).copy(
-                    supportsLatest = gateway.descriptor.capabilities.contains(
-                        ephyra.source.api.SourceCapability.LATEST,
-                    ),
-                )
-            }
+            sources.map(::mapGatewayToDomainSource)
         }
     }
 
     override fun getOnlineSources(): Flow<List<DomainSource>> {
         return sourceManager.catalogueSourceFlow.map { sources ->
             sources
-                .filter { it.descriptor.kind == SourceKind.NATIVE }
+                // Every shipped source is a LEGACY_COMPATIBILITY gateway, so filtering on the
+                // NATIVE kind alone returned nothing. A legacy gateway wrapping an online
+                // delegate is an online source; the kind filter stays for native ones.
+                .filter {
+                    it.descriptor.kind == SourceKind.NATIVE ||
+                        it is LegacySourceGateway && it.delegate is HttpSource
+                }
                 .map(::mapGatewayToDomainSource)
         }
     }
@@ -57,11 +57,7 @@ class SourceRepositoryImpl @Inject constructor(
         ) { sourceIdWithFavoriteCount, _ -> sourceIdWithFavoriteCount }
             .map { list ->
                 list.map { (sourceId, count) ->
-                    val gateway = sourceManager.getOrStub(sourceId)
-                    val domainSource = mapGatewayToDomainSource(gateway).copy(
-                        isStub = gateway is LegacySourceGateway && gateway.delegate is StubSource,
-                    )
-                    domainSource to count
+                    mapGatewayToDomainSource(sourceManager.getOrStub(sourceId)) to count
                 }
             }
     }
@@ -69,11 +65,7 @@ class SourceRepositoryImpl @Inject constructor(
     override fun getSourcesWithNonLibraryManga(): Flow<List<SourceWithCount>> {
         return mangaDao.getSourceIdsWithNonLibraryManga().map { list ->
             list.map { (sourceId, count) ->
-                val gateway = sourceManager.getOrStub(sourceId)
-                val domainSource = mapGatewayToDomainSource(gateway).copy(
-                    isStub = gateway is LegacySourceGateway && gateway.delegate is StubSource,
-                )
-                SourceWithCount(domainSource, count)
+                SourceWithCount(mapGatewayToDomainSource(sourceManager.getOrStub(sourceId)), count)
             }
         }
     }
@@ -118,13 +110,27 @@ class SourceRepositoryImpl @Inject constructor(
         return SourceLatestPagingSource(catalogueSource, networkToLocalManga)
     }
 
-    private fun mapGatewayToDomainSource(gateway: SourceGateway): DomainSource = DomainSource(
-        id = gateway.descriptor.id.value.toLongOrNull() ?: -1L,
-        lang = gateway.descriptor.kind.name.lowercase(),
-        name = gateway.descriptor.displayName,
-        supportsLatest = gateway.descriptor.capabilities.contains(ephyra.source.api.SourceCapability.LATEST),
-        isStub = gateway is LegacySourceGateway && gateway.delegate is StubSource,
-    )
+    private fun mapGatewayToDomainSource(gateway: SourceGateway): DomainSource {
+        // The descriptor id is the stable string identity ("legacy:123"), not the legacy numeric
+        // space the domain model and every preference still key on: parsing it as a number gave
+        // every source id -1, and the gateway *kind* name stood in for the language, so every
+        // source claimed the same fake language that no enabled-language set contains — which is
+        // what emptied the language-filtered Sources tab. Legacy identity and language live on
+        // the delegate until the data cutover, exactly as the presentation-core adapters read
+        // them (`legacyId`, `lang`).
+        val legacy = gateway as? LegacySourceGateway
+        return DomainSource(
+            id = legacy?.delegate?.id
+                ?: gateway.descriptor.id.value.toLongOrNull()
+                ?: -1L,
+            lang = legacy?.delegate?.lang ?: "",
+            name = gateway.descriptor.displayName,
+            supportsLatest = gateway.descriptor.capabilities.contains(
+                ephyra.source.api.SourceCapability.LATEST,
+            ),
+            isStub = legacy?.delegate is StubSource,
+        )
+    }
 }
 
 // Stub paging sources for when source is not available

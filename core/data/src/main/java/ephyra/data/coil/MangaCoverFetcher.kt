@@ -19,6 +19,7 @@ import ephyra.data.coil.MangaCoverFetcher.Companion.USE_CUSTOM_COVER_KEY
 import ephyra.domain.manga.model.Manga
 import ephyra.domain.manga.model.MangaCover
 import ephyra.domain.source.service.SourceManager
+import ephyra.source.api.LegacySourceGateway
 import eu.kanade.tachiyomi.network.await
 import eu.kanade.tachiyomi.source.online.HttpSource
 import logcat.LogPriority
@@ -341,7 +342,11 @@ class MangaCoverFetcher(
                 },
                 sourceLazy = lazy {
                     val effectiveSourceId = data.metadataSource?.takeIf { it > 0 } ?: data.source
-                    sourceManager.get(effectiveSourceId) as? HttpSource
+                    // `SourceManager.get` hands out gateways, and a gateway is not an
+                    // `HttpSource`: the safe-cast below was always null, so cover requests went
+                    // out through the bare client without the source's own headers — which many
+                    // image hosts require — and covers never rendered. Unwrap the delegate.
+                    (sourceManager.get(effectiveSourceId) as? LegacySourceGateway)?.delegate as? HttpSource
                 },
                 callFactoryLazy = callFactoryLazy,
                 imageLoader = imageLoader,
@@ -366,7 +371,10 @@ class MangaCoverFetcher(
                     imageLoader.components.key(data, options)
                         ?: error("No disk cache key for $data")
                 },
-                sourceLazy = lazy { sourceManager.get(data.sourceId) as? HttpSource },
+                // Same always-null gateway cast as in [MangaFactory] above.
+                sourceLazy = lazy {
+                    (sourceManager.get(data.sourceId) as? LegacySourceGateway)?.delegate as? HttpSource
+                },
                 callFactoryLazy = callFactoryLazy,
                 imageLoader = imageLoader,
                 touchCoverCache = coverCache::touch,

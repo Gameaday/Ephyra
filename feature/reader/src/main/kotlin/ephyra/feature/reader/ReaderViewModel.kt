@@ -78,6 +78,7 @@ import ephyra.feature.reader.session.ReaderViewportMode
 import ephyra.feature.reader.viewer.Viewer
 import ephyra.feature.reader.viewermode.ViewerModeEffectHandler
 import ephyra.feature.reader.viewermode.ViewerModeResolver
+import ephyra.presentation.core.util.system.asHttpSource
 import ephyra.presentation.core.udf.BaseUdfViewModel
 import ephyra.presentation.core.util.manga.editCover
 import ephyra.source.local.image.LocalCoverManager
@@ -1253,7 +1254,9 @@ class ReaderViewModel @Inject constructor(
         return (visibleCount - 1).takeIf { it >= 0 }
     }
 
-    fun getSource() = manga?.source?.let { sourceManager.getOrStub(it) } as? HttpSource
+    // `getOrStub` returns a gateway, so the trailing `as? HttpSource` was always null and
+    // chapter URLs could never resolve. Unwrap the legacy delegate.
+    fun getSource() = manga?.source?.let { sourceManager.getOrStub(it).asHttpSource() }
 
     fun getChapterUrl(): String? {
         val chapter = getCurrentChapter()?.chapter ?: return null
