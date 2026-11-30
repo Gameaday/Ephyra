@@ -32,6 +32,21 @@ dependencyResolutionManagement {
     }
     repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
     repositories {
+        // Maven Central rate-limits GitHub Actions' shared runner IPs: two Build & Test runs on
+        // 2026-11-30 lost the Robolectric nativeruntime jar to a 429 from repo.maven.apache.org
+        // and the unit-test job died on dependency resolution, twice in a row. Route the
+        // Robolectric artifacts through Google's mirror of Maven Central so the flaky host is
+        // out of the path for the dependency that actually breaks CI.
+        exclusiveContent {
+            forRepository {
+                maven("https://maven-central.storage-download.googleapis.com/maven2") {
+                    name = "GoogleMavenCentralMirror"
+                }
+            }
+            filter {
+                includeGroup("org.robolectric")
+            }
+        }
         mavenCentral()
         google()
         maven(url = "https://www.jitpack.io")
