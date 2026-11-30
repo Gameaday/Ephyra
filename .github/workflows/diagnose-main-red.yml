@@ -45,12 +45,42 @@ jobs:
           tail -60 gradle-diagnose.txt > gradle-diagnose-tail.txt
           true
 
-      - name: Kotlin compile errors (first 10)
+      - name: Kotlin compile errors in feature modules (first 10)
         if: always()
         run: |
-          grep -E "^e: " gradle-diagnose.txt | head -10 | while IFS= read -r line; do
-            echo "::error title=Kotlin compile error::$line"
+          grep -E "^e: " gradle-diagnose.txt | grep "feature/browse" | head -10 | while IFS= read -r line; do
+            echo "::error title=browse compile error::$line"
           done
+
+      - name: Kotlin compile errors in feature/manga (first 10)
+        if: always()
+        run: |
+          grep -E "^e: " gradle-diagnose.txt | grep "feature/manga" | head -10 | while IFS= read -r line; do
+            echo "::error title=manga compile error::$line"
+          done
+
+      - name: Kotlin compile errors elsewhere in features (first 10)
+        if: always()
+        run: |
+          grep -E "^e: " gradle-diagnose.txt | grep "feature/" | grep -v "feature/browse" | grep -v "feature/manga" | head -10 | while IFS= read -r line; do
+            echo "::error title=other feature compile error::$line"
+          done
+
+      - name: Kotlin compile errors in app tests excluding UpdateMangaFromSourceTest (first 10)
+        if: always()
+        run: |
+          grep -E "^e: " gradle-diagnose.txt | grep "app/src/test" | grep -v "UpdateMangaFromSourceTest" | head -10 | while IFS= read -r line; do
+            echo "::error title=app test compile error::$line"
+          done
+
+      - name: UpdateMangaFromSourceTest errors (count + first 3)
+        if: always()
+        run: |
+          grep -E "^e: " gradle-diagnose.txt | grep "UpdateMangaFromSourceTest" | head -3 | while IFS= read -r line; do
+            echo "::error title=UpdateMangaFromSourceTest error::$line"
+          done
+          COUNT=$(grep -cE "^e: .*UpdateMangaFromSourceTest" gradle-diagnose.txt || true)
+          echo "::error title=UpdateMangaFromSourceTest total::total error lines: $COUNT"
 
       - name: Failed gradle tasks (first 10)
         if: always()
