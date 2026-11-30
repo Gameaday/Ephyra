@@ -158,7 +158,7 @@ class CoverSearchViewModel @Inject constructor(
                             }
                         }
                     } catch (e: Exception) {
-                        logcat(LogPriority.WARN, e) { "Cover search failed for source '${source.name}'; skipping" }
+                        logcat(LogPriority.WARN, e) { "Cover search failed for source '${source.descriptor.displayName}'; skipping" }
                         if (isActive) {
                             updateState { state ->
                                 state.copy(progress = state.progress + 1)
