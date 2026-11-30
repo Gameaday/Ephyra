@@ -18,7 +18,7 @@ import ephyra.domain.source.model.SourceFilter
 import ephyra.domain.source.service.SourceManager
 import ephyra.domain.source.service.SourcePreferences
 import ephyra.domain.track.interactor.AddTracks
-import eu.kanade.tachiyomi.source.CatalogueSource
+import ephyra.source.api.SourceGateway
 import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.every
@@ -63,7 +63,7 @@ class BrowseSourceViewModelTest {
     private val lastUsedSourcePref: Preference<Long> = mockk(relaxed = true)
     private val hideInLibraryPref: Preference<Boolean> = mockk(relaxed = true)
 
-    private val catalogueSource: CatalogueSource = mockk(relaxed = true)
+    private val catalogueSource: SourceGateway = mockk(relaxed = true)
     private val testDispatcher = StandardTestDispatcher()
 
     @BeforeEach
@@ -80,8 +80,6 @@ class BrowseSourceViewModelTest {
         coEvery { hideInLibraryPref.get() } returns false
         every { sourcePreferences.hideInLibraryItems() } returns hideInLibraryPref
 
-        every { catalogueSource.id } returns 100L
-        every { catalogueSource.getFilterList() } returns FilterList()
         every { sourceManager.isInitialized } returns MutableStateFlow(true)
         every { sourceManager.getOrStub(100L) } returns catalogueSource
         every { getIncognitoState.await(100L) } returns false

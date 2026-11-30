@@ -5,9 +5,7 @@ import ephyra.domain.manga.interactor.GetFavorites
 import ephyra.domain.manga.model.Manga
 import ephyra.domain.source.model.StubSource
 import ephyra.domain.source.service.SourceManager
-import eu.kanade.tachiyomi.source.CatalogueSource
-import eu.kanade.tachiyomi.source.Source
-import eu.kanade.tachiyomi.source.online.HttpSource
+import ephyra.source.api.SourceGateway
 import io.mockk.every
 import io.mockk.mockk
 import kotlinx.coroutines.Dispatchers
@@ -35,10 +33,7 @@ class MigrateMangaViewModelTest {
 
     private val testDispatcher = UnconfinedTestDispatcher()
 
-    private val fakeSource: Source = mockk(relaxed = true) {
-        every { id } returns 10L
-        every { name } returns "Test Source"
-    }
+    private val fakeSource: SourceGateway = mockk(relaxed = true)
 
     private val fakeSourceManager = FakeSourceManager(fakeSource)
     private val getFavorites: GetFavorites = mockk(relaxed = true)
@@ -142,13 +137,13 @@ class MigrateMangaViewModelTest {
         assertFalse(viewModel.state.value.selectionMode)
     }
 
-    private class FakeSourceManager(private val stubSource: Source) : SourceManager {
+    private class FakeSourceManager(private val stubSource: SourceGateway) : SourceManager {
         override val isInitialized: StateFlow<Boolean> = MutableStateFlow(true)
-        override val catalogueSourceFlow: Flow<List<CatalogueSource>> = flowOf(emptyList())
-        override fun get(sourceKey: Long): Source? = stubSource.takeIf { it.id == sourceKey }
-        override fun getOrStub(sourceKey: Long): Source = stubSource
-        override fun getOnlineSources(): List<HttpSource> = emptyList()
-        override fun getCatalogueSources(): List<CatalogueSource> = emptyList()
+        override val catalogueSourceFlow: Flow<List<SourceGateway>> = flowOf(emptyList())
+        override fun get(sourceKey: Long): SourceGateway? = stubSource
+        override fun getOrStub(sourceKey: Long): SourceGateway = stubSource
+        override fun getOnlineSources(): List<SourceGateway> = emptyList()
+        override fun getCatalogueSources(): List<SourceGateway> = emptyList()
         override fun getStubSources(): List<StubSource> = emptyList()
     }
 }

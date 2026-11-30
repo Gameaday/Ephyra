@@ -6,7 +6,10 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import ephyra.core.common.util.system.logcat
 import ephyra.domain.source.service.SourceManager
 import ephyra.presentation.core.udf.BaseUdfViewModel
-import eu.kanade.tachiyomi.source.online.HttpSource
+import ephyra.presentation.core.util.system.legacyId
+import ephyra.source.api.SourceCapability
+import ephyra.source.api.SourceResult
+import ephyra.source.api.SourceSearchRequest
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
@@ -92,9 +95,13 @@ class CoverSearchViewModel @Inject constructor(
     private fun fetchFromSources(query: String) {
         searchJob?.cancel()
 
+        // The source manager hands out gateways since the SourceGateway migration, so the
+        // previous `filterIsInstance<HttpSource>()` compiled but matched nothing and cover
+        // search silently searched zero sources. Filter on the declared capability instead,
+        // and search through the contract rather than the legacy type.
         val sources = sourceManager.getCatalogueSources()
-            .filterIsInstance<HttpSource>()
-            .sortedBy { if (it.id == currentSourceId) 0 else 1 }
+            .filter { it.descriptor.supports(SourceCapability.SEARCH) }
+            .sortedBy { if (it.legacyId == currentSourceId) 0 else 1 }
 
         updateState {
             it.copy(
@@ -110,20 +117,23 @@ class CoverSearchViewModel @Inject constructor(
             sources.map { source ->
                 async(coroutineDispatcher) {
                     try {
-                        val page = source.getSearchManga(1, query, source.getFilterList())
+                        val page = source.search(SourceSearchRequest(query = query))
 
-                        val covers = page.mangas
-                            .mapNotNull { manga ->
-                                manga.thumbnail_url?.let { url ->
+                        val covers = if (page is SourceResult.Success) {
+                            page.value.items.mapNotNull { item ->
+                                item.thumbnailUrl?.let { url ->
                                     CoverResult(
                                         thumbnailUrl = url,
-                                        sourceName = source.name,
-                                        sourceId = source.id,
-                                        mangaTitle = manga.title,
-                                        mangaUrl = manga.url,
+                                        sourceName = source.descriptor.displayName,
+                                        sourceId = source.legacyId ?: 0L,
+                                        mangaTitle = item.title,
+                                        mangaUrl = item.url,
                                     )
                                 }
                             }
+                        } else {
+                            emptyList()
+                        }
 
                         val bestMatch = covers.firstOrNull()
                         val seriesCovers = if (bestMatch != null) {
