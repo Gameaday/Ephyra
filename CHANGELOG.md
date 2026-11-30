@@ -7,6 +7,22 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 ---
 
 ## [Unreleased]
+### 🧭 Sources — every source mapped to id -1 and a fake language (SourceGateway migration fallout, 2026-11-30)
+- **The Sources tab lists sources again.** The repository mapped gateways onto the domain model
+  by parsing the descriptor's stable string id (`legacy:123`) as a number — every legacy source
+  collapsed to id `-1` — and put the gateway *kind* in the language field, so every source
+  claimed the same fake language no enabled-language set contains, and the language-filtered
+  Sources tab came up empty. Legacy identity and language now come from the delegate, the same
+  way the sanctioned adapters read them.
+- **Online source lists are not empty.** `getOnlineSources()` filtered on the descriptor kind
+  `NATIVE`; every shipped source is a `LEGACY_COMPATIBILITY` gateway, so its callers saw no
+  online sources at all. A legacy gateway wrapping an `HttpSource` now counts as online.
+### 🖼️ Covers — requests left without the source's headers (same fallout)
+- **Cover images load again.** `MangaCoverFetcher` (both factories) and `MangaCoverViewModel`
+  safe-cast the gateway to `HttpSource` — always null — so cover requests went out through the
+  bare OkHttp client without the source's own headers (Referer and friends), which many image
+  hosts reject. They now unwrap the legacy delegate. The reader's chapter-URL lookup had the
+  same always-null cast and is fixed the same way.
 ### 🧩 Extensions — updating one extension hid the other pending updates (2026-11-30)
 - **Update badges survive a reload.** Every extension reload rescans the disk, and the loader
   cannot know about pending remote updates, so the republished installed list reported

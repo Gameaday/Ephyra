@@ -23,6 +23,7 @@ import ephyra.domain.manga.service.CoverCache
 import ephyra.domain.source.service.SourceManager
 import ephyra.presentation.core.udf.BaseUdfViewModel
 import ephyra.presentation.core.util.manga.editCover
+import ephyra.presentation.core.util.system.asHttpSource
 import ephyra.presentation.core.util.system.encoder
 import ephyra.presentation.core.util.system.getBitmapOrNull
 import ephyra.source.local.image.LocalCoverManager
@@ -179,8 +180,9 @@ class MangaCoverViewModel @Inject constructor(
         val manga = state.value ?: return
         viewModelScope.launch(ioDispatcher) {
             try {
-                val source = sourceManager.get(sourceId)
-                val httpSource = source as? HttpSource
+                // `source` is a gateway; `as? HttpSource` was always null, so the request
+                // lost the source's client (and headers). Unwrap the legacy delegate.
+                val httpSource = sourceManager.get(sourceId)?.asHttpSource()
                 val client = httpSource?.client ?: networkHelper.client
                 val request = Request.Builder()
                     .url(coverUrl)
