@@ -30,31 +30,49 @@ jobs:
         run: |
           set +e
           ./gradlew testDebugUnitTest --max-workers=2 --continue > full_log.txt 2>&1
-          echo "exit=$?" >> "$GITHUB_STEP_SUMMARY"
+          echo $? > exit_code.txt
 
-      - name: Extract failure evidence
+      - name: Extract evidence files
         if: always()
         run: |
-          {
-            echo "## Gradle failure evidence"
-            echo
-            echo '~~~'
-            echo "=== first FAILURE: block ==="
-            awk '/^FAILURE: Build failed/,0' full_log.txt | head -80
-            echo
-            echo "=== kotlin compile errors (e: lines) ==="
-            grep -E '^e: ' full_log.txt | head -60
-            echo
-            echo "=== FAILED tasks ==="
-            grep -E '^> Task .*FAILED|^> .*Failed' full_log.txt | head -40
-            echo
-            echo "=== Compilation error / Uncompilable / Caused by ==="
-            grep -nE 'Compilation error|Uncompilable|Caused by|error: ' full_log.txt | head -60
-            echo
-            echo "=== last 60 lines ==="
-            tail -60 full_log.txt
-            echo '~~~'
-          } >> "$GITHUB_STEP_SUMMARY" 2>&1 || true
-      - name: Show summary location
+          awk '/^FAILURE: Build failed/,0' full_log.txt | head -80 > fail_block.txt || true
+          grep -E '^e: ' full_log.txt | head -40 > e_lines.txt || true
+          grep -E '^> Task .*FAILED|^> .*Failed' full_log.txt | head -40 > failed_tasks.txt || true
+          grep -nE 'Compilation error|Uncompilable|Caused by|error: |Killed|out of memory|daemon disappeared' full_log.txt | head -40 > caused.txt || true
+          tail -60 full_log.txt > tail60.txt || true
+
+      - name: Announce exit code
         if: always()
-        run: echo "Evidence written to the run summary"
+        run: |
+          echo "::error::gradle testDebugUnitTest exit=$(cat exit_code.txt)"
+
+      - name: Announce TASK
+        if: always()
+        run: |
+          head -10 failed_tasks.txt | while IFS= read -r line; do
+            [ -n "$line" ] && echo "::error::TASK ${line:0:400}"
+          done || true
+      - name: Announce kotlin compile errors
+        if: always()
+        run: |
+          head -10 e_lines.txt | while IFS= read -r line; do
+            [ -n "$line" ] && echo "::error::${line:0:400}"
+          done || true
+      - name: Announce FB
+        if: always()
+        run: |
+          head -10 fail_block.txt | while IFS= read -r line; do
+            [ -n "$line" ] && echo "::error::FB ${line:0:400}"
+          done || true
+      - name: Announce CAUSED
+        if: always()
+        run: |
+          head -10 caused.txt | while IFS= read -r line; do
+            [ -n "$line" ] && echo "::error::CAUSED ${line:0:400}"
+          done || true
+      - name: Announce TAIL
+        if: always()
+        run: |
+          head -10 tail60.txt | while IFS= read -r line; do
+            [ -n "$line" ] && echo "::error::TAIL ${line:0:400}"
+          done || true
