@@ -44,7 +44,7 @@ class SourceRepositoryImpl @Inject constructor(
                 // delegate is an online source; the kind filter stays for native ones.
                 .filter {
                     it.descriptor.kind == SourceKind.NATIVE ||
-                        it is LegacySourceGateway && it.delegate is HttpSource
+                        (it is LegacySourceGateway && it.delegate is HttpSource)
                 }
                 .map(::mapGatewayToDomainSource)
         }
