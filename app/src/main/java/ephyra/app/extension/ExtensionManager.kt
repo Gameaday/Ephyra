@@ -152,9 +152,26 @@ class ExtensionManager(
             try {
                 val extensions = extensionLoader.loadExtensions(context)
 
+                // A reload scans what is on disk, and the loader cannot know about pending
+                // remote updates, so every freshly loaded extension reports `hasUpdate = false`.
+                // Publishing that map verbatim wiped the update badges of every extension the user
+                // had not updated yet: with several updates pending, updating one made the screen
+                // look clean and forced backing out and re-entering to be offered the next update.
+                // Reconcile against the previous state: keep a stale `hasUpdate` flag only while
+                // the freshly loaded version still has a newer available version, so a
+                // just-updated extension loses its badge and the still-pending ones keep theirs.
+                val previousInstalled = installedExtensionMapFlow.value
                 installedExtensionMapFlow.value = extensions
                     .filterIsInstance<LoadResult.Success>()
                     .associate { it.extension.pkgName to it.extension }
+                    .mapValues { (pkgName, fresh) ->
+                        val stale = previousInstalled[pkgName]
+                        if (stale != null && stale.hasUpdate && fresh.updateExists()) {
+                            fresh.copy(hasUpdate = true)
+                        } else {
+                            fresh
+                        }
+                    }
 
                 untrustedExtensionMapFlow.value = extensions
                     .filterIsInstance<LoadResult.Untrusted>()
