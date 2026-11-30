@@ -47,7 +47,7 @@ class ExtensionManagerUpdateStatusReconciliationTest {
     private fun installedExt(pkg: String, versionCode: Long): Extension.Installed = Extension.Installed(
         name = pkg,
         pkgName = pkg,
-        versionName = "1.0.\$versionCode",
+        versionName = "1.0." + versionCode,
         versionCode = versionCode,
         libVersion = 1.6,
         lang = "en",
@@ -61,13 +61,13 @@ class ExtensionManagerUpdateStatusReconciliationTest {
     private fun availableExt(pkg: String, versionCode: Long): Extension.Available = Extension.Available(
         name = pkg,
         pkgName = pkg,
-        versionName = "1.0.\$versionCode",
+        versionName = "1.0." + versionCode,
         versionCode = versionCode,
         libVersion = 1.6,
         lang = "en",
         isNsfw = false,
         sources = emptyList(),
-        apkName = "\$pkg.apk",
+        apkName = pkg + ".apk",
         iconUrl = "",
         repoUrl = "",
     )
@@ -97,7 +97,7 @@ class ExtensionManagerUpdateStatusReconciliationTest {
                 delay(10)
                 current = manager.installedExtensionsState.value[pkg]
             }
-            checkNotNull(current) { "extension \$pkg disappeared from the installed map" }
+            checkNotNull(current) { "extension " + pkg + " disappeared from the installed map" }
         }
     }
 
