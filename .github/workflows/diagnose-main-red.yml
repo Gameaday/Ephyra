@@ -41,7 +41,7 @@ jobs:
 
       - name: Run the full unit-test suite with --continue
         run: |
-          ./gradlew "testDebug" "UnitTest" --continue --max-workers=2 > gradle-diagnose.txt 2>&1 || true
+          ./gradlew "testDebug""UnitTest" --continue --max-workers=2 > gradle-diagnose.txt 2>&1 || true
           tail -60 gradle-diagnose.txt > gradle-diagnose-tail.txt
           true
 
