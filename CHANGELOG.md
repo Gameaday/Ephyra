@@ -7,6 +7,25 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 ---
 
 ## [Unreleased]
+### 🌐 WebView — source web views browsed without the source headers (SourceGateway migration fallout, 2026-11-30)
+- **Headers restored.** `WebViewViewModel.loadHeaders` cast the `SourceManager` result with
+  `as? HttpSource`; since the migration hands out `SourceGateway` objects, the cast was always
+  null and every web view opened from a source sent no source headers at all. It now unwraps
+  through the sanctioned `asHttpSource()` adapter.
+### 🔎 Cover search — silently searched zero sources (SourceGateway migration fallout, 2026-11-30)
+- **Cover search finds sources again.** `CoverSearchViewModel` filtered the catalogue with
+  `filterIsInstance<HttpSource>()` over a list that no longer contains legacy sources, so it
+  always searched nothing and reported no covers. It now filters on the gateway declared
+  `SEARCH` capability and searches through the gateway contract.
+### 🔀 Migration — source list came up empty (SourceGateway migration fallout, 2026-11-30)
+- **Migration source selection shows sources again.** Same dead-filter defect in
+  `MigrationConfigViewModel`: the migration config screen offered an empty source list. The
+  screen now unwraps online sources through `asHttpSource()`, restoring the previous semantics.
+### 🧪 Tests — SourceGateway migration test debt (2026-11-30)
+- Seven test fakes still declared the pre-migration `SourceManager` shape (legacy
+  `Source`/`CatalogueSource`/`HttpSource` returns), which broke test compilation in
+  `:app`, `:feature:browse`, and `:feature:manga`; retyped to the gateway contract, with the
+  deep-link test rewritten for the gateway flow.
 ### 🖼️ Image pipeline — cache-key I/O removal & memory bounds (app health audit P1/P2, 2026-11-13)
 - **Cache-key computation no longer touches the filesystem.** `MangaKeyer`/
   `MangaCoverKeyer` ran a synchronous `File.exists()` stat on every key computation —

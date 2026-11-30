@@ -1,18 +1,16 @@
-﻿package ephyra.app.ui.deeplink
+package ephyra.app.ui.deeplink
 
 import app.cash.turbine.test
 import ephyra.domain.chapter.interactor.SyncChaptersWithSource
 import ephyra.domain.chapter.model.Chapter
 import ephyra.domain.chapter.repository.ChapterRepository
 import ephyra.domain.manga.interactor.NetworkToLocalManga
-import ephyra.domain.manga.model.Manga
 import ephyra.domain.source.model.StubSource
 import ephyra.domain.source.service.SourceManager
-import eu.kanade.tachiyomi.source.CatalogueSource
+import ephyra.source.api.LegacySourceGateway
+import ephyra.source.api.SourceGateway
 import eu.kanade.tachiyomi.source.Source
-import eu.kanade.tachiyomi.source.model.SChapter
 import eu.kanade.tachiyomi.source.model.SManga
-import eu.kanade.tachiyomi.source.online.HttpSource
 import eu.kanade.tachiyomi.source.online.ResolvableSource
 import eu.kanade.tachiyomi.source.online.UriType
 import io.mockk.coEvery
@@ -37,15 +35,15 @@ import org.junit.jupiter.api.Test
 @OptIn(ExperimentalCoroutinesApi::class)
 class DeepLinkViewModelTest {
 
-    private var testCatalogueSources: List<CatalogueSource> = emptyList()
+    private var testCatalogueSources: List<SourceGateway> = emptyList()
 
     private val fakeSourceManager = object : SourceManager {
         override val isInitialized: StateFlow<Boolean> = MutableStateFlow(true)
-        override val catalogueSourceFlow: Flow<List<CatalogueSource>> = flowOf(emptyList())
-        override fun get(sourceKey: Long): Source? = null
-        override fun getOrStub(sourceKey: Long): Source = mockk(relaxed = true)
-        override fun getOnlineSources(): List<HttpSource> = emptyList()
-        override fun getCatalogueSources(): List<CatalogueSource> = testCatalogueSources
+        override val catalogueSourceFlow: Flow<List<SourceGateway>> = flowOf(emptyList())
+        override fun get(sourceKey: Long): SourceGateway? = null
+        override fun getOrStub(sourceKey: Long): SourceGateway = mockk(relaxed = true)
+        override fun getOnlineSources(): List<SourceGateway> = emptyList()
+        override fun getCatalogueSources(): List<SourceGateway> = testCatalogueSources
         override fun getStubSources(): List<StubSource> = emptyList()
     }
 
@@ -92,71 +90,66 @@ class DeepLinkViewModelTest {
         assertEquals(DeepLinkViewModel.State.NoResults, viewModel.state.value)
     }
 
-    private interface TestResolvableSource : CatalogueSource, ResolvableSource
+    // The SourceGateway migration moved the view model behind the gateway boundary: it sees a
+    // SourceGateway, and resolvability is reached by wrapping the legacy source in a
+    // LegacySourceGateway so the screen adapters can unwrap it. Details flow through the
+    // gateway getDetails contract, not through the legacy getManga path this test used to stub.
+    private interface TestResolvableSource : Source, ResolvableSource
+
+    private fun resolvableGateway(uri: String, uriType: UriType): LegacySourceGateway {
+        val mockSource: TestResolvableSource = mockk(relaxed = true)
+        every { mockSource.id } returns 1L
+        every { mockSource.name } returns "Test Source"
+        every { mockSource.getUriType(uri) } returns uriType
+        coEvery { mockSource.getMangaDetails(any()) } returns SManga.create().apply {
+            url = uri
+            title = "Test Manga"
+        }
+        return LegacySourceGateway(mockSource)
+    }
 
     @Test
     fun `when query matches manga uri, transitions to Result and emits NavigateToMangaDetails`() = runTest {
-        val mockSource: TestResolvableSource = mockk(relaxed = true)
-        val mockSManga: SManga = mockk(relaxed = true)
-        val mockManga: Manga = mockk(relaxed = true) {
-            every { id } returns 42L
-        }
-
-        every { mockSource.id } returns 1L
-        every { mockSource.getUriType("https://source.com/manga/42") } returns UriType.Manga
-        coEvery { mockSource.getManga("https://source.com/manga/42") } returns mockSManga
-        coEvery { networkToLocalManga.invoke(any<Manga>()) } returns mockManga
-        testCatalogueSources = listOf(mockSource)
+        val uri = "https://source.com/manga/42"
+        testCatalogueSources = listOf(resolvableGateway(uri, UriType.Manga))
 
         val viewModel = createViewModel()
 
+        var details: DeepLinkViewModel.Effect.NavigateToMangaDetails? = null
         viewModel.effects.test {
-            viewModel.init("https://source.com/manga/42")
+            viewModel.init(uri)
             val effect = awaitItem()
-            assertTrue(effect is DeepLinkViewModel.Effect.NavigateToMangaDetails)
-            assertEquals(42L, (effect as DeepLinkViewModel.Effect.NavigateToMangaDetails).mangaId)
+            details = effect as DeepLinkViewModel.Effect.NavigateToMangaDetails
         }
 
-        val state = viewModel.state.value
-        assertTrue(state is DeepLinkViewModel.State.Result)
-        assertEquals(42L, (state as DeepLinkViewModel.State.Result).manga.id)
+        val state = viewModel.state.value as DeepLinkViewModel.State.Result
+        assertEquals(uri, state.manga.url)
+        assertEquals(state.manga.id, details?.mangaId)
     }
 
     @Test
     fun `when query matches chapter uri, transitions to Result and emits OpenReader`() = runTest {
-        val mockSource: TestResolvableSource = mockk(relaxed = true)
-        val mockSManga: SManga = mockk(relaxed = true)
-        val mockSChapter: SChapter = mockk(relaxed = true) {
-            every { url } returns "/chapter/100"
-        }
-        val mockManga: Manga = mockk(relaxed = true) {
-            every { id } returns 42L
-        }
+        val uri = "https://source.com/chapter/100"
+        testCatalogueSources = listOf(resolvableGateway(uri, UriType.Chapter))
+
         val mockChapter: Chapter = mockk(relaxed = true) {
             every { id } returns 999L
-            every { url } returns "/chapter/100"
+            every { url } returns uri
         }
-
-        every { mockSource.id } returns 1L
-        every { mockSource.getUriType("https://source.com/chapter/100") } returns UriType.Chapter
-        coEvery { mockSource.getManga("https://source.com/chapter/100") } returns mockSManga
-        coEvery { mockSource.getChapter("https://source.com/chapter/100") } returns mockSChapter
-        coEvery { networkToLocalManga.invoke(any<Manga>()) } returns mockManga
-        coEvery { chapterRepository.getChapterByUrlAndMangaId("/chapter/100", 42L) } returns mockChapter
-        testCatalogueSources = listOf(mockSource)
+        coEvery { chapterRepository.getChapterByUrlAndMangaId(any(), any()) } returns mockChapter
 
         val viewModel = createViewModel()
 
+        var reader: DeepLinkViewModel.Effect.OpenReader? = null
         viewModel.effects.test {
-            viewModel.init("https://source.com/chapter/100")
+            viewModel.init(uri)
             val effect = awaitItem()
-            assertTrue(effect is DeepLinkViewModel.Effect.OpenReader)
-            assertEquals(42L, (effect as DeepLinkViewModel.Effect.OpenReader).mangaId)
-            assertEquals(999L, effect.chapterId)
+            reader = effect as DeepLinkViewModel.Effect.OpenReader
         }
 
-        val state = viewModel.state.value
-        assertTrue(state is DeepLinkViewModel.State.Result)
-        assertEquals(999L, (state as DeepLinkViewModel.State.Result).chapterId)
+        val state = viewModel.state.value as DeepLinkViewModel.State.Result
+        assertEquals(999L, state.chapterId)
+        assertEquals(state.manga.id, reader?.mangaId)
+        assertEquals(999L, reader?.chapterId)
     }
 }

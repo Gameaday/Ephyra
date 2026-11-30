@@ -3,7 +3,10 @@ package ephyra.feature.browse.extension.details
 import androidx.lifecycle.SavedStateHandle
 import app.cash.turbine.test
 import ephyra.domain.source.service.SourceManager
-import eu.kanade.tachiyomi.source.Source
+import ephyra.source.api.SourceDescriptor
+import ephyra.source.api.SourceGateway
+import ephyra.source.api.SourceId
+import ephyra.source.api.SourceKind
 import io.mockk.every
 import io.mockk.mockk
 import kotlinx.coroutines.Dispatchers
@@ -27,8 +30,14 @@ class SourcePreferencesViewModelTest {
     private val sourceManager: SourceManager = mockk()
     private val isInitializedFlow = MutableStateFlow(false)
     private val testDispatcher = StandardTestDispatcher()
-    private val mockSource: Source = mockk {
-        every { name } returns "MangaDex"
+    private val mockSource: SourceGateway = mockk {
+        every { descriptor } returns SourceDescriptor(
+            id = SourceId("123"),
+            displayName = "MangaDex",
+            kind = SourceKind.NATIVE,
+            revision = 1L,
+            capabilities = emptySet(),
+        )
     }
 
     @BeforeEach

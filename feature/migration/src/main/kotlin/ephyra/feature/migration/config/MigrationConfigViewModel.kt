@@ -8,7 +8,9 @@ import ephyra.domain.source.model.Source
 import ephyra.domain.source.service.SourceManager
 import ephyra.domain.source.service.SourcePreferences
 import ephyra.presentation.core.udf.BaseUdfViewModel
-import eu.kanade.tachiyomi.source.online.HttpSource
+import ephyra.presentation.core.util.system.asHttpSource
+import ephyra.presentation.core.util.system.lang
+import ephyra.presentation.core.util.system.legacyId
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
@@ -81,15 +83,19 @@ class MigrationConfigViewModel @Inject constructor(
         val includedSources = sourcePreferences.migrationSources().get()
         val disabledSources = sourcePreferences.disabledSources().get()
             .mapNotNull { it.toLongOrNull() }
+        // The source manager hands out gateways since the SourceGateway migration; the old
+        // `filterIsInstance<HttpSource>()` compiled but matched nothing, leaving this screen
+        // an empty source list. Unwrap online sources through the sanctioned adapter, which
+        // keeps the previous semantics for legacy extension sources.
         val sources = sourceManager.getCatalogueSources()
             .asSequence()
-            .filterIsInstance<HttpSource>()
+            .filter { it.asHttpSource() != null }
             .filter { it.lang in languages }
-            .map {
+            .map { gateway ->
                 val source = Source(
-                    id = it.id,
-                    lang = it.lang,
-                    name = it.name,
+                    id = gateway.legacyId ?: 0L,
+                    lang = gateway.lang,
+                    name = gateway.descriptor.displayName,
                     supportsLatest = false,
                     isStub = false,
                 )
