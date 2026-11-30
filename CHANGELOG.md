@@ -7,6 +7,15 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 ---
 
 ## [Unreleased]
+### 🧩 Extensions — updating one extension hid the other pending updates (2026-11-30)
+- **Update badges survive a reload.** Every extension reload rescans the disk, and the loader
+  cannot know about pending remote updates, so the republished installed list reported
+  `hasUpdate = false` for everything. With several updates pending, updating one therefore wiped
+  the badges of the rest, and the Extensions screen looked clean until the user backed out and
+  re-entered to be offered the next update. `initExtensions` now reconciles the freshly scanned
+  extensions against the previous state: a pending-update flag is kept only while the freshly
+  loaded version still has a newer available version, so a just-updated extension loses its badge
+  and the still-pending ones keep theirs.
 ### 💥 Browse — hard cast of a SourceGateway crashed the browse screen (SourceGateway migration fallout, 2026-11-30)
 - **Browsing or searching within any source no longer crashes.** The browse screen evaluated
   `(source as CatalogueSource).supportsLatest` during composition; since the migration hands out
