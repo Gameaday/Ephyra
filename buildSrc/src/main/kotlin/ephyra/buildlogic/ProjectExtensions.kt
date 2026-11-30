@@ -191,6 +191,14 @@ internal fun Project.configureTest() {
         maxParallelForks = 1
         // Fail a hung suite instead of letting it block the build forever.
         timeout.set(Duration.ofMinutes(10))
+        // Robolectric fetches its android-all framework jars at TEST-RUNTIME through its
+        // own HTTP client, so the settings.gradle mirror that routes org.robolectric for
+        // GRADLE never applies, and repo.maven.apache.org rate-limits GitHub runner IPs
+        // (the same flare that killed the nativeruntime jar once killed twelve :core:data
+        // suites with "failed to fetch maven artifact"). The runtime fetcher follows these
+        // system properties; point it at the Google mirror Gradle already resolves through.
+        systemProperty("robolectric.dependency.repo.url", "https://maven-central.storage-download.googleapis.com/maven2")
+        systemProperty("robolectric.dependency.repo.id", "google-maven-mirror")
         testLogging {
             events(TestLogEvent.PASSED, TestLogEvent.SKIPPED, TestLogEvent.FAILED)
             showExceptions = true

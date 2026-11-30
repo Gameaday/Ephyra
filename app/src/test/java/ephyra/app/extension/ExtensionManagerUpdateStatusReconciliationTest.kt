@@ -7,9 +7,14 @@ import ephyra.app.extension.model.LoadResult
 import ephyra.app.extension.util.ExtensionInstaller
 import ephyra.app.extension.util.ExtensionLoader
 import ephyra.core.common.core.security.SecurityPreferences
+import ephyra.core.common.preference.Preference
 import ephyra.domain.extension.interactor.TrustExtension
 import ephyra.domain.extension.model.Extension
+import ephyra.domain.source.service.SourcePreferences
+import io.mockk.Runs
 import io.mockk.coEvery
+import io.mockk.every
+import io.mockk.just
 import io.mockk.mockk
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
@@ -77,15 +82,29 @@ class ExtensionManagerUpdateStatusReconciliationTest {
     private fun newManager(
         loader: ExtensionLoader,
         api: ExtensionApi,
-    ): ExtensionManager = ExtensionManager(
-        context = context,
-        preferences = mockk(relaxed = true),
-        trustExtension = mockk(relaxed = true),
-        securityPreferences = mockk(relaxed = true),
-        extensionLoader = loader,
-        api = api,
-        installer = mockk(relaxed = true),
-    )
+    ): ExtensionManager {
+        val preferences = mockk<SourcePreferences>(relaxed = true)
+        // A relaxed mock answers `enabledLanguages()` with a chained mock that has lost
+        // Preference's type argument, so its generic members answer `java.lang.Object` and
+        // production dies casting that to Set (the suite's second run found it in
+        // `enableAdditionalSubLanguages`). The preference is stubbed with a typed mock whose
+        // answers are real values; `isSet() = true` also parks the first-run sub-language
+        // enablement the tests don't exercise.
+        val enabledLanguages = mockk<Preference<Set<String>>>(relaxed = true)
+        every { preferences.enabledLanguages() } returns enabledLanguages
+        every { enabledLanguages.isSet() } returns true
+        every { enabledLanguages.defaultValue() } returns emptySet()
+        every { enabledLanguages.set(any()) } just Runs
+        return ExtensionManager(
+            context = context,
+            preferences = preferences,
+            trustExtension = mockk(relaxed = true),
+            securityPreferences = mockk(relaxed = true),
+            extensionLoader = loader,
+            api = api,
+            installer = mockk(relaxed = true),
+        )
+    }
 
     /** The reload lands on the manager's own scope; wait for the map entry to be replaced. */
     private fun awaitReplaced(

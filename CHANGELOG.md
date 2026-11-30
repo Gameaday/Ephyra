@@ -7,6 +7,19 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 ---
 
 ## [Unreleased]
+### 🧪 Tests — Robolectric's runtime jar fetch and one more relaxed-mock erasure (2026-11-30)
+- **Robolectric's android-all jars now fetch through the mirror Gradle already uses.** The
+  settings.gradle block only routes GRADLE's resolution of org.robolectric; Robolectric
+  downloads its framework jars again at TEST-RUNTIME through its own HTTP client, straight
+  at repo.maven.apache.org, which rate-limits GitHub runner IPs — the same flare that once
+  killed the nativeruntime jar now failed twelve :core:data suites at initialization with
+  "failed to fetch maven artifact". The shared test convention points the runtime fetcher
+  at the Google mirror.
+- **The reconciliation test's relaxed preferences mock answered a Set read with Object.**
+  A relaxed mock's chained `enabledLanguages()` preference lost its type argument, so
+  `defaultValue()` returned `java.lang.Object` and production died casting it to Set. The
+  preference is now an explicitly typed mock with real answers, and `isSet() = true` parks
+  the first-run sub-language enablement the tests don't exercise.
 ### 🔁 Migration — a failed migration no longer fails silently (2026-11-30)
 - **Mid-flight migration failures are now visible in the log.** The migration use case's
   final catch swallowed every non-cancellation throwable with no log, so any step failure
