@@ -85,6 +85,7 @@ import ephyra.presentation.core.ui.navigation.LocalNavController
 import ephyra.presentation.core.ui.navigation.LocalNavigationCoordinator
 import ephyra.presentation.core.ui.navigation.LocalSharedTransitionScope
 import ephyra.presentation.core.ui.navigation.NavigationCoordinator
+import ephyra.presentation.core.ui.navigation.PredictiveBackProgress
 import ephyra.presentation.core.ui.navigation.Screen
 import ephyra.presentation.core.ui.navigation.ScreenRoutes
 import ephyra.presentation.core.ui.navigation.effectiveReducedMotion
@@ -419,6 +420,24 @@ class MainActivity : BaseActivity(), AppReadySignal {
                         CompositionLocalProvider(
                             LocalMotionPreference provides reducedMotion,
                         ) {
+                            // One owner for back gestures on screens that register none of their own.
+                            // The manifest opts the app into predictive back, but a screen without a
+                            // back callback falls through to the system's drawn preview: the whole
+                            // window scales and rounds as if leaving the app even though the gesture
+                            // only crosses an in-app boundary (reported 2026-11-30: returning from a
+                            // source's browse results shrank the page over the search screen). A
+                            // plain pop here keeps the NavHost's crossfade as the only motion.
+                            // Screens that own back (chapter selection, the series page's gesture
+                            // scale, dialogs) are composed deeper, and the dispatcher gives the
+                            // innermost enabled callback priority, so they keep winning.
+                            PredictiveBackProgress(
+                                enabled = true,
+                                onCommit = {
+                                    if (!navController.popBackStack()) {
+                                        finish()
+                                    }
+                                },
+                            )
                             SharedTransitionLayout {
                                 CompositionLocalProvider(
                                     LocalSharedTransitionScope provides this,

@@ -7,6 +7,15 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 ---
 
 ## [Unreleased]
+### 🧭 Navigation — the system's back preview shrank in-app surfaces (2026-11-30)
+- **Back gestures inside the app no longer scale the whole page.** The manifest opts into
+  predictive back, but only the series screen registered a gesture handler, so on every other
+  screen the gesture fell through to the system's drawn preview: the current surface scaled
+  and rounded as if leaving the app while returning to the screen behind it (visible when
+  returning from a source's browse results to the global search screen). One root handler
+  now commits a plain in-app pop, so the NavHost's crossfade stays the only motion; screens
+  that own back (chapter selection, the series page's gesture scale, dialogs) are composed
+  deeper and keep dispatcher priority.
 ### 🧪 Tests — first-execution repairs across the gateway-migration suites (2026-11-30)
 - **Migration search and the migration list were silently empty.** Both view models
   filtered migration sources with `sourceManager.get(id) as? CatalogueSource` — always null
