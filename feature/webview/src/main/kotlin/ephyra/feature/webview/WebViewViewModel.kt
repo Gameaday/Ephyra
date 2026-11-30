@@ -6,8 +6,8 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import ephyra.core.common.util.system.logcat
 import ephyra.domain.source.service.SourceManager
 import ephyra.presentation.core.udf.BaseUdfViewModel
+import ephyra.presentation.core.util.system.asHttpSource
 import eu.kanade.tachiyomi.network.NetworkHelper
-import eu.kanade.tachiyomi.source.online.HttpSource
 import kotlinx.coroutines.flow.Flow
 import logcat.LogPriority
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
@@ -40,14 +40,16 @@ class WebViewViewModel @Inject constructor(
     }
 
     private fun loadHeaders(id: Long): Map<String, String> {
-        return (sourceManager.get(id) as? HttpSource)?.let { source ->
-            try {
-                source.headers.toMultimap().mapValues { it.value.getOrNull(0) ?: "" }
-            } catch (e: Exception) {
-                logcat(LogPriority.ERROR, e) { "Failed to build headers" }
-                emptyMap()
-            }
-        } ?: emptyMap()
+        // The source manager hands back a gateway; the legacy source, and its headers, live
+        // behind the adapter. The old raw `as? HttpSource` compiled but matched nothing, so
+        // every web view opened from a source browsed without the source headers.
+        val httpSource = sourceManager.get(id)?.asHttpSource() ?: return emptyMap()
+        return try {
+            httpSource.headers.toMultimap().mapValues { it.value.getOrNull(0) ?: "" }
+        } catch (e: Exception) {
+            logcat(LogPriority.ERROR, e) { "Failed to build headers" }
+            emptyMap()
+        }
     }
 
     override fun onEvent(event: WebViewScreenEvent) {

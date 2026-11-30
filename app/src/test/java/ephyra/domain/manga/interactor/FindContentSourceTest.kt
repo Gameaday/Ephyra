@@ -7,12 +7,15 @@ import ephyra.domain.manga.model.MangaWithChapterCount
 import ephyra.domain.manga.repository.MangaRepository
 import ephyra.domain.source.model.StubSource
 import ephyra.domain.source.service.SourceManager
-import eu.kanade.tachiyomi.source.CatalogueSource
-import eu.kanade.tachiyomi.source.model.FilterList
-import eu.kanade.tachiyomi.source.model.MangasPage
-import eu.kanade.tachiyomi.source.model.Page
-import eu.kanade.tachiyomi.source.model.SChapter
-import eu.kanade.tachiyomi.source.model.SManga
+import ephyra.source.api.ContentReference
+import ephyra.source.api.LegacySourceGateway
+import ephyra.source.api.SourceDescriptor
+import ephyra.source.api.SourceGateway
+import ephyra.source.api.SourceId
+import ephyra.source.api.SourceKind
+import ephyra.source.api.SourceResult
+import ephyra.source.api.SourceSearchRequest
+import ephyra.source.api.UnitReference
 import io.kotest.matchers.collections.shouldHaveSize
 import io.kotest.matchers.shouldBe
 import kotlinx.coroutines.flow.Flow
@@ -36,7 +39,7 @@ class FindContentSourceTest {
         ),
     )
 
-    // â”€â”€ deduplicateByUrl â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+    // ---- deduplicateByUrl ----
 
     @Test
     fun `deduplicateByUrl removes duplicate URLs keeping highest confidence`() {
@@ -71,7 +74,7 @@ class FindContentSourceTest {
         interactor.deduplicateByUrl(emptyList()) shouldHaveSize 0
     }
 
-    // â”€â”€ diversifyByProvider â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+    // ---- diversifyByProvider ----
 
     @Test
     fun `diversifyByProvider picks one per provider then fills remaining`() {
@@ -118,7 +121,7 @@ class FindContentSourceTest {
         result.map { it.sourceName }.toSet() shouldBe setOf("MangaDex", "OtherSource")
     }
 
-    // â”€â”€ rankResults â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+    // ---- rankResults ----
 
     @Test
     fun `rankResults prioritizes sources with chapters over empty sources`() {
@@ -143,7 +146,7 @@ class FindContentSourceTest {
 
         val result = interactor.rankResults(matches, maxResults = 5)
 
-        // B and C tie on confidence (0.90), C has more chapters → C first
+        // B and C tie on confidence (0.90), C has more chapters, so C first
         result[0].sourceName shouldBe "C"
         result[1].sourceName shouldBe "B"
         result[2].sourceName shouldBe "A"
@@ -185,7 +188,7 @@ class FindContentSourceTest {
         result[0].sourceName shouldBe "Alive"
     }
 
-    // â”€â”€ Full pipeline (dedup + diversity + rank) â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+    // ---- Full pipeline (dedup + diversity + rank) ----
 
     @Test
     fun `full pipeline deduplicates then diversifies identical MangaDex results`() {
@@ -236,7 +239,7 @@ class FindContentSourceTest {
         ranked[0].chapterCount shouldBe 42
     }
 
-    // â”€â”€ Helpers â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+    // ---- Helpers ----
 
     private fun sourceMatch(
         url: String = "/manga/test",
@@ -245,13 +248,14 @@ class FindContentSourceTest {
         confidence: Double = 0.5,
         chapterCount: Int = FindContentSource.CHAPTER_COUNT_UNKNOWN,
     ): FindContentSource.SourceMatch {
-        val manga = SManga.create().apply {
-            this.url = url
-            this.title = "Test Manga"
-        }
+        val manga = Manga.create().copy(
+            url = url,
+            title = "Test Manga",
+            source = sourceId,
+        )
         return FindContentSource.SourceMatch(
             manga = manga,
-            source = FakeCatalogueSource(sourceId, sourceName),
+            source = FakeGateway(sourceId, sourceName),
             sourceId = sourceId,
             sourceName = sourceName,
             confidence = confidence,
@@ -260,32 +264,36 @@ class FindContentSourceTest {
     }
 }
 
-// â”€â”€ Fakes â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+// ---- Fakes ----
 
-private class FakeCatalogueSource(
-    override val id: Long,
-    override val name: String,
-    override val lang: String = "en",
-) : CatalogueSource {
-    override val supportsLatest: Boolean = false
-    override suspend fun getPopularManga(page: Int) = MangasPage(emptyList(), false)
-    override suspend fun getSearchManga(page: Int, query: String, filters: FilterList) =
-        MangasPage(emptyList(), false)
-    override suspend fun getLatestUpdates(page: Int) = MangasPage(emptyList(), false)
-    override fun getFilterList() = FilterList()
-    override suspend fun getMangaDetails(manga: SManga) = manga
-    override suspend fun getChapterList(manga: SManga): List<SChapter> = emptyList()
-    override suspend fun getPageList(chapter: SChapter): List<Page> = emptyList()
+/** Gateway-shaped fake: the migration made SourceMatch carry a SourceGateway, not a legacy source. */
+private class FakeGateway(
+    sourceId: Long,
+    sourceName: String,
+) : SourceGateway {
+    override val descriptor = SourceDescriptor(
+        id = SourceId(sourceId.toString()),
+        displayName = sourceName,
+        kind = SourceKind.NATIVE,
+        revision = 1L,
+        capabilities = emptySet(),
+    )
+
+    override suspend fun search(request: SourceSearchRequest) = SourceResult.Empty
+    override suspend fun getDetails(reference: ContentReference) = SourceResult.Empty
+    override suspend fun getUnits(reference: ContentReference) = SourceResult.Empty
+    override suspend fun getResources(reference: UnitReference) = SourceResult.Empty
 }
 
 private class FakeSourceManager : SourceManager {
     override val isInitialized = MutableStateFlow(true)
-    override val catalogueSourceFlow: Flow<List<CatalogueSource>> = flowOf(emptyList())
-    override fun get(sourceKey: Long) = null
-    override fun getOrStub(sourceKey: Long) = StubSource(sourceKey, "en", "Stub")
-    override fun getOnlineSources() = emptyList<eu.kanade.tachiyomi.source.online.HttpSource>()
-    override fun getCatalogueSources() = emptyList<CatalogueSource>()
-    override fun getStubSources() = emptyList<StubSource>()
+    override val catalogueSourceFlow: Flow<List<SourceGateway>> = flowOf(emptyList())
+    override fun get(sourceKey: Long): SourceGateway? = null
+    override fun getOrStub(sourceKey: Long): SourceGateway =
+        LegacySourceGateway(StubSource(sourceKey, "en", "Stub"))
+    override fun getOnlineSources(): List<SourceGateway> = emptyList()
+    override fun getCatalogueSources(): List<SourceGateway> = emptyList()
+    override fun getStubSources(): List<StubSource> = emptyList()
 }
 
 private class FakeMangaRepository : MangaRepository {

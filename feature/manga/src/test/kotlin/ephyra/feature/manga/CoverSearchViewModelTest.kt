@@ -54,7 +54,7 @@ class CoverSearchViewModelTest {
         Dispatchers.setMain(testDispatcher)
         coEvery { mockHttpSource.getSearchManga(1, "Solo Leveling", any()) } returns
             MangasPage(listOf(testManga), false)
-        fakeSourceManager.catalogueSourceList = listOf(mockHttpSource)
+        fakeSourceManager.catalogueSourceList = listOf(LegacySourceGateway(mockHttpSource))
         viewModel = CoverSearchViewModel(fakeSourceManager)
     }
 
