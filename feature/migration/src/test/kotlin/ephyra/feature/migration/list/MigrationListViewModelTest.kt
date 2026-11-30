@@ -76,7 +76,6 @@ class MigrationListViewModelTest {
         coEvery { enabledLanguagesPref.get() } returns setOf("en")
 
         every { sourceManager.getOrStub(any()) } returns mockSource
-        every { mockSource.name } returns "Test Source"
 
         coEvery { getManga.await(100L) } returns testManga1
         coEvery { getManga.await(200L) } returns testManga2

@@ -26,6 +26,7 @@ import ephyra.feature.manga.interactor.MangaTrackInteractor
 import ephyra.presentation.core.ui.AppInfo
 import ephyra.source.api.LegacySourceGateway
 import ephyra.source.api.SourceGateway
+import eu.kanade.tachiyomi.source.Source
 import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.every

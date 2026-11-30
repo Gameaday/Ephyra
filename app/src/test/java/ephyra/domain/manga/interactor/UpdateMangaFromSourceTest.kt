@@ -8,6 +8,7 @@ import ephyra.domain.manga.model.LockedField
 import ephyra.domain.manga.model.Manga
 import ephyra.domain.manga.model.MangaUpdate
 import ephyra.domain.manga.model.UpdateStrategy
+import ephyra.domain.manga.model.toDomainManga
 import ephyra.domain.manga.repository.MangaRepository
 import ephyra.domain.track.service.TrackPreferences
 import eu.kanade.tachiyomi.source.model.SManga
@@ -152,7 +153,7 @@ class UpdateMangaFromSourceTest {
 
         val result = updateManga.awaitUpdateFromSource(
             manga,
-            remote,
+            remote.toDomainManga(sourceId = 1L),
             manualFetch = false,
         )
 
@@ -185,7 +186,7 @@ class UpdateMangaFromSourceTest {
 
         val result = updateManga.awaitUpdateFromSource(
             manga,
-            remote,
+            remote.toDomainManga(sourceId = 1L),
             manualFetch = true,
         )
 
@@ -218,7 +219,7 @@ class UpdateMangaFromSourceTest {
 
         updateManga.awaitUpdateFromSource(
             manga,
-            remote,
+            remote.toDomainManga(sourceId = 1L),
             manualFetch = false,
         )
 
@@ -251,7 +252,7 @@ class UpdateMangaFromSourceTest {
 
         updateManga.awaitUpdateFromSource(
             manga,
-            remote,
+            remote.toDomainManga(sourceId = 1L),
             manualFetch = true,
         )
 
@@ -273,7 +274,7 @@ class UpdateMangaFromSourceTest {
 
         updateManga.awaitUpdateFromSource(
             manga,
-            remote,
+            remote.toDomainManga(sourceId = 1L),
             manualFetch = false,
         )
 
@@ -300,7 +301,7 @@ class UpdateMangaFromSourceTest {
 
         updateManga.awaitUpdateFromSource(
             manga,
-            remote,
+            remote.toDomainManga(sourceId = 1L),
             manualFetch = false,
         )
 
@@ -326,7 +327,7 @@ class UpdateMangaFromSourceTest {
 
         updateManga.awaitUpdateFromSource(
             manga,
-            remote,
+            remote.toDomainManga(sourceId = 1L),
             manualFetch = false,
         )
 
@@ -350,7 +351,7 @@ class UpdateMangaFromSourceTest {
 
         updateManga.awaitUpdateFromSource(
             manga,
-            remote,
+            remote.toDomainManga(sourceId = 1L),
             manualFetch = false,
         )
 
@@ -373,7 +374,7 @@ class UpdateMangaFromSourceTest {
 
         updateManga.awaitUpdateFromSource(
             manga,
-            remote,
+            remote.toDomainManga(sourceId = 1L),
             manualFetch = false,
         )
 
@@ -397,7 +398,7 @@ class UpdateMangaFromSourceTest {
 
         val result = updateManga.awaitUpdateFromSource(
             manga,
-            remote,
+            remote.toDomainManga(sourceId = 1L),
             manualFetch = false,
         )
 
@@ -417,7 +418,7 @@ class UpdateMangaFromSourceTest {
 
         updateManga.awaitUpdateFromSource(
             manga,
-            remote,
+            remote.toDomainManga(sourceId = 1L),
             manualFetch = false,
         )
 
@@ -436,7 +437,7 @@ class UpdateMangaFromSourceTest {
 
         updateManga.awaitUpdateFromSource(
             manga,
-            remote,
+            remote.toDomainManga(sourceId = 1L),
             manualFetch = false,
         )
 

@@ -119,7 +119,7 @@ class MangaChapterInteractorTest {
         val result = interactor.syncChaptersWithSource(
             chapters = emptyList(),
             manga = manga,
-            gateway = source,
+            source = source,
             manualFetch = true,
         )
 
@@ -127,7 +127,7 @@ class MangaChapterInteractorTest {
         coVerify {
             updateManga.awaitUpdateFromSource(
                 localManga = manga,
-                remoteManga = match<SManga> { it.title == "Updated Original" && it.author == "Updated Author" },
+                remoteManga = match<Manga> { it.title == "Updated Original" && it.author == "Updated Author" },
                 manualFetch = true,
             )
         }
@@ -151,7 +151,7 @@ class MangaChapterInteractorTest {
         val result = interactor.syncChaptersWithSource(
             chapters = localChapters,
             manga = manga,
-            gateway = source,
+            source = source,
             manualFetch = false,
         )
 
@@ -161,7 +161,7 @@ class MangaChapterInteractorTest {
     @Test
     fun `syncChaptersWithSource with manualFetch true rethrows source error`() = runTest {
         val manga = Manga.create().copy(id = 1L, url = "/series/1", title = "Original")
-        val source = FailingHttpSource()
+        val source = failingSourceGateway
         val localChapters = listOf(Chapter.create().copy(id = 10L, mangaId = 1L, url = "/ch1", name = "Local 1"))
 
         assertThrows(IOException::class.java) {

@@ -18,6 +18,7 @@ import ephyra.domain.source.model.SourceFilter
 import ephyra.domain.source.service.SourceManager
 import ephyra.domain.source.service.SourcePreferences
 import ephyra.domain.track.interactor.AddTracks
+import ephyra.presentation.core.util.system.legacyId
 import ephyra.source.api.SourceGateway
 import io.mockk.coEvery
 import io.mockk.coVerify
@@ -184,7 +185,7 @@ class BrowseSourceViewModelTest {
         // `LocalSource.ID` is 0L — the only legitimate source id that is not positive. A guard
         // written as `sourceId <= 0` conflates it with the "not set" sentinel and yields a
         // perpetual spinner on the Local source browse screen (DEF-010).
-        every { catalogueSource.id } returns 0L
+        every { catalogueSource.legacyId } returns 0L
         every { sourceManager.getOrStub(0L) } returns catalogueSource
         every { getIncognitoState.await(0L) } returns false
 
