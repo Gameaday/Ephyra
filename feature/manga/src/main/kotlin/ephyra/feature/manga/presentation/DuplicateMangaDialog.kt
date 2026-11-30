@@ -58,7 +58,6 @@ import coil3.request.ImageRequest
 import coil3.request.crossfade
 import ephyra.domain.manga.model.Manga
 import ephyra.domain.manga.model.MangaWithChapterCount
-import ephyra.domain.source.model.StubSource
 import ephyra.domain.source.service.SourceManager
 import ephyra.presentation.core.components.AdaptiveSheet
 import ephyra.presentation.core.components.Badge
@@ -69,6 +68,7 @@ import ephyra.presentation.core.components.material.padding
 import ephyra.presentation.core.i18n.pluralStringResource
 import ephyra.presentation.core.i18n.stringResource
 import ephyra.presentation.core.util.secondaryItemAlpha
+import ephyra.presentation.core.util.system.asStubSource
 import ephyra.presentation.core.util.system.name
 import ephyra.source.api.SourceGateway
 import eu.kanade.tachiyomi.source.model.SManga
@@ -278,7 +278,9 @@ private fun DuplicateMangaListItem(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.Center,
         ) {
-            if (source is StubSource) {
+            // `source` is a `SourceGateway`; `is StubSource` could never be true, so the
+            // uninstalled-source warning never showed. Unwrap through the adapter.
+            if (source.asStubSource() != null) {
                 Icon(
                     imageVector = Icons.Filled.Warning,
                     contentDescription = null,

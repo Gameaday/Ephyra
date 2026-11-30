@@ -44,7 +44,6 @@ import androidx.paging.LoadState
 import ephyra.core.common.Constants
 import ephyra.core.common.util.lang.launchIO
 import ephyra.domain.source.model.SourceFilter
-import ephyra.domain.source.model.StubSource
 import ephyra.feature.browse.presentation.BrowseSourceContent
 import ephyra.feature.browse.presentation.MissingSourceScreen
 import ephyra.feature.browse.presentation.components.BrowseSourceToolbar
@@ -61,9 +60,10 @@ import ephyra.presentation.core.ui.navigation.LocalNavController
 import ephyra.presentation.core.ui.navigation.Screen
 import ephyra.presentation.core.ui.navigation.ScreenRoutes
 import ephyra.presentation.core.util.collectAsLazyPagingItems
+import ephyra.presentation.core.util.system.asCatalogueSource
+import ephyra.presentation.core.util.system.asHttpSource
+import ephyra.presentation.core.util.system.asStubSource
 import ephyra.source.local.LocalSource
-import eu.kanade.tachiyomi.source.CatalogueSource
-import eu.kanade.tachiyomi.source.online.HttpSource
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.receiveAsFlow
@@ -94,14 +94,17 @@ fun BrowseSourceScreen(
         }
     }
 
-    if (source is StubSource) {
+    val stubSource = source.asStubSource()
+    if (stubSource != null) {
         // A stub is only evidence that the source is missing once the source map has finished
         // loading. Before that it just means "not resolved yet", so keep showing the loading
         // state instead of flashing "source not installed" — which is what a resumed or
-        // process-restored screen used to do.
+        // process-restored screen used to do. The gateway contract hides stub identity behind
+        // `asStubSource()`: a gateway is never itself a `StubSource`, so the previous
+        // `source is StubSource` branch could not fire and this screen was dead code.
         if (state.sourceReady) {
             MissingSourceScreen(
-                source = source,
+                source = stubSource,
                 navigateUp = navigateUp,
             )
         } else {
@@ -117,7 +120,9 @@ fun BrowseSourceScreen(
 
     val onHelpClick = { uriHandler.openUri(LocalSource.HELP_URL) }
     val onWebViewClick: (String?) -> Unit = { targetUrl ->
-        val httpSource = source as? HttpSource
+        // `as? HttpSource` on a gateway was always null: the adapter is the only
+        // sanctioned way to reach the legacy delegate.
+        val httpSource = source.asHttpSource()
         if (httpSource != null) {
             navController.navigate(
                 Screen.WebView(
@@ -196,7 +201,12 @@ fun BrowseSourceScreen(
                             Text(text = stringResource(ephyra.app.core.common.R.string.popular))
                         },
                     )
-                    if ((source as CatalogueSource).supportsLatest) {
+                    // `source` is a `SourceGateway`; hard-casting it to the legacy
+                    // `CatalogueSource` threw ClassCastException on every composition of this
+                    // row — the reported crash when browsing/searching a source. Unwrap through
+                    // the sanctioned adapter; sources without a catalogue delegate simply hide
+                    // the Latest chip.
+                    if (source.asCatalogueSource()?.supportsLatest == true) {
                         FilterChip(
                             selected = state.listing == Listing.Latest,
                             onClick = {
