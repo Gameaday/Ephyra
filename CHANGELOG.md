@@ -25,6 +25,9 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
   to the same empty list is deduped by the state flow.
 - **DownloadCache held CP1252-mangled UTF-8** in two comment/log strings; recovered to the
   intended em dashes (the encoding gate's first run caught it).
+- **The converted reconciliation test itself had to compile.** The JUnit4 conversion left a
+  duplicated `RunWith` import and JUnit5's message-last assert order, which JUnit4 reads as
+  `(message, condition)` — the asserts now pass the message first.
 ### 🌐 Webview & share — two more always-null gateway safe-casts (same fallout, 2026-11-30)
 - **Opening a source's page in the webview sends the source's headers.** `WebViewActivity`
   safe-cast the gateway to `HttpSource` — always null — so the webview opened without the

@@ -19,7 +19,6 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
-import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
@@ -121,15 +120,16 @@ class ExtensionManagerUpdateStatusReconciliationTest {
         }
         val bWithFlag = manager.installedExtensionsState.value.getValue("b")
         val cWithFlag = manager.installedExtensionsState.value.getValue("c")
-        assertTrue(bWithFlag.hasUpdate, "setup: b should carry a pending-update flag")
-        assertTrue(cWithFlag.hasUpdate, "setup: c should carry a pending-update flag")
+        // JUnit4 reads assertTrue(String, Boolean): the message comes first.
+        assertTrue("setup: b should carry a pending-update flag", bWithFlag.hasUpdate)
+        assertTrue("setup: c should carry a pending-update flag", cWithFlag.hasUpdate)
 
         manager.reloadExtensions()
         val bAfter = awaitReplaced(manager, "b", bWithFlag)
         val cAfter = awaitReplaced(manager, "c", cWithFlag)
 
-        assertTrue(bAfter.hasUpdate, "b still has a pending update; the reload must not clear its badge")
-        assertTrue(cAfter.hasUpdate, "c still has a pending update; the reload must not clear its badge")
+        assertTrue("b still has a pending update; the reload must not clear its badge", bAfter.hasUpdate)
+        assertTrue("c still has a pending update; the reload must not clear its badge", cAfter.hasUpdate)
     }
 
     @Test
@@ -150,14 +150,14 @@ class ExtensionManagerUpdateStatusReconciliationTest {
             manager.findAvailableExtensions()
         }
         val aWithFlag = manager.installedExtensionsState.value.getValue("a")
-        assertTrue(aWithFlag.hasUpdate, "setup: a should carry a pending-update flag")
+        assertTrue("setup: a should carry a pending-update flag", aWithFlag.hasUpdate)
 
         manager.reloadExtensions()
         val aAfter = awaitReplaced(manager, "a", aWithFlag)
 
         assertFalse(
-            aAfter.hasUpdate,
             "a was updated to the available version; the stale badge must not survive the reload",
+            aAfter.hasUpdate,
         )
     }
 }
