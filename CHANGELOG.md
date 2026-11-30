@@ -7,6 +7,13 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 ---
 
 ## [Unreleased]
+### 🔁 Migration — a failed migration no longer fails silently (2026-11-30)
+- **Mid-flight migration failures are now visible in the log.** The migration use case's
+  final catch swallowed every non-cancellation throwable with no log, so any step failure
+  (chapter sync, categories, trackers, covers, the final favorite/flag writes) made
+  migration quietly do nothing while the progress dialog completed and the screen
+  navigated back. The never-throw contract stands; the failure is now an ERROR log naming
+  both titles, so a device report names the exact step.
 ### 🧭 Navigation — back at a tab root returns to Library before exiting (2026-11-30)
 - **Back from Updates, History, Browse or More now goes to the Library tab first; back again
   exits.** Exiting straight out of the app from any tab lost the place the gesture was

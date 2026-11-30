@@ -167,8 +167,17 @@ class MigrateMangaUseCase(
 
             updateManga.awaitAll(listOfNotNull(currentMangaUpdate, targetMangaUpdate))
         } catch (e: Throwable) {
+            // The contract: migration never throws to the caller. But this catch used to be
+            // SILENT — any step failure (chapter sync, categories, tracks, covers, the
+            // final favorite/flag writes) made migration quietly do nothing while the
+            // progress dialog completed and the screen navigated back. The failure is now
+            // outcome data the log shows, so a device report is diagnosable.
             if (e is CancellationException) {
                 throw e
+            }
+            logcat(LogPriority.ERROR, e) {
+                "Migration of '" + current.title + "' to '" + target.title +
+                    "' failed part-way; library state may be partially migrated"
             }
         }
     }
