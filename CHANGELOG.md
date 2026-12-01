@@ -8,6 +8,15 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## [Unreleased]
 
+### 🧭 Navigation — the series return no longer leaves the page frozen under the flying cover (2026-12-01)
+- **Back from a series now fades the page while the cover flies to its slot.** The
+  shared-cover pair declared the container motion NONE ("the cover carries the
+  transition"), so the cover flew to the correct grid position while the rest of the page
+  sat static and disappeared all at once when the flight ended (owner report). The pair
+  now runs the policy crossfade on the shared-element timeline in both directions:
+  shared elements stay, changed content crossfades, moved elements move.
+
+
 ### 🧭 Navigation — the series page's "visit origin" action is back (2026-12-01)
 - **The WebView action on a series page renders again.** The screen decided its source was
   online with an identity check against the legacy `HttpSource` type, but the state has

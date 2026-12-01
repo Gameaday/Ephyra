@@ -80,17 +80,22 @@ data class MotionPlan(
     /**
      * The motion the container should actually run.
      *
-     * Reduced motion and an unusable shared element both collapse to a crossfade rather than to
-     * nothing: an instant cut loses the continuity that tells the user where they went, and a
-     * crossfade is the cheapest way to keep it. This is the contract's stated fallback.
+     * Reduced motion and a declared NONE both collapse to a crossfade rather than to nothing: an
+     * instant cut loses the continuity that tells the user where they went, and a crossfade is
+     * the cheapest way to keep it. This is the contract's stated fallback.
+     *
+     * Owner directive 2026-12-01: shared elements stay, changed content crossfades, moved
+     * elements move. The Library-Series pair used to run no container motion at all while the
+     * cover flew ("the cover carries the transition"); the drive test showed why that reads as
+     * broken: the cover flies to the correct slot while the rest of the page sits static, then
+     * the page vanishes all at once when the flight ends. No route declares NONE any more, and
+     * a defensive caller that did would still owe the content a fade rather than a cut.
      */
     val effectiveContainerMotion: ContainerMotion
         get() = when {
             reducedMotion -> ContainerMotion.CROSSFADE
-            sharedElementUsable && sharedElementKey != null -> ContainerMotion.NONE
-            // A declared NONE only makes sense while the shared element carries the motion. Once
-            // that element is unusable there is nothing moving the content, so it must crossfade
-            // rather than cut to the new screen with no transition at all.
+            // A declared NONE still degrades to the crossfade: nothing moves the content except
+            // the shared element, and the content must fade rather than cut.
             containerMotion == ContainerMotion.NONE -> ContainerMotion.CROSSFADE
             else -> containerMotion
         }
@@ -221,7 +226,11 @@ object MotionPolicy {
             pair == MotionRoutePair.LIBRARY_SERIES
 
         val container = when (pair) {
-            MotionRoutePair.LIBRARY_SERIES -> ContainerMotion.NONE
+            // The cover flies above the container crossfade; the changed content fades with it
+            // instead of sitting still and vanishing when the flight ends (owner report
+            // 2026-12-01). The crossfade runs on the shared-element timeline, so the fade and
+            // the flight end together.
+            MotionRoutePair.LIBRARY_SERIES -> ContainerMotion.CROSSFADE
             MotionRoutePair.HIERARCHICAL -> ContainerMotion.CROSSFADE
         }
 

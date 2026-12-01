@@ -21,11 +21,15 @@ class MotionPolicyTest {
     }
 
     @Test
-    fun `non cover content does not move when a shared element carries the transition`() {
-        // The contract: "full-screen content does not independently scale or slide". A container
-        // transform competing with the cover is what makes a return look wrong.
+    fun `non cover content crossfades while the shared cover flies`() {
+        // Owner directive 2026-12-01: shared elements stay, changed content crossfades, moved
+        // elements move. A still container made the page sit static under the flying cover and
+        // vanish in a cut when the flight ended. A plain opacity fade is not the container
+        // transform the old contract line guarded against: it moves nothing, it only keeps the
+        // page from being static and then cutting out.
         val plan = MotionPolicy.plan(MotionRoutePair.LIBRARY_SERIES, MotionDirection.FORWARD, key)
-        assertEquals(ContainerMotion.NONE, plan.effectiveContainerMotion)
+        assertEquals(ContainerMotion.CROSSFADE, plan.effectiveContainerMotion)
+        assertFalse(plan.usesNoContainerMotion)
     }
 
     @Test
@@ -250,14 +254,22 @@ class MotionPolicyTest {
     }
 
     @Test
-    fun `a resolved cover leaves the container completely still`() {
-        // The contract's "full-screen content does not independently scale or slide", now stated
-        // against the value the Android layer actually passes to the transition. With the blurred
-        // backdrop gone the cover is the only thing that should move; a crossfade here would put a
-        // second, competing animation underneath it — the original "suck" on the way back.
+    fun `a resolved cover still crossfades the container`() {
+        // Reversal of "a resolved cover leaves the container completely still" (owner report
+        // 2026-12-01). The old worry was a competing container transform (the original "suck");
+        // a plain opacity crossfade moves nothing, and a still container turned out to read as
+        // the page disappearing all at once when the flight ended. The cover is still the only
+        // element that moves; everything changed about the screen fades.
         val plan = MotionPolicy.plan(MotionRoutePair.LIBRARY_SERIES, MotionDirection.FORWARD, key)
-        assertEquals(ContainerMotion.NONE, plan.effectiveContainerMotion)
-        assertTrue(plan.usesNoContainerMotion)
+        assertEquals(ContainerMotion.CROSSFADE, plan.effectiveContainerMotion)
+        assertTrue(plan.shouldAnimateSharedElement)
+    }
+
+    @Test
+    fun `the return crossfades the container under the flying cover too`() {
+        val plan = MotionPolicy.plan(MotionRoutePair.LIBRARY_SERIES, MotionDirection.BACKWARD, key)
+        assertEquals(ContainerMotion.CROSSFADE, plan.effectiveContainerMotion)
+        assertFalse(plan.usesNoContainerMotion)
     }
 
     @Test

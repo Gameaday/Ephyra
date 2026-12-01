@@ -171,11 +171,17 @@ re-swept (PR #342):
   performs. Disclosed trade: the dim hands over to the committed crossfade in one frame.
 - **Hierarchical fallback** — the shared axis is a recorded reversal (above).
 
-**Kept deliberately (the owner's call, not oversights):** the Library↔Series cover pair (a shared
-element with a counterpart, not a container effect), the sheets' predictive-back drag (the gesture
-itself, not a choreographed entrance), the fade-through for a nested screen reached inside a tab,
-and interaction-feedback show/hide (banners, snackbars, reader app bars) — state announcements, not
-navigation.
+**Kept deliberately (the owner's call, not oversights):** the sheets' predictive-back drag (the
+gesture itself, not a choreographed entrance), the fade-through for a nested screen reached inside
+a tab, and interaction-feedback show/hide (banners, snackbars, reader app bars) — state
+announcements, not navigation.
+
+**Reversed (owner directive, 2026-12-01):** the Library↔Series cover pair was kept as "shared
+element, not a container effect" — the container stayed still while the cover flew. The nightly
+drive test showed why that reads as broken: the cover flies to the right slot while the rest of the
+page sits static, then the page vanishes all at once when the flight ends. The pair now crossfades
+the container in both directions, on the shared-element timeline, so shared elements stay, changed
+content fades, and moved elements move. `MotionPolicyTest` holds the reversal.
 
 `MotionConsistencyTest` holds the sweep structurally: `the hierarchical fallback is the policy
 crossfade and has no slide rendering` fails the build if a slide rendering, a shared-axis token or a
