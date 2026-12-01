@@ -483,7 +483,12 @@ class MangaViewModel @Inject constructor(
             is MangaScreenEvent.ShowMigrateDialog -> {
                 updateState { state ->
                     val success = state as? State.Success ?: return@updateState state
-                    success.copy(dialog = Dialog.Migrate(current = success.manga, target = event.duplicate))
+                                        // `current` is the library entry migrated FROM (unfavourited on replace);
+                    // `target` is the alternative-source manga being hearted (favourited).
+                    // These were swapped, so heart-migrate did nothing visible: the old
+                    // entry was "re-favourited" and the new manga never entered the library
+                    // (owner report, 2026-11-30).
+                    success.copy(dialog = Dialog.Migrate(current = event.duplicate, target = success.manga))
                 }
             }
             MangaScreenEvent.ShowChangeCategoryDialog -> {

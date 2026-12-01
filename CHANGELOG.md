@@ -7,6 +7,14 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 ---
 
 ## [Unreleased]
+### 🔁 Migration — heart-migrating to an alternative source now actually migrates (2026-11-30)
+- **Picking a duplicate after hearting an alternative source now adds the new manga.** The
+  series screen built its migrate dialog with current and target swapped, so the migration
+  unfavourited the manga being hearted (never in the library, so a no-op) and re-favourited
+  the existing library entry (already favourited, so a no-op): the prompt closed and
+  nothing changed. The pair now matches the browse screen's mapping — the duplicate is the
+  entry migrated FROM, the hearted manga is the one migrated TO — and a view-model test
+  pins the mapping so it cannot silently invert again.
 ### 🧪 Tests — Robolectric's runtime jar fetch and one more relaxed-mock erasure (2026-11-30)
 - **Robolectric's android-all jars now fetch through the mirror Gradle already uses.** The
   settings.gradle block only routes GRADLE's resolution of org.robolectric; Robolectric

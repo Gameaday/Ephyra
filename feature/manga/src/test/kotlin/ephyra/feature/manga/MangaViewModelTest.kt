@@ -321,6 +321,22 @@ class MangaViewModelTest {
     }
 
     @Test
+    fun `ShowMigrateDialog maps the duplicate to current and the hearted manga to target`() = runTest {
+        val duplicate: Manga = mockk(relaxed = true) {
+            every { id } returns 2L
+        }
+
+        viewModel.init(1L, false)
+        viewModel.onEvent(MangaScreenEvent.ShowMigrateDialog(duplicate))
+
+        val dialog = (viewModel.state.value as? MangaViewModel.State.Success)?.dialog
+        assertTrue(dialog is MangaViewModel.Dialog.Migrate)
+        val migrate = dialog as MangaViewModel.Dialog.Migrate
+        assertEquals(duplicate, migrate.current, "the duplicate library entry is migrated FROM")
+        assertEquals(testManga, migrate.target, "the hearted alternative-source manga is migrated TO")
+    }
+
+    @Test
     fun `FetchAllFromSource triggers syncChaptersWithSource on mangaChapterInteractor`() = runTest {
         viewModel.init(1L, false)
         viewModel.onEvent(MangaScreenEvent.FetchAllFromSource(manualFetch = true))
