@@ -1,6 +1,5 @@
 package ephyra.app.architecture
 
-import java.io.File
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
