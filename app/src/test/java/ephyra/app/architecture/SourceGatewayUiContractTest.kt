@@ -53,7 +53,9 @@ class SourceGatewayUiContractTest {
         Regex("""[!\s]is\s+StubSource\b"""),
         // Safe casts are as dead as the hard casts above: on a gateway `as? HttpSource`
         // is always null, so the guarded block silently never runs.
-        Regex("""\bas\?\s+(?:HttpSource|CatalogueSource|LocalSource|StubSource|ResolvableSource|ConfigurableSource|UnmeteredSource|Source)\b"""),
+        Regex(
+            """\bas\?\s+(?:HttpSource|CatalogueSource|LocalSource|StubSource|ResolvableSource|ConfigurableSource|UnmeteredSource|Source)\b""",
+        ),
     )
 
     @Test

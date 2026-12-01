@@ -68,6 +68,7 @@ class BrowseSourceViewModelTest {
     private val hideInLibraryPref: Preference<Boolean> = mockk(relaxed = true)
 
     private val catalogueDelegate: CatalogueSource = mockk(relaxed = true)
+
     // A REAL gateway wrapping a mocked delegate: the adapters (asCatalogueSource,
     // legacyId) are inline and dispatch on the runtime type, so a bare SourceGateway
     // mock fails every unwrap and silently disables the paths under test.

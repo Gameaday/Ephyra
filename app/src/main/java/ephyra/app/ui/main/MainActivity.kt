@@ -574,8 +574,6 @@ class MainActivity : BaseActivity(), AppReadySignal {
                                 }
                             },
                         )
-
-
                         HandleOnNewIntent(context, navController)
                         CheckForUpdates()
                         ShowOnboarding()

@@ -19,9 +19,9 @@ import ephyra.domain.source.service.SourcePreferences
 import ephyra.feature.migration.list.models.MigratingManga
 import ephyra.feature.migration.list.models.MigratingManga.SearchResult
 import ephyra.presentation.core.udf.BaseUdfViewModel
+import ephyra.presentation.core.util.system.asCatalogueSource
 import ephyra.presentation.core.util.system.getMangaDetails
 import ephyra.presentation.core.util.system.getNameForMangaInfo
-import ephyra.presentation.core.util.system.asCatalogueSource
 import eu.kanade.tachiyomi.source.CatalogueSource
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf

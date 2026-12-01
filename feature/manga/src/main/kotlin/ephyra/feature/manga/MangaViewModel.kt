@@ -483,7 +483,7 @@ class MangaViewModel @Inject constructor(
             is MangaScreenEvent.ShowMigrateDialog -> {
                 updateState { state ->
                     val success = state as? State.Success ?: return@updateState state
-                                        // `current` is the library entry migrated FROM (unfavourited on replace);
+                    // `current` is the library entry migrated FROM (unfavourited on replace);
                     // `target` is the alternative-source manga being hearted (favourited).
                     // These were swapped, so heart-migrate did nothing visible: the old
                     // entry was "re-favourited" and the new manga never entered the library
