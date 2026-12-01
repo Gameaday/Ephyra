@@ -47,7 +47,12 @@ data class LegacyPage(
     }
 
     enum class State {
-        QUEUE, LOAD_PAGE, DOWNLOAD_IMAGE, READY;
+        QUEUE,
+        LOAD_PAGE,
+        DOWNLOAD_IMAGE,
+        READY,
+        ;
+
         data class Error(val error: Throwable) : State()
     }
 }
