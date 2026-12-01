@@ -18,6 +18,7 @@ dependencies {
     implementation(libs.compose.runtime)
 
     implementation(projects.core.common)
+    implementation(projects.core.domain)
     api(libs.injekt.core)
     api(libs.preferencektx)
 

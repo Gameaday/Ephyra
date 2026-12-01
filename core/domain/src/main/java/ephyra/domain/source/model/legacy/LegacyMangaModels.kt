@@ -77,10 +77,10 @@ class LegacySMangaUpdate(
     constructor(manga: LegacySManga, chapters: suspend () -> List<LegacySChapter>) : this({ manga }, chapters)
 
     @Deprecated("Use the suspend API instead")
-    fun getMangaLegacy(): LegacySManga = manga()
+    fun getMangaLegacy(): LegacySManga = kotlinx.coroutines.runBlocking { manga() }
 
     @Deprecated("Use the suspend API instead")
-    fun getChaptersLegacy(): List<LegacySChapter> = chapters()
+    fun getChaptersLegacy(): List<LegacySChapter> = kotlinx.coroutines.runBlocking { chapters() }
 }
 
 /**

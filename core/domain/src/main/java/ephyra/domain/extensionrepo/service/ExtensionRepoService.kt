@@ -3,9 +3,8 @@ package ephyra.domain.extensionrepo.service
 import ephyra.core.common.util.lang.withIOContext
 import ephyra.core.common.util.system.logcat
 import ephyra.domain.extensionrepo.model.ExtensionRepo
-import ephyra.domain.network.DomainHttpException
-import ephyra.domain.network.GET
 import ephyra.domain.network.awaitSuccess
+import ephyra.domain.network.get
 import ephyra.domain.network.parseAs
 import kotlinx.serialization.json.Json
 import logcat.LogPriority
@@ -21,7 +20,7 @@ class ExtensionRepoService(
         return withIOContext {
             try {
                 with(json) {
-                    client.newCall(GET("$repo/repo.json"))
+                    client.newCall(get("$repo/repo.json"))
                         .awaitSuccess()
                         .parseAs<ExtensionRepoMetaDto>()
                         .toExtensionRepo(baseUrl = repo)
