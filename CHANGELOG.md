@@ -8,6 +8,16 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## [Unreleased]
 
+### 📖 Reader — pages no longer rebuild mid-drag when their bitmap merges (2026-12-01)
+- **Dragging between pages stays smooth while a page image resolves.** The pager item key
+  included the merged-bitmap flag, so the moment a page bitmap finished merging Compose
+  treated the page as a brand-new item: its composition was torn down and rebuilt from
+  scratch, which could land mid-drag as a blink or a blank page on the page being dragged
+  toward (owner report: the slide between pages is not always smooth and should cover all
+  pages). Keys are identity-only now (chapter, index); the page composable recomposes in
+  place when the bitmap merges, and a structural gate keeps state out of the key.
+
+
 ### 🧭 Navigation — the series return no longer leaves the page frozen under the flying cover (2026-12-01)
 - **Back from a series now fades the page while the cover flies to its slot.** The
   shared-cover pair declared the container motion NONE ("the cover carries the

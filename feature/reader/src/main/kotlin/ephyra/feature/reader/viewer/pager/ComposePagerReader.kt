@@ -404,9 +404,15 @@ fun ComposePagerReader(
     }
 }
 
+// Identity only. A state term in the key (the merged-bitmap flag used to live here) made the
+// item swap identity the moment the state flipped: Compose tore the page composition down and
+// rebuilt it as a new item, which can land mid-drag as a blink or a blank page on the page the
+// finger is dragging toward (owner report 2026-12-01: the slide between pages is not always
+// smooth and should cover all pages). The page composable recomposes in place when the bitmap
+// merges; it does not need a new identity to pick it up.
 private fun getPagerItemKey(item: Any?): Any {
     return when (item) {
-        is ReaderPage -> "page_${item.chapter.chapter.id}_${item.index}_${item.resource.mergedBitmap != null}"
+        is ReaderPage -> "page_${item.chapter.chapter.id}_${item.index}"
         is ChapterTransition.Prev -> "prev_${item.from.chapter.id}"
         is ChapterTransition.Next -> "next_${item.from.chapter.id}"
         is InsertPage -> "insert_${item.parent.index}_${item.index}"
