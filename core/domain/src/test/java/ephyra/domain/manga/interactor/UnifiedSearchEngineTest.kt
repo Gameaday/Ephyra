@@ -2,9 +2,9 @@ package ephyra.domain.manga.interactor
 
 import app.cash.turbine.test
 import ephyra.domain.manga.model.Manga
-import eu.kanade.tachiyomi.source.CatalogueSource
-import eu.kanade.tachiyomi.source.model.MangasPage
-import eu.kanade.tachiyomi.source.model.SManga
+import ephyra.domain.source.model.legacy.LegacyCatalogueSource
+import ephyra.domain.source.model.legacy.LegacyMangasPage
+import ephyra.domain.source.model.legacy.LegacySManga
 import io.mockk.coEvery
 import io.mockk.mockk
 import kotlinx.coroutines.test.runTest
@@ -26,10 +26,10 @@ class UnifiedSearchEngineTest {
 
     @Test
     fun `searchSource returns persisted domain mangas on successful query`() = runTest {
-        val source: CatalogueSource = mockk(relaxed = true) {
-            coEvery { getSearchManga(1, "Berserk", any()) } returns MangasPage(
+        val source: LegacyCatalogueSource = mockk(relaxed = true) {
+            coEvery { getSearchManga(1, "Berserk", any()) } returns LegacyMangasPage(
                 mangas = listOf(
-                    SManga.create().apply {
+                    LegacySManga.create().apply {
                         url = "/manga/berserk"
                         title = "Berserk"
                     },
@@ -47,7 +47,7 @@ class UnifiedSearchEngineTest {
 
     @Test
     fun `matchSource fast paths on Tier 1 Canonical ID match with 1_0 confidence`() = runTest {
-        val source: CatalogueSource = mockk(relaxed = true) {
+        val source: LegacyCatalogueSource = mockk(relaxed = true) {
             coEvery { id } returns 99L
         }
         val originManga = Manga.create().copy(
@@ -72,13 +72,13 @@ class UnifiedSearchEngineTest {
 
     @Test
     fun `fanOutSearchFlow streams results progressively`() = runTest {
-        val source1: CatalogueSource = mockk(relaxed = true) {
+        val source1: LegacyCatalogueSource = mockk(relaxed = true) {
             coEvery { id } returns 1L
-            coEvery { getSearchManga(1, "Naruto", any()) } returns MangasPage(emptyList(), false)
+            coEvery { getSearchManga(1, "Naruto", any()) } returns LegacyMangasPage(emptyList(), false)
         }
-        val source2: CatalogueSource = mockk(relaxed = true) {
+        val source2: LegacyCatalogueSource = mockk(relaxed = true) {
             coEvery { id } returns 2L
-            coEvery { getSearchManga(1, "Naruto", any()) } returns MangasPage(emptyList(), false)
+            coEvery { getSearchManga(1, "Naruto", any()) } returns LegacyMangasPage(emptyList(), false)
         }
         coEvery { networkToLocalManga(any<List<Manga>>()) } returns emptyList()
 

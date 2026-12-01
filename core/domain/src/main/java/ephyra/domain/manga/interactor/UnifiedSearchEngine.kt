@@ -3,9 +3,9 @@ package ephyra.domain.manga.interactor
 import ephyra.core.common.extension.runExtensionCall
 import ephyra.domain.manga.model.Manga
 import ephyra.domain.manga.model.toDomainManga
+import ephyra.domain.source.model.legacy.LegacyCatalogueSource
 import ephyra.source.api.LegacySourceGateway
 import ephyra.source.api.SourceGateway
-import eu.kanade.tachiyomi.source.CatalogueSource
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
@@ -46,7 +46,7 @@ class UnifiedSearchEngine @Inject constructor(
      * If the standard source search returns 0 results, attempts [SmartSourceSearchEngine.deepSearch] fallback.
      */
     suspend fun searchSource(
-        source: CatalogueSource,
+        source: LegacyCatalogueSource,
         query: String,
         extraSearchParams: String? = null,
         dispatcher: CoroutineDispatcher = defaultDispatcher,
@@ -91,7 +91,7 @@ class UnifiedSearchEngine @Inject constructor(
      * Tier 4: Deep search fallback with cleaned tokens (if [deepSearchMode] is true).
      */
     suspend fun matchSource(
-        targetSource: CatalogueSource,
+        targetSource: LegacyCatalogueSource,
         manga: Manga,
         deepSearchMode: Boolean = true,
         extraSearchParams: String? = null,
@@ -150,7 +150,7 @@ class UnifiedSearchEngine @Inject constructor(
      * Emits each source's [FanOutSearchResult] as soon as it completes.
      */
     fun fanOutSearchFlow(
-        sources: List<CatalogueSource>,
+        sources: List<LegacyCatalogueSource>,
         query: String,
         concurrency: Int = 5,
         extraSearchParams: String? = null,
@@ -177,7 +177,7 @@ class UnifiedSearchEngine @Inject constructor(
      * Emits each source's [FanOutMatchResult] as soon as it completes.
      */
     fun fanOutMatchFlow(
-        sources: List<CatalogueSource>,
+        sources: List<LegacyCatalogueSource>,
         manga: Manga,
         deepSearchMode: Boolean = true,
         concurrency: Int = 5,
@@ -212,12 +212,12 @@ data class MatchedSourceResult(
 )
 
 sealed interface FanOutSearchResult {
-    data class Success(val source: CatalogueSource, val mangas: List<Manga>) : FanOutSearchResult
-    data class Error(val source: CatalogueSource, val error: Throwable) : FanOutSearchResult
+    data class Success(val source: LegacyCatalogueSource, val mangas: List<Manga>) : FanOutSearchResult
+    data class Error(val source: LegacyCatalogueSource, val error: Throwable) : FanOutSearchResult
 }
 
 sealed interface FanOutMatchResult {
-    data class Success(val source: CatalogueSource, val result: MatchedSourceResult) : FanOutMatchResult
-    data class NotFound(val source: CatalogueSource) : FanOutMatchResult
-    data class Error(val source: CatalogueSource, val error: Throwable) : FanOutMatchResult
+    data class Success(val source: LegacyCatalogueSource, val result: MatchedSourceResult) : FanOutMatchResult
+    data class NotFound(val source: LegacyCatalogueSource) : FanOutMatchResult
+    data class Error(val source: LegacyCatalogueSource, val error: Throwable) : FanOutMatchResult
 }

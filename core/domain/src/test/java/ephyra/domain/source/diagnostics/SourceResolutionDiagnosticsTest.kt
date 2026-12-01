@@ -3,11 +3,11 @@ package ephyra.domain.source.diagnostics
 import ephyra.domain.extension.model.Extension
 import ephyra.domain.extension.service.ExtensionManager
 import ephyra.domain.source.model.StubSource
+import ephyra.domain.source.model.legacy.LegacySource
 import ephyra.domain.source.registry.SourceEntryResolution
 import ephyra.domain.source.registry.SourceRegistry
 import ephyra.domain.source.service.SourceManager
 import ephyra.source.api.SourceGateway
-import eu.kanade.tachiyomi.source.Source
 import io.kotest.matchers.shouldBe
 import io.mockk.every
 import io.mockk.mockk
@@ -54,7 +54,7 @@ class SourceResolutionDiagnosticsTest {
         sourceId: Long,
         sourceName: String,
         sourceBaseUrl: String,
-    ): eu.kanade.tachiyomi.source.Source =
+    ): LegacySource =
         mockk(relaxed = true) {
             every { id } returns sourceId
             every { name } returns sourceName

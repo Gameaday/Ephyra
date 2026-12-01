@@ -1,55 +1,59 @@
 package ephyra.domain.source.model
 
-import eu.kanade.tachiyomi.source.Source
-import eu.kanade.tachiyomi.source.model.Page
-import eu.kanade.tachiyomi.source.model.SChapter
-import eu.kanade.tachiyomi.source.model.SManga
-import eu.kanade.tachiyomi.source.model.SMangaUpdate
+import ephyra.domain.source.model.legacy.LegacyFilterList
+import ephyra.domain.source.model.legacy.LegacyMangasPage
+import ephyra.domain.source.model.legacy.LegacyPage
+import ephyra.domain.source.model.legacy.LegacySChapter
+import ephyra.domain.source.model.legacy.LegacySManga
+import ephyra.domain.source.model.legacy.LegacySMangaUpdate
+import ephyra.domain.source.model.legacy.LegacySource
 
 class StubSource(
     override val id: Long,
     override val lang: String,
     override val name: String,
-) : Source {
+) : LegacySource {
 
     private val isInvalid: Boolean = name.isBlank() || lang.isBlank()
 
     override val supportsLatest: Boolean = false
 
-    override suspend fun getPopularManga(page: Int): eu.kanade.tachiyomi.source.model.MangasPage =
+    override fun getFilterList(): LegacyFilterList = LegacyFilterList.EMPTY
+
+    override suspend fun getPopularManga(page: Int): LegacyMangasPage =
         throw SourceNotInstalledException()
 
-    override suspend fun getLatestUpdates(page: Int): eu.kanade.tachiyomi.source.model.MangasPage =
+    override suspend fun getLatestUpdates(page: Int): LegacyMangasPage =
         throw SourceNotInstalledException()
 
     override suspend fun getSearchManga(
         page: Int,
         query: String,
-        filters: eu.kanade.tachiyomi.source.model.FilterList,
-    ): eu.kanade.tachiyomi.source.model.MangasPage =
+        filters: LegacyFilterList,
+    ): LegacyMangasPage =
         throw SourceNotInstalledException()
 
     override suspend fun getMangaUpdate(
-        manga: SManga,
-        chapters: List<SChapter>,
+        manga: LegacySManga,
+        chapters: List<LegacySChapter>,
         fetchDetails: Boolean,
         fetchChapters: Boolean,
-    ): SMangaUpdate = throw SourceNotInstalledException()
+    ): LegacySMangaUpdate = throw SourceNotInstalledException()
 
-    override suspend fun getMangaDetails(manga: SManga): SManga =
+    override suspend fun getMangaDetails(manga: LegacySManga): LegacySManga =
         throw SourceNotInstalledException()
 
-    override suspend fun getChapterList(manga: SManga): List<SChapter> =
+    override suspend fun getChapterList(manga: LegacySManga): List<LegacySChapter> =
         throw SourceNotInstalledException()
 
-    override suspend fun getPageList(chapter: SChapter): List<Page> =
+    override suspend fun getPageList(chapter: LegacySChapter): List<LegacyPage> =
         throw SourceNotInstalledException()
 
     override fun toString(): String =
         if (!isInvalid) "$name (${lang.uppercase()})" else id.toString()
 
     companion object {
-        fun from(source: Source): StubSource {
+        fun from(source: LegacySource): StubSource {
             return StubSource(id = source.id, lang = source.lang, name = source.name)
         }
     }

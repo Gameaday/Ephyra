@@ -3,8 +3,8 @@ package ephyra.domain.download.service
 import ephyra.domain.chapter.model.Chapter
 import ephyra.domain.download.model.Download
 import ephyra.domain.manga.model.Manga
+import ephyra.domain.source.model.legacy.LegacyPage
 import ephyra.source.api.SourceGateway
-import eu.kanade.tachiyomi.source.model.Page
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.StateFlow
 
@@ -21,7 +21,7 @@ interface DownloadManager {
     fun reorderQueue(downloads: List<Download>)
     fun downloadChapters(manga: Manga, chapters: List<Chapter>, autoStart: Boolean = true)
     fun addDownloadsToStartOfQueue(downloads: List<Download>)
-    fun buildPageList(source: SourceGateway, manga: Manga, chapter: Chapter): List<Page>
+    fun buildPageList(source: SourceGateway, manga: Manga, chapter: Chapter): List<LegacyPage>
     suspend fun awaitCacheReady()
     fun isChapterDownloaded(
         chapterName: String,
