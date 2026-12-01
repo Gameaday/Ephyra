@@ -3,6 +3,7 @@ package ephyra.app.architecture
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
+import java.io.File
 
 /**
  * The series page's WebView action ("visit the origin") renders only when the screen decides the
