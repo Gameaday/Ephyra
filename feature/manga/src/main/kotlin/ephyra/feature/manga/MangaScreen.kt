@@ -59,7 +59,6 @@ import ephyra.presentation.core.util.system.name
 import ephyra.presentation.core.util.system.toShareIntent
 import ephyra.presentation.core.util.system.toast
 import ephyra.source.api.SourceGateway
-import eu.kanade.tachiyomi.source.online.HttpSource
 import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.launch
@@ -123,7 +122,12 @@ fun MangaDetailsScreen(
     }
 
     val successState = state as MangaViewModel.State.Success
-    val isHttpSource = remember { successState.source is HttpSource }
+    // The WebView action renders only when the source is online. The state carries a
+    // SourceGateway since the SourceGateway migration, so an identity check against the
+    // legacy HttpSource type is always false and the action never rendered (owner report
+    // 2026-12-01: the option to visit the origin of a series is absent). Decide through the
+    // same unwrap the screen's other online-only paths use.
+    val isHttpSource = remember { successState.source.asHttpSource() != null }
 
     LaunchedEffect(successState.manga, ViewModel.source) {
         if (isHttpSource) {

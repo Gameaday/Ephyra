@@ -7,6 +7,15 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 ---
 
 ## [Unreleased]
+
+### 🧭 Navigation — the series page's "visit origin" action is back (2026-12-01)
+- **The WebView action on a series page renders again.** The screen decided its source was
+  online with an identity check against the legacy `HttpSource` type, but the state has
+  carried a `SourceGateway` since the SourceGateway migration, so the check was always false
+  and the action never rendered on any series page (owner report: the option to visit the
+  origin of a series is absent). The decision now goes through the same `asHttpSource()`
+  unwrap the screen's other online-only paths use, and a structural gate pins it.
+
 ### 🖼️ Covers — a refreshed cover URL can no longer serve a stale bitmap (2026-12-01)
 - **Favorite covers now key on the cover URL as well as the revision.** The favorite
   key was `id;lastModified`, so any path that swapped a cover's address without bumping
