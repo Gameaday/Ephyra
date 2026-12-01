@@ -7,6 +7,14 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 ---
 
 ## [Unreleased]
+### 🔔 Notifications — the library-refresh notification can be cancelled again (2026-12-01)
+- **Tapping Cancel on the library-update notification now actually stops the update.** The
+  action called `LibraryUpdateJob.stop`, which cancelled unique work named after a mere tag —
+  a chain that is never enqueued — so the call matched nothing, the update kept running, and
+  the ongoing progress notification could not be dismissed while it did. Stop now finds the
+  RUNNING work by tag and cancels it by id (the pattern `MetadataUpdateJob.stop` already
+  uses), which leaves the periodic auto-update schedule intact; the manual run now carries
+  the shared tag so it is findable too.
 ### 🧭 Navigation — the back gesture no longer scales the page mid-swipe (2026-12-01)
 - **Swiping back inside the app no longer shrinks the page over the screen behind it.** The
   NavHost registers its own predictive back handler, and because the root handler was composed

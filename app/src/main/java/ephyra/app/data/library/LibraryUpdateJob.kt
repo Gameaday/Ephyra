@@ -12,6 +12,7 @@ import androidx.work.NetworkType
 import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkInfo
+import androidx.work.WorkQuery
 import androidx.work.WorkerParameters
 import androidx.work.workDataOf
 import ephyra.core.common.i18n.stringResource
@@ -482,7 +483,19 @@ class LibraryUpdateJob(
         }
 
         fun stop(context: Context) {
-            context.workManager.cancelUniqueWork(TAG)
+            // The Cancel action on the update notification lands here. Both enqueue sites use
+            // UNIQUE work names ("LibraryUpdate-auto" periodic, "LibraryUpdate-manual" manual),
+            // so cancelling `TAG` — a tag, not a unique name — cancelled a chain that is never
+            // enqueued: a silent no-op that left the ongoing progress notification stranded and
+            // undismissible (owner report, 2026-12-01). Find RUNNING work by the shared tag and
+            // cancel by id — MetadataUpdateJob.stop's pattern — which stops the in-flight run
+            // while leaving the periodic schedule intact.
+            val wm = context.workManager
+            val workQuery = WorkQuery.Builder.fromTags(listOf(TAG))
+                .addStates(listOf(WorkInfo.State.RUNNING))
+                .build()
+            wm.getWorkInfos(workQuery).get()
+                .forEach { wm.cancelWorkById(it.id) }
         }
 
         /**
@@ -496,6 +509,7 @@ class LibraryUpdateJob(
             if (wm.isRunning(WORK_NAME_MANUAL)) return false
             val inputData = workDataOf(KEY_CATEGORY to (category?.id ?: -1L))
             val request = OneTimeWorkRequestBuilder<LibraryUpdateJob>()
+                .addTag(TAG)
                 .addTag(WORK_NAME_MANUAL)
                 .setInputData(inputData)
                 .build()
