@@ -66,7 +66,10 @@ jobs:
           force-avd-creation: true
           emulator-options: "-no-snapshot -gpu swiftshader_indirect -no-window -camera-back none"
           emulator-boot-timeout: 600
-          script-timeout: 1800
+          # 'script-timeout' is not an input of the pinned android-emulator-runner action
+          # (verified against its action.yml at the pinned SHA): the step died on the unknown
+          # input instead of running the smoke tests. The script wall clock is already bound
+          # by the job-level timeout-minutes above.
           script: >-
             ./gradlew
             :app:connectedDebugAndroidTest
