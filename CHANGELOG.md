@@ -7,6 +7,14 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 ---
 
 ## [Unreleased]
+### 🧭 Navigation — the back gesture no longer scales the page mid-swipe (2026-12-01)
+- **Swiping back inside the app no longer shrinks the page over the screen behind it.** The
+  NavHost registers its own predictive back handler, and because the root handler was composed
+  before it, the navigation library's handler won every in-app gesture and played its built-in
+  preview: the page scaled down centred with rounded corners as the finger moved — even on a
+  quick flick — over the tab content underneath (BrowseSource over Discover, About over More).
+  The root handler now composes after the NavHost, so the app owns the gesture: pops render the
+  declared crossfade only, and the true root exit keeps the system's own predictive animation.
 ### 🔁 Migration — heart-migrating to an alternative source now actually migrates (2026-11-30)
 - **Picking a duplicate after hearting an alternative source now adds the new manga.** The
   series screen built its migrate dialog with current and target swapped, so the migration

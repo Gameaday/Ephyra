@@ -420,24 +420,6 @@ class MainActivity : BaseActivity(), AppReadySignal {
                         CompositionLocalProvider(
                             LocalMotionPreference provides reducedMotion,
                         ) {
-                            // One owner for back gestures on screens that register none of their own.
-                            // The manifest opts the app into predictive back, but a screen without a
-                            // back callback falls through to the system's drawn preview: the whole
-                            // window scales and rounds as if leaving the app even though the gesture
-                            // only crosses an in-app boundary (reported 2026-11-30: returning from a
-                            // source's browse results shrank the page over the search screen). A
-                            // plain pop here keeps the NavHost's crossfade as the only motion.
-                            // Screens that own back (chapter selection, the series page's gesture
-                            // scale, dialogs) are composed deeper, and the dispatcher gives the
-                            // innermost enabled callback priority, so they keep winning.
-                            PredictiveBackProgress(
-                                enabled = true,
-                                onCommit = {
-                                    if (!navController.popBackStack()) {
-                                        finish()
-                                    }
-                                },
-                            )
                             SharedTransitionLayout {
                                 CompositionLocalProvider(
                                     LocalSharedTransitionScope provides this,
@@ -569,6 +551,30 @@ class MainActivity : BaseActivity(), AppReadySignal {
                                 }
                             }
                         }
+
+                        // One owner for back gestures on screens that register none of their own.
+                        // Composed AFTER the NavHost on purpose: the dispatcher hands the gesture
+                        // to the most recently composed enabled callback, and the NavHost registers
+                        // its own predictive handler — composed before it, that handler won every
+                        // in-app back and played the navigation library's built-in preview: the
+                        // whole page scaled down centred with rounded corners while the finger
+                        // moved, even on a quick flick, over the tab content underneath (owner
+                        // report 2026-12-01: BrowseSource over the Discover tab, About over More).
+                        // From here the gesture never reaches the NavHost, so a pop renders only
+                        // the graph's declared crossfade; surfaces that own back (sheets, panes,
+                        // chapter selection, the series page's gesture scale) are composed inside
+                        // the NavHost and still win. At the start destination popBackStack() is
+                        // false and finish() hands the exit to the system's own predictive
+                        // animation.
+                        PredictiveBackProgress(
+                            enabled = true,
+                            onCommit = {
+                                if (!navController.popBackStack()) {
+                                    finish()
+                                }
+                            },
+                        )
+
 
                         HandleOnNewIntent(context, navController)
                         CheckForUpdates()

@@ -333,8 +333,13 @@ than an oversight:
   the series page and the Activity boundaries (`PredictiveBackProgress` — the reader and the
   WebView host `ActivityBoundaryCrossfadeHost`, which previews the gesture with a drag dim and
   commits through `finish()` so the boundary crossfade plays).
-- **Platform-animated** — the two `NavHost`s (the navigation library animates and previews them
-  without app code).
+- **Platform-animated (REVERSED 2026-12-01)** — the two `NavHost`s used to keep the navigation
+  library's predictive preview: its own back handler won every in-app gesture (the dispatcher
+  favours the most recently composed callback) and played a built-in centred scale-down that is
+  not this app's motion language (owner report 2026-12-01: the page shrank over the tab behind
+  it on every back swipe). MainActivity's root `PredictiveBackProgress` is now composed after
+  the NavHost, so the app owns the gesture and pops render the declared crossfade only. Sheets,
+  panes and the activity boundaries still preview through the helper.
 - **State change, not a spatial move** — selection-mode exits (Library, Updates, Manga chapter list,
   Migration, Migrate), search-in-tab exits (Sources, Extensions, ExtensionsRoute), WebView history,
   and onboarding step-back. There is no surface position to animate: back flips a boolean or a
@@ -359,4 +364,3 @@ Reduced motion has two sources, merged rather than one overriding the other:
 `effectiveReducedMotion(system, app)` is the merge and is asserted directly. Under reduced motion the
 navigation transitions collapse to instant, as before; the in-app preference adds no new transition
 behaviour, only a second way to ask for the existing one.
-
