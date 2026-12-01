@@ -215,8 +215,8 @@ class LibrarySeriesTransitionTest {
      * The series header must key the cover the same way the library grid does.
      *
      * Coil resolves a cache key through a `Keyer` registered for the *model's type*, and there are
-     * two: `MangaKeyer` for `Manga` ("id;coverLastModified") and `MangaCoverKeyer` for
-     * `MangaCover` ("mangaId;lastModified"). The library grid passes a `MangaCover`; this header
+     * two: `MangaKeyer` for `Manga` ("id;url;coverLastModified") and `MangaCoverKeyer` for
+     * `MangaCover` ("mangaId;url;lastModified"). The library grid passes a `MangaCover`; this header
      * passed a raw `Manga`. Both keys are correct in isolation and `MangaCoverKeyerTest` proves
      * they agree — which is exactly why that test could not catch this: the defect is a *call
      * site* choosing the other type, so the cover the user had just been looking at resolved to a
@@ -232,8 +232,8 @@ class LibrarySeriesTransitionTest {
         assertFalse(
             Regex("""\.data\\(manga\\)""").containsMatchIn(header),
             "MangaInfoHeader must not pass a raw Manga to MangaCover. Coil keys Manga through " +
-                "MangaKeyer (\"id;coverLastModified\") and MangaCover through MangaCoverKeyer " +
-                "(\"mangaId;lastModified\"), so the same cover gets two cache keys and the series " +
+                "MangaKeyer (\"id;url;coverLastModified\") and MangaCover through MangaCoverKeyer " +
+                "(\"mangaId;url;lastModified\"), so the same cover gets two cache keys and the series " +
                 "page re-decodes what the library grid already had — the reported flicker. Use " +
                 "manga.asMangaCover(), which preserves mangaId and coverLastModified.",
         )

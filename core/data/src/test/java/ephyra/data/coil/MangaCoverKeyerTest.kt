@@ -76,18 +76,23 @@ class MangaCoverKeyerTest {
 
     @Test
     fun `favorite covers key by manga identity whether or not a custom cover file exists`() {
-        val manga = Manga.create().copy(id = 7L, favorite = true, coverLastModified = 3L)
+        val manga = Manga.create().copy(
+            id = 7L,
+            favorite = true,
+            thumbnailUrl = "https://example.test/remote.jpg",
+            coverLastModified = 3L,
+        )
         val cover = MangaCover(7L, 1L, true, "https://example.test/remote.jpg", 3L)
 
-        assertEquals("7;3", MangaKeyer().key(manga, options))
-        assertEquals("7;3", MangaCoverKeyer().key(cover, options))
+        assertEquals("7;https://example.test/remote.jpg;3", MangaKeyer().key(manga, options))
+        assertEquals("7;https://example.test/remote.jpg;3", MangaCoverKeyer().key(cover, options))
 
         // The key never probes the filesystem (audit P2): setting a custom cover changes the
         // bytes, not the key shape — the revision carries the change, and every mutation path
         // (`editCover`, `deleteCustomCover`, `removeCovers`, migration) bumps it.
         coverCache.setCustomCoverToCache(manga, ByteArrayInputStream("custom".toByteArray()))
-        assertEquals("7;3", MangaKeyer().key(manga, options))
-        assertEquals("7;3", MangaCoverKeyer().key(cover, options))
+        assertEquals("7;https://example.test/remote.jpg;3", MangaKeyer().key(manga, options))
+        assertEquals("7;https://example.test/remote.jpg;3", MangaCoverKeyer().key(cover, options))
     }
 
     @Test
@@ -101,6 +106,28 @@ class MangaCoverKeyerTest {
         assertNotEquals(
             MangaCoverKeyer().key(MangaCover(7L, 1L, true, null, 3L), options),
             MangaCoverKeyer().key(MangaCover(7L, 1L, true, null, 4L), options),
+        )
+    }
+
+    @Test
+    fun `a changed thumbnail URL rekeys a favorite cover even without a revision bump`() {
+        // The identity half of the favorite key alone could not see a cover address change:
+        // any mutation path that swapped the URL without bumping the revision kept the old
+        // key, and Coil served the previous bitmap from the memory cache without the fetcher
+        // ever seeing the new address. The URL is part of the key for both model types.
+        val cover = MangaCover(7L, 1L, true, "https://example.test/old.jpg", 3L)
+        val refreshed = cover.copy(url = "https://example.test/new.jpg")
+        assertNotEquals(MangaCoverKeyer().key(cover, options), MangaCoverKeyer().key(refreshed, options))
+
+        val manga = Manga.create().copy(
+            id = 7L,
+            favorite = true,
+            thumbnailUrl = "https://example.test/old.jpg",
+            coverLastModified = 3L,
+        )
+        assertNotEquals(
+            MangaKeyer().key(manga, options),
+            MangaKeyer().key(manga.copy(thumbnailUrl = "https://example.test/new.jpg"), options),
         )
     }
 

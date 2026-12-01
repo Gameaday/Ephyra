@@ -7,6 +7,14 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 ---
 
 ## [Unreleased]
+### 🖼️ Covers — a refreshed cover URL can no longer serve a stale bitmap (2026-12-01)
+- **Favorite covers now key on the cover URL as well as the revision.** The favorite
+  key was `id;lastModified`, so any path that swapped a cover's address without bumping
+  `coverLastModified` kept the old cache key, and Coil served the previous bitmap
+  straight from the memory cache without the fetcher ever seeing the new address. The
+  URL is now part of the key by construction, so a changed address rekeys even where a
+  revision bump was missed. Two favorites sharing a cover URL still key apart (the id
+  is in the key), and browse entries still share one cached cover per URL.
 ### 📖 Reader — opening an unread chapter no longer marks it read (2026-12-01)
 - **Opening a new unread chapter no longer completes it instantly.** The smart-merge
   pre-scan runs while a chapter is still opening, and every page it absorbed fired an
