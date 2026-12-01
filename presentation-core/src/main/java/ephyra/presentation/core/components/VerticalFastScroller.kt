@@ -361,8 +361,14 @@ fun VerticalGridFastScroller(
                             LazyGridItemInfo doesn't always give the accurate height of the object, so we clamp the proportion
                             at 1 to ensure that there are no issues due to this -- ideally we would correctly compute the value
                          */
-                        val extraScrollRange = (scrollRange.toFloat() - heightPx).coerceAtMost(1f)
-                        val proportion = (scrollOffset.toFloat() / extraScrollRange).coerceAtMost(1f)
+                        // The divisor is the FULL scrollable range: clamping it ABOVE 1px
+                        // (coerceAtMost) made the proportion collapse to 1 for any scroll,
+                        // pinning the thumb to the bottom of the track the moment the grid
+                        // scrolled at all (owner report 2026-12-01: the Library scroll
+                        // indicator never matched the content). The 1px floor only guards
+                        // the division; the proportion itself is clamped to the track.
+                        val extraScrollRange = (scrollRange.toFloat() - heightPx).coerceAtLeast(1f)
+                        val proportion = (scrollOffset.toFloat() / extraScrollRange).coerceIn(0f, 1f)
                         thumbOffsetY = trackHeightPx * proportion + thumbTopPadding
                         scrolled.tryEmit(Unit)
                     }

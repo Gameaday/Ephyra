@@ -7,6 +7,13 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 ---
 
 ## [Unreleased]
+### 📚 Library — the grid fast-scroll thumb tracks the content again (2026-12-01)
+- **The scroll indicator no longer pins to the bottom of its track after any scroll.** The
+  grid fast scroller divided the scroll offset by the scrollable range clamped to at most
+  1px, so the proportion collapsed to 1 the moment the grid scrolled and the thumb sat at
+  the bottom regardless of position (owner report: inaccurate on the Library grid; the
+  series page was unaffected because the list scroller's math is separate). The divisor now
+  has a 1px floor instead of a 1px ceiling, and the proportion is clamped to the track.
 ### 🔔 Notifications — the library-refresh notification can be cancelled again (2026-12-01)
 - **Tapping Cancel on the library-update notification now actually stops the update.** The
   action called `LibraryUpdateJob.stop`, which cancelled unique work named after a mere tag —
