@@ -32,8 +32,8 @@ class LibraryUpdateStopContractTest {
         assertTrue(
             code.contains("fromTags(listOf(TAG))") && code.contains("cancelWorkById"),
             "LibraryUpdateJob.stop must find RUNNING work via the shared TAG and cancel it by id; " +
-                "the Cancel action on the progress notification routes here, and a call that matches
-                nothing strands the ongoing notification.",
+                "the Cancel action on the progress notification routes here, and a call that " +
+                "matches nothing strands the ongoing notification.",
         )
         assertTrue(
             !Regex("cancelUniqueWork\\s*\\(\\s*TAG\\s*\\)").containsMatchIn(code),
