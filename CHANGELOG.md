@@ -7,6 +7,14 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 ---
 
 ## [Unreleased]
+### 📖 Reader — opening an unread chapter no longer marks it read (2026-12-01)
+- **Opening a new unread chapter no longer completes it instantly.** The smart-merge
+  pre-scan runs while a chapter is still opening, and every page it absorbed fired an
+  unconditional completion check in the pager: when the scan absorbed a chapter's
+  trailing stubs, the merged anchor became the effective last visible page and the
+  chapter was marked read the moment it was opened, with zero pages seen (owner
+  report). The completion check now runs only when the absorbed content landed on the
+  page the user is actually viewing.
 ### 📚 Library — the grid fast-scroll thumb tracks the content again (2026-12-01)
 - **The scroll indicator no longer pins to the bottom of its track after any scroll.** The
   grid fast scroller divided the scroll offset by the scrollable range clamped to at most

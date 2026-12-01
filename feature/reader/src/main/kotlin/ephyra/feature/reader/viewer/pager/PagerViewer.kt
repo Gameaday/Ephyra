@@ -408,7 +408,18 @@ abstract class PagerViewer(
         // page contains the absorbed page's content. Completion must respect the vector
         // the user actually arrived with: swiping back into a chapter whose last visible
         // page was absorbed must not mark it read.
-        activity.viewModel.checkChapterCompletion(parentPage, activity.viewModel.lastNavigationVector)
+        //
+        // The check must also not run for a page the user is not viewing. Absorb events
+        // arrive from the background pre-scan (`launchSmartCombinePreScan`), which runs
+        // while a chapter is still opening: when it absorbs a chapter's trailing stubs,
+        // the merged anchor becomes the effective last visible page, and an unconditional
+        // completion check here marked the whole chapter read the moment it was opened —
+        // the read flag advanced with zero pages seen (drive report, 2026-12-01). Gating
+        // on `currentPage == parentPage` keeps the legitimate case (the page the user is
+        // viewing just grew to contain the chapter's end) and drops the background ones.
+        if (currentPage == parentPage) {
+            activity.viewModel.checkChapterCompletion(parentPage, activity.viewModel.lastNavigationVector)
+        }
     }
 
     fun onPageAbsorb(page: ReaderPage) {
