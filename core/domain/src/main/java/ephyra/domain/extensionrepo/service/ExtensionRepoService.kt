@@ -3,16 +3,18 @@ package ephyra.domain.extensionrepo.service
 import ephyra.core.common.util.lang.withIOContext
 import ephyra.core.common.util.system.logcat
 import ephyra.domain.extensionrepo.model.ExtensionRepo
-import ephyra.domain.network.awaitSuccess
-import ephyra.domain.network.get
-import ephyra.domain.network.parseAs
+import eu.kanade.tachiyomi.network.GET
+import eu.kanade.tachiyomi.network.NetworkHelper
+import eu.kanade.tachiyomi.network.awaitSuccess
+import eu.kanade.tachiyomi.network.parseAs
 import kotlinx.serialization.json.Json
 import logcat.LogPriority
 
 class ExtensionRepoService(
-    private val client: okhttp3.OkHttpClient,
+    networkHelper: NetworkHelper,
     private val json: Json,
 ) {
+    val client = networkHelper.client
 
     suspend fun fetchRepoDetails(
         repo: String,
@@ -20,7 +22,7 @@ class ExtensionRepoService(
         return withIOContext {
             try {
                 with(json) {
-                    client.newCall(get("$repo/repo.json"))
+                    client.newCall(GET("$repo/repo.json"))
                         .awaitSuccess()
                         .parseAs<ExtensionRepoMetaDto>()
                         .toExtensionRepo(baseUrl = repo)

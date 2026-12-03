@@ -1,10 +1,7 @@
 ﻿package ephyra.domain.content.source.interactor
 
 import ephyra.domain.content.source.SourceType
-import ephyra.domain.extension.model.Extension
 import ephyra.domain.extension.service.ExtensionManager
-import ephyra.domain.source.model.legacy.LegacyCatalogueSource
-import ephyra.domain.source.model.legacy.LegacyHttpSource
 import ephyra.domain.source.service.SourceManager
 import ephyra.domain.source.service.SourcePreferences
 import ephyra.source.api.SourceGateway
@@ -38,14 +35,14 @@ class GetAvailableSources @Inject constructor(
             val disabledSources = sourcePreferences.disabledSources().get()
             for (ext in extensions) {
                 val primarySource =
-                    ext.sources.firstOrNull { it is LegacyCatalogueSource }
+                    ext.sources.firstOrNull { it is eu.kanade.tachiyomi.source.CatalogueSource }
                         ?: ext.sources.firstOrNull()
                 val isEnabled = ext.sources.any { it.id.toString() !in disabledSources }
                 unifiedSources.add(
                     UnifiedSource(
                         id = primarySource?.id ?: ext.pkgName.hashCode().toLong(),
                         name = ext.name,
-                        baseUrl = (primarySource as? LegacyHttpSource)?.baseUrl ?: "",
+                        baseUrl = (primarySource as? eu.kanade.tachiyomi.source.online.HttpSource)?.baseUrl ?: "",
                         sourceType = SourceType.REMOTE_EXTENSION,
                         enabled = isEnabled,
                         extensionId = ext.pkgName,

@@ -1,7 +1,5 @@
 package ephyra.domain.manga.model
 
-import ephyra.domain.source.model.legacy.LegacyUpdateStrategy
-
 /**
  * Whether a library entry is fetched on every library update.
  *
@@ -15,15 +13,15 @@ enum class UpdateStrategy {
 }
 
 /** The ABI value for [this], for handing a manga back to a source. */
-internal fun UpdateStrategy.toSourceModel(): LegacyUpdateStrategy =
+internal fun UpdateStrategy.toSourceModel(): eu.kanade.tachiyomi.source.model.UpdateStrategy =
     when (this) {
-        UpdateStrategy.ALWAYS_UPDATE -> LegacyUpdateStrategy.ALWAYS_UPDATE
-        UpdateStrategy.ONLY_FETCH_ONCE -> LegacyUpdateStrategy.ONLY_FETCH_ONCE
+        UpdateStrategy.ALWAYS_UPDATE -> eu.kanade.tachiyomi.source.model.UpdateStrategy.ALWAYS_UPDATE
+        UpdateStrategy.ONLY_FETCH_ONCE -> eu.kanade.tachiyomi.source.model.UpdateStrategy.ONLY_FETCH_ONCE
     }
 
 /** The domain value for [this], as read from a source. */
-internal fun LegacyUpdateStrategy.toDomainModel(): UpdateStrategy =
+internal fun eu.kanade.tachiyomi.source.model.UpdateStrategy.toDomainModel(): UpdateStrategy =
     when (this) {
-        LegacyUpdateStrategy.ALWAYS_UPDATE -> UpdateStrategy.ALWAYS_UPDATE
-        LegacyUpdateStrategy.ONLY_FETCH_ONCE -> UpdateStrategy.ONLY_FETCH_ONCE
+        eu.kanade.tachiyomi.source.model.UpdateStrategy.ALWAYS_UPDATE -> UpdateStrategy.ALWAYS_UPDATE
+        eu.kanade.tachiyomi.source.model.UpdateStrategy.ONLY_FETCH_ONCE -> UpdateStrategy.ONLY_FETCH_ONCE
     }

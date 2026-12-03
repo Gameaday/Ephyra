@@ -1,7 +1,7 @@
 package ephyra.domain.extension.model
 
 import ephyra.domain.source.model.StubSource
-import ephyra.domain.source.model.legacy.LegacySource
+import eu.kanade.tachiyomi.source.Source
 
 sealed class Extension {
 
@@ -22,7 +22,7 @@ sealed class Extension {
         override val lang: String,
         override val isNsfw: Boolean,
         val pkgFactory: String?,
-        val sources: List<LegacySource>,
+        val sources: List<Source>,
         val icon: Any?, // Changed from Drawable to Any? to be more generic in domain
         val hasUpdate: Boolean = false,
         val isObsolete: Boolean = false,

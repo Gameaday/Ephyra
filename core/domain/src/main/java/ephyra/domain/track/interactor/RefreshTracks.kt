@@ -1,10 +1,10 @@
 package ephyra.domain.track.interactor
 
 import ephyra.core.common.util.system.logcat
-import ephyra.domain.network.DomainHttpException
 import ephyra.domain.track.model.Track
 import ephyra.domain.track.service.Tracker
 import ephyra.domain.track.service.TrackerManager
+import eu.kanade.tachiyomi.network.HttpException
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.delay
@@ -79,7 +79,7 @@ class RefreshTracks(
 
     private fun isRetryable(e: Throwable): Boolean {
         return when (e) {
-            is DomainHttpException -> e.code in 500..599 || e.code == 429
+            is HttpException -> e.code in 500..599 || e.code == 429
             is java.net.SocketTimeoutException -> true
             is java.net.UnknownHostException -> false
             is java.io.IOException -> true

@@ -1,14 +1,13 @@
 package ephyra.source.api
 
 import ephyra.domain.content.model.ContentType
-import ephyra.domain.source.model.legacy.LegacyCatalogueSource
-import ephyra.domain.source.model.legacy.LegacyFilterList
-import ephyra.domain.source.model.legacy.LegacyMangasPage
-import ephyra.domain.source.model.legacy.LegacyPage
-import ephyra.domain.source.model.legacy.LegacySChapter
-import ephyra.domain.source.model.legacy.LegacySManga
-import ephyra.domain.source.model.legacy.LegacySMangaUpdate
-import ephyra.domain.source.model.legacy.LegacySource
+import eu.kanade.tachiyomi.source.CatalogueSource
+import eu.kanade.tachiyomi.source.Source
+import eu.kanade.tachiyomi.source.model.FilterList
+import eu.kanade.tachiyomi.source.model.MangasPage
+import eu.kanade.tachiyomi.source.model.Page
+import eu.kanade.tachiyomi.source.model.SChapter
+import eu.kanade.tachiyomi.source.model.SManga
 import kotlinx.coroutines.CancellationException
 import java.io.IOException
 
@@ -19,7 +18,7 @@ import java.io.IOException
  * [SourceGateway] contract. Remove this bridge after all product callers use native gateways.
  */
 class LegacySourceGateway(
-    val delegate: LegacySource,
+    val delegate: Source,
 ) : SourceGateway {
     override val descriptor: SourceDescriptor = SourceDescriptor(
         id = SourceId("legacy:${delegate.id}"),
@@ -30,7 +29,7 @@ class LegacySourceGateway(
             add(SourceCapability.DETAILS)
             add(SourceCapability.UNITS)
             add(SourceCapability.RESOURCES)
-            if (delegate is LegacyCatalogueSource) {
+            if (delegate is CatalogueSource) {
                 add(SourceCapability.SEARCH)
                 add(SourceCapability.CATALOG)
                 add(SourceCapability.POPULAR)
@@ -42,7 +41,7 @@ class LegacySourceGateway(
     )
 
     override suspend fun search(request: SourceSearchRequest): SourceResult<SourcePage<SourceContentItem>> {
-        val catalogue = delegate as? LegacyCatalogueSource
+        val catalogue = delegate as? CatalogueSource
             ?: return SourceResult.Unsupported(SourceCapability.SEARCH)
         if (request.filters.isNotEmpty()) {
             // FilterList has no lossless representation in the target Map<String, String> contract.
@@ -51,7 +50,7 @@ class LegacySourceGateway(
         val page = request.cursor.toLegacyPage()
             ?: return SourceResult.PermanentFailure("Invalid search cursor: ${request.cursor}")
         return outcome(SourceCapability.SEARCH) {
-            catalogue.getSearchManga(page, request.query, LegacyFilterList()).toTargetPage(page)
+            catalogue.getSearchManga(page, request.query, FilterList()).toTargetPage(page)
         }
     }
 
@@ -66,7 +65,7 @@ class LegacySourceGateway(
     override suspend fun getPopular(
         request: SourceCatalogueRequest,
     ): SourceResult<SourcePage<SourceContentItem>> {
-        val catalogue = delegate as? LegacyCatalogueSource
+        val catalogue = delegate as? CatalogueSource
             ?: return SourceResult.Unsupported(SourceCapability.POPULAR)
         val page = request.cursor.toLegacyPage()
             ?: return SourceResult.PermanentFailure("Invalid catalogue cursor: ${request.cursor}")
@@ -82,7 +81,7 @@ class LegacySourceGateway(
     override suspend fun getLatest(
         request: SourceCatalogueRequest,
     ): SourceResult<SourcePage<SourceContentItem>> {
-        val catalogue = delegate as? LegacyCatalogueSource
+        val catalogue = delegate as? CatalogueSource
             ?: return SourceResult.Unsupported(SourceCapability.LATEST)
         if (!catalogue.supportsLatest) return SourceResult.Unsupported(SourceCapability.LATEST)
         val page = request.cursor.toLegacyPage()
@@ -142,7 +141,7 @@ class LegacySourceGateway(
         else -> toInt()
     }
 
-    private fun LegacyMangasPage.toTargetPage(page: Int): SourceResult<SourcePage<SourceContentItem>> {
+    private fun MangasPage.toTargetPage(page: Int): SourceResult<SourcePage<SourceContentItem>> {
         val items = mangas.map { it.toTargetItem() }
         if (items.isEmpty()) return SourceResult.Empty
         return SourceResult.Success(
@@ -153,7 +152,7 @@ class LegacySourceGateway(
         )
     }
 
-    private fun LegacySManga.toTargetItem(): SourceContentItem = SourceContentItem(
+    private fun SManga.toTargetItem(): SourceContentItem = SourceContentItem(
         sourceId = SourceId("legacy:${delegate.id}"),
         url = url.requireTargetUrl("manga"),
         title = title.ifBlank { "Untitled" },
@@ -167,7 +166,7 @@ class LegacySourceGateway(
         metadata = mapOf("initialized" to initialized.toString()),
     )
 
-    private fun LegacySChapter.toTargetUnit(): SourceContentUnit = SourceContentUnit(
+    private fun SChapter.toTargetUnit(): SourceContentUnit = SourceContentUnit(
         sourceId = SourceId("legacy:${delegate.id}"),
         url = url.requireTargetUrl("chapter"),
         title = name.ifBlank { "Chapter ${chapter_number}" },
@@ -176,7 +175,7 @@ class LegacySourceGateway(
         scanlator = scanlator,
     )
 
-    private fun LegacyPage.toTargetResource(index: Int): SourceResource? {
+    private fun Page.toTargetResource(index: Int): SourceResource? {
         val resourceUrl = imageUrl?.takeIf(String::isNotBlank) ?: url.takeIf(String::isNotBlank)
             ?: return null
         return SourceResource(
@@ -186,17 +185,17 @@ class LegacySourceGateway(
         )
     }
 
-    private fun ContentReference.toLegacyManga(): LegacySManga {
+    private fun ContentReference.toLegacyManga(): SManga {
         val legacyUrl = url
-        return LegacySManga.create().apply {
+        return SManga.create().apply {
             this.url = legacyUrl
             title = "Untitled"
         }
     }
 
-    private fun UnitReference.toLegacyChapter(): LegacySChapter {
+    private fun UnitReference.toLegacyChapter(): SChapter {
         val legacyUrl = url
-        return LegacySChapter.create().apply {
+        return SChapter.create().apply {
             this.url = legacyUrl
             name = "Chapter"
             chapter_number = 0f

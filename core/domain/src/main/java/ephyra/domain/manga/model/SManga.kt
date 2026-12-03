@@ -1,8 +1,8 @@
 package ephyra.domain.manga.model
 
-import ephyra.domain.source.model.legacy.LegacySManga
 import ephyra.source.api.SourceContentItem
 import ephyra.source.api.SourceId
+import eu.kanade.tachiyomi.source.model.SManga
 
 fun SourceContentItem.toDomainManga(): Manga {
     val sourceId = sourceId.value
@@ -22,8 +22,8 @@ fun SourceContentItem.toDomainManga(): Manga {
     )
 }
 
-/** Temporary bridge for legacy search path that still returns LegacySManga. */
-fun LegacySManga.toDomainManga(sourceId: Long): Manga {
+/** Temporary bridge for legacy search path that still returns SManga. */
+fun SManga.toDomainManga(sourceId: Long): Manga {
     return Manga.create().copy(
         url = url,
         title = title,

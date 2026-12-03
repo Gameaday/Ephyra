@@ -1,29 +1,29 @@
 package ephyra.domain.source.model
 
-import ephyra.domain.source.model.legacy.LegacyFilter
-import ephyra.domain.source.model.legacy.LegacyFilterList
+import eu.kanade.tachiyomi.source.model.Filter
+import eu.kanade.tachiyomi.source.model.FilterList
 
 /**
  * Domain model for source search/browse filters.
- * Wraps the legacy [LegacyFilterList] to avoid leaking legacy types into the domain layer.
+ * Wraps the legacy [FilterList] to avoid leaking legacy types into the domain layer.
  */
 data class SourceFilter(
-    val filters: List<LegacyFilter<*>> = emptyList(),
-) : List<LegacyFilter<*>> by filters {
+    val filters: List<Filter<*>> = emptyList(),
+) : List<Filter<*>> by filters {
 
-    constructor(vararg filters: LegacyFilter<*>) : this(if (filters.isNotEmpty()) filters.asList() else emptyList())
+    constructor(vararg filters: Filter<*>) : this(if (filters.isNotEmpty()) filters.asList() else emptyList())
 
     companion object {
         val EMPTY = SourceFilter()
     }
 
     /**
-     * Converts to the legacy [LegacyFilterList] for interop with paging sources.
+     * Converts to the legacy [FilterList] for interop with paging sources.
      */
-    fun toLegacyFilterList(): LegacyFilterList = LegacyFilterList(filters)
+    fun toLegacyFilterList(): FilterList = FilterList(filters)
 
     /**
-     * Creates a [SourceFilter] from a legacy [LegacyFilterList].
+     * Creates a [SourceFilter] from a legacy [FilterList].
      */
-    fun fromLegacyFilterList(filterList: LegacyFilterList): SourceFilter = SourceFilter(filterList.list)
+    fun fromLegacyFilterList(filterList: FilterList): SourceFilter = SourceFilter(filterList.list)
 }

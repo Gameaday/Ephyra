@@ -2,7 +2,7 @@ package ephyra.domain.source.registry
 
 import ephyra.domain.extension.model.Extension
 import ephyra.domain.extension.service.ExtensionManager
-import ephyra.domain.source.model.legacy.LegacyHttpSource
+import eu.kanade.tachiyomi.source.online.HttpSource
 import io.kotest.matchers.collections.shouldHaveSize
 import io.kotest.matchers.shouldBe
 import io.mockk.every
@@ -29,14 +29,14 @@ class SourceRegistryTest {
 
     private fun registry() = SourceRegistry(extensionManager)
 
-    private fun httpSource(sourceId: Long, sourceName: String, sourceBaseUrl: String): LegacyHttpSource =
+    private fun httpSource(sourceId: Long, sourceName: String, sourceBaseUrl: String): HttpSource =
         mockk(relaxed = true) {
             every { id } returns sourceId
             every { name } returns sourceName
             every { baseUrl } returns sourceBaseUrl
         }
 
-    private fun installedExtension(pkgName: String, vararg sources: LegacyHttpSource): Extension.Installed =
+    private fun installedExtension(pkgName: String, vararg sources: HttpSource): Extension.Installed =
         Extension.Installed(
             name = "Extension $pkgName",
             pkgName = pkgName,

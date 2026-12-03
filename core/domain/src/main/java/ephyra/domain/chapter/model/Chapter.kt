@@ -1,7 +1,7 @@
 package ephyra.domain.chapter.model
 
-import ephyra.domain.source.model.legacy.LegacySChapter
 import ephyra.source.api.SourceContentUnit
+import eu.kanade.tachiyomi.source.model.SChapter
 
 data class Chapter(
     val id: Long,
@@ -77,15 +77,15 @@ fun SourceContentUnit.toDomainChapter(mangaId: Long, sourceOrder: Long): Chapter
 }
 
 /**
- * Bridge to legacy [LegacySChapter] extension API.
+ * Bridge to legacy [SChapter] extension API.
  * This should be removed once all extension dependencies are migrated to use [Chapter] directly.
  */
 @Deprecated(
     message = "Use Chapter directly. This bridge exists only for legacy extension API compatibility.",
     replaceWith = ReplaceWith("/* Remove: extension API should accept Chapter directly */"),
 )
-fun Chapter.toLegacySChapter(): LegacySChapter {
-    return LegacySChapter().also {
+fun Chapter.toSChapter(): SChapter {
+    return SChapter.create().also {
         it.url = url
         it.name = name
         it.date_upload = dateUpload
@@ -94,7 +94,7 @@ fun Chapter.toLegacySChapter(): LegacySChapter {
     }
 }
 
-fun Chapter.copyFromLegacySChapter(sChapter: LegacySChapter): Chapter {
+fun Chapter.copyFromSChapter(sChapter: SChapter): Chapter {
     return this.copy(
         name = sChapter.name,
         url = sChapter.url,

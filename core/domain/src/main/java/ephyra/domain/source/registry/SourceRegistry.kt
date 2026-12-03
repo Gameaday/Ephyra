@@ -2,7 +2,7 @@ package ephyra.domain.source.registry
 
 import ephyra.domain.extension.model.Extension
 import ephyra.domain.extension.service.ExtensionManager
-import ephyra.domain.source.model.legacy.LegacyHttpSource
+import eu.kanade.tachiyomi.source.online.HttpSource
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 import javax.inject.Inject
@@ -63,7 +63,7 @@ class SourceRegistry @Inject constructor(
                     SourceRegistration(
                         id = source.id,
                         displayName = source.name,
-                        origin = (source as? LegacyHttpSource)?.baseUrl?.let { SourceOriginPolicy.canonicalize(it) },
+                        origin = (source as? HttpSource)?.baseUrl?.let { SourceOriginPolicy.canonicalize(it) },
                         availability = SourceAvailability.AVAILABLE,
                         extensionPkgName = extension.pkgName,
                     ),

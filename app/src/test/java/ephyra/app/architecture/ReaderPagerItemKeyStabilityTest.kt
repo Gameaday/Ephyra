@@ -44,7 +44,7 @@ class ReaderPagerItemKeyStabilityTest {
                 "identity when the state flips, tearing the page composition down mid-drag.",
         )
         assertTrue(
-            keyFn.contains("\"page_\\${item.chapter.chapter.id}_\\${item.index}\""),
+            keyFn.contains("\"page_\${item.chapter.chapter.id}_\${item.index}\""),
             "the ReaderPage key must be the identity form chapter+index.",
         )
     }

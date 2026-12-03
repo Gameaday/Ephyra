@@ -9,8 +9,7 @@ import ephyra.domain.content.model.ContentType
 import ephyra.domain.manga.service.CoverCache
 import ephyra.domain.reader.model.ReaderOrientation
 import ephyra.domain.reader.model.ReadingMode
-import ephyra.domain.source.model.legacy.LegacySManga
-import ephyra.domain.source.model.legacy.LegacyUpdateStrategy
+import eu.kanade.tachiyomi.source.model.SManga
 import java.io.Serializable
 import java.time.Instant
 
@@ -177,7 +176,7 @@ fun Manga.chaptersFiltered(basePreferences: BasePreferences): Boolean {
         bookmarkedFilter != TriState.DISABLED
 }
 
-fun Manga.toLegacySManga(): LegacySManga = LegacySManga.create().also {
+fun Manga.toSManga(): SManga = SManga.create().also {
     it.url = url
     it.title = title
     it.artist = artist
@@ -190,7 +189,7 @@ fun Manga.toLegacySManga(): LegacySManga = LegacySManga.create().also {
     it.update_strategy = updateStrategy.toSourceModel()
 }
 
-fun Manga.copyFrom(other: LegacySManga): Manga {
+fun Manga.copyFrom(other: SManga): Manga {
     val author = other.author ?: author
     val artist = other.artist ?: artist
     val description = other.description ?: description

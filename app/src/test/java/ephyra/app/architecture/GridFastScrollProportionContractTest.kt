@@ -21,7 +21,7 @@ class GridFastScrollProportionContractTest {
             val candidate = File(dir, relativePath)
             if (candidate.exists()) {
                 return candidate.readText()
-                    .replace(Regex("/\\\\*.*?\\\\*/", RegexOption.DOT_MATCHES_ALL), "")
+                    .replace(Regex("""/\*.*?\*/""", RegexOption.DOT_MATCHES_ALL), "")
                     .lines()
                     .map { it.substringBefore("//").trim() }
                     .filter { it.isNotEmpty() }

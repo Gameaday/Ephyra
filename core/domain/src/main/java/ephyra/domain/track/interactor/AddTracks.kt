@@ -12,12 +12,12 @@ import ephyra.domain.manga.model.Manga
 import ephyra.domain.manga.model.MangaUpdate
 import ephyra.domain.manga.model.mergedAlternativeTitles
 import ephyra.domain.manga.repository.MangaRepository
-import ephyra.domain.source.model.legacy.LegacySource
 import ephyra.domain.track.interactor.AddTracks.Companion.TRACKER_CANONICAL_PREFIXES
 import ephyra.domain.track.model.Track
 import ephyra.domain.track.service.EnhancedTracker
 import ephyra.domain.track.service.Tracker
 import ephyra.domain.track.service.TrackerManager
+import eu.kanade.tachiyomi.source.Source
 import logcat.LogPriority
 import java.time.ZoneOffset
 
@@ -91,7 +91,7 @@ class AddTracks(
         }
     }
 
-    suspend fun bindEnhancedTrackers(manga: Manga, source: LegacySource) = withNonCancellableContext {
+    suspend fun bindEnhancedTrackers(manga: Manga, source: Source) = withNonCancellableContext {
         withIOContext {
             trackerManagerProvider().loggedInTrackers()
                 .filterIsInstance<EnhancedTracker>()
