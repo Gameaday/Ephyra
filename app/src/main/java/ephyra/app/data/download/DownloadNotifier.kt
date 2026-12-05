@@ -92,7 +92,7 @@ class DownloadNotifier(
             val downloadingProgressText = context.stringResource(
                 ephyra.app.core.common.R.string.chapter_downloading_progress,
                 download.downloadedImages,
-                download.pages!!.size,
+                download.pages.value.size,
             )
 
             if (securityPreferences.hideNotificationContent().get()) {
@@ -109,7 +109,7 @@ class DownloadNotifier(
                 setContentText(downloadingProgressText)
             }
 
-            setProgress(download.pages!!.size, download.downloadedImages, false)
+            setProgress(download.pages.value.size, download.downloadedImages, false)
             setOngoing(true)
 
             show(Notifications.ID_DOWNLOAD_CHAPTER_PROGRESS)

@@ -10,6 +10,7 @@ import ephyra.domain.category.interactor.GetCategories
 import ephyra.domain.chapter.interactor.GetChapter
 import ephyra.domain.chapter.model.Chapter
 import ephyra.domain.download.model.Download
+import ephyra.domain.download.model.DownloadPage
 import ephyra.domain.download.service.DownloadPreferences
 import ephyra.domain.library.service.LibraryPreferences
 import ephyra.domain.manga.interactor.GetManga
@@ -17,7 +18,6 @@ import ephyra.domain.manga.model.Manga
 import ephyra.domain.source.service.SourceManager
 import ephyra.source.api.LegacySourceGateway
 import ephyra.source.api.SourceGateway
-import eu.kanade.tachiyomi.source.model.Page
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.asFlow
@@ -166,7 +166,7 @@ class DownloadManager(
      * @param chapter the downloaded chapter.
      * @return the list of pages from the chapter.
      */
-    override fun buildPageList(source: SourceGateway, manga: Manga, chapter: Chapter): List<Page> {
+    override fun buildPageList(source: SourceGateway, manga: Manga, chapter: Chapter): List<DownloadPage> {
         val legacySource =
             (source as? LegacySourceGateway)?.delegate
                 ?: throw IllegalStateException("Expected LegacySourceGateway for buildPageList")
@@ -180,7 +180,12 @@ class DownloadManager(
 
         return files.sortedBy { it.name }
             .mapIndexed { i, file ->
-                Page(index = i, uri = file.uri).apply { status = Page.State.Ready }
+                DownloadPage(
+                    index = i,
+                    url = "",
+                    status = DownloadPage.Status.Ready,
+                    uri = file.uri.toString(),
+                )
             }
     }
 

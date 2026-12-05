@@ -26,6 +26,8 @@ import ephyra.domain.category.interactor.GetCategories
 import ephyra.domain.chapter.model.Chapter
 import ephyra.domain.chapter.service.getChapterSort
 import ephyra.domain.download.model.Download
+import ephyra.domain.download.model.DownloadPage
+import ephyra.domain.download.model.needsFreshPageList
 import ephyra.domain.download.service.DownloadNotifier
 import ephyra.domain.download.service.DownloadPreferences
 import ephyra.domain.library.service.LibraryPreferences
@@ -402,7 +404,9 @@ class Downloader(
             // repair for that case: it replaces the bad copy, where resolving it cannot, because
             // `Page.url` is not an address and the source does not implement the chain that would
             // read it. See `needsFreshPageList`.
-            val pageList = download.pages?.takeUnless { it.needsFreshPageList(httpSource.baseUrl) }
+            val pageList = download.pages.value
+                .takeUnless { it.needsFreshPageList(httpSource.baseUrl) }
+                ?.map { Page(it.index, it.url, it.imageUrl, null) }
                 ?: run {
                     // Otherwise, pull page list from network and add them to download object
                     val pages: List<Page> = legacySource.getPageList(download.chapter.toSChapter())
@@ -414,7 +418,11 @@ class Downloader(
                     val reIndexedPages = pages.mapIndexed { index, page ->
                         Page(index, page.url, page.imageUrl, page.uri)
                     }
-                    download.pages = reIndexedPages
+                    download.setPages(
+                        reIndexedPages.mapIndexed { index, page ->
+                            DownloadPage(index = index, url = page.url, imageUrl = page.imageUrl)
+                        },
+                    )
                     reIndexedPages
                 }
 
@@ -440,14 +448,17 @@ class Downloader(
                     // cache the same bytes twice under two spellings.
                     if (page.imageUrl.isNullOrEmpty()) {
                         page.status = Page.State.LoadPage
+                        download.updatePage(page.index) { it.copy(status = DownloadPage.Status.Loading) }
                         try {
                             // One question, asked of one owner. Which field holds the address, whether
                             // this source customises the chain, and how to ask it are all inside
                             // `resolvePageImage`; a Jellyfin or local-archive consumer will not learn
                             // any of it.
                             page.imageUrl = httpSource.resolvePageImage(page, "download/first attempt").value
+                            download.updatePage(page.index) { it.copy(imageUrl = page.imageUrl) }
                         } catch (e: Throwable) {
                             page.status = Page.State.Error(e)
+                            download.updatePage(page.index) { it.copy(status = DownloadPage.Status.Failed) }
                         }
                     }
 
@@ -586,7 +597,7 @@ class Downloader(
         // one of. See `PageLoadRecovery`.
         val recovery = PageLoadRecovery()
 
-        val digitCount = (download.pages?.size ?: 0).toString().length.coerceAtLeast(3)
+        val digitCount = download.pages.value.size.toString().length.coerceAtLeast(3)
         val filename = "%0${digitCount}d".format(Locale.ENGLISH, page.number)
         val tmpFile = tmpDir.findFile("$filename.tmp")
 
@@ -616,11 +627,13 @@ class Downloader(
             page.uri = file.uri
             page.progress = 100
             page.status = Page.State.Ready
+            download.updatePage(page.index) { it.copy(progress = 100, status = DownloadPage.Status.Ready) }
         } catch (e: Throwable) {
             if (e is CancellationException) throw e
             // Mark this page as error and allow to download the remaining
             page.progress = 0
             page.status = Page.State.Error(e)
+            download.updatePage(page.index) { it.copy(progress = 0, status = DownloadPage.Status.Failed) }
             notifier.onError(e.message, download.chapter.name, download.manga.title, download.manga.id)
         }
     }
@@ -649,6 +662,7 @@ class Downloader(
             legacySource as? HttpSource ?: throw IllegalStateException("Expected HttpSource for downloadImage")
         page.status = Page.State.DownloadImage
         page.progress = 0
+        download.updatePage(page.index) { it.copy(status = DownloadPage.Status.Downloading, progress = 0) }
         return flow {
             val response = httpSource.getImage(page)
             val file = tmpDir.createFile("$filename.tmp")
@@ -884,7 +898,7 @@ class Downloader(
      */
     private fun isDownloadSuccessful(download: Download, tmpDir: UniFile): Boolean {
         val pageFiles = tmpDir.listFiles()?.filter { it.isFile && it.extension != "tmp" } ?: emptyList()
-        return pageFiles.size >= download.pages?.size ?: 0
+        return pageFiles.size >= download.pages.value.size
     }
 
     // Queue management functions

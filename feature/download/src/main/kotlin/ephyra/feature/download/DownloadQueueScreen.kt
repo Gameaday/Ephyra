@@ -418,7 +418,7 @@ private fun DownloadQueueItem(
     dragHandle: @Composable () -> Unit,
 ) {
     val progress by download.progressFlow.collectAsStateWithLifecycle(initialValue = download.progress)
-    val pages = download.pages
+    val pages = download.pages.value
     val downloadedImages = download.downloadedImages
 
     var menuExpanded by remember { mutableStateOf(false) }
@@ -451,7 +451,7 @@ private fun DownloadQueueItem(
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
-            if (pages != null) {
+            if (pages.isNotEmpty()) {
                 LinearProgressIndicator(
                     progress = { progress / 100f },
                     modifier = Modifier
@@ -461,7 +461,7 @@ private fun DownloadQueueItem(
             }
         }
 
-        if (pages != null) {
+        if (pages.isNotEmpty()) {
             Text(
                 text = "$downloadedImages/${pages.size}",
                 style = MaterialTheme.typography.bodySmall,

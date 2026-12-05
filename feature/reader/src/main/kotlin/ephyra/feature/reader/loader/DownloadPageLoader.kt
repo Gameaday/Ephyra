@@ -67,7 +67,13 @@ internal class DownloadPageLoader(
                 page.imageUrl,
                 PageResource().apply {
                     stream = {
-                        requireNotNull(context.contentResolver.openInputStream(page.uri ?: Uri.EMPTY)) {
+                        requireNotNull(
+                            context.contentResolver.openInputStream(
+                                page.uri?.let {
+                                    Uri.parse(it)
+                                } ?: Uri.EMPTY,
+                            ),
+                        ) {
                             "Could not open input stream for page URI: ${page.uri}"
                         }
                     }

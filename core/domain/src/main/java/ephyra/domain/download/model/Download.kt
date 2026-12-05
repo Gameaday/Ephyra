@@ -6,28 +6,38 @@ import ephyra.domain.manga.interactor.GetManga
 import ephyra.domain.manga.model.Manga
 import ephyra.domain.source.service.SourceManager
 import ephyra.source.api.SourceGateway
-import eu.kanade.tachiyomi.source.model.Page
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.emitAll
-import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.map
 
 data class Download(
     val source: SourceGateway,
     val manga: Manga,
     val chapter: Chapter,
 ) {
-    var pages: List<Page>? = null
+    @Transient
+    private val _pages = MutableStateFlow<List<DownloadPage>>(emptyList())
+
+    /** The page list as an observable snapshot; empty until the pages are built. */
+    val pages: StateFlow<List<DownloadPage>> = _pages.asStateFlow()
+
+    fun setPages(pages: List<DownloadPage>) {
+        _pages.value = pages
+    }
+
+    /** Copy-on-write update of one page; the list is never mutated in place. */
+    fun updatePage(index: Int, transform: (DownloadPage) -> DownloadPage) {
+        _pages.value = _pages.value.map { if (it.index == index) transform(it) else it }
+    }
 
     val totalProgress: Int
-        get() = pages?.sumOf(Page::progress) ?: 0
+        get() = _pages.value.sumOf { it.progress }
 
     val downloadedImages: Int
-        get() = pages?.count { it.status == Page.State.Ready } ?: 0
+        get() = _pages.value.count { it.isReady }
 
     @Transient
     private val _statusFlow = MutableStateFlow(State.NOT_DOWNLOADED)
@@ -41,24 +51,16 @@ data class Download(
         }
 
     @Transient
-    val progressFlow = flow {
-        if (pages == null) {
-            emit(0)
-            while (pages == null) {
-                delay(50)
-            }
-        }
-
-        val progressFlows = pages!!.map(Page::progressFlow)
-        emitAll(combine(progressFlows) { it.average().toInt() })
-    }
+    val progressFlow = _pages
+        .map { pages -> if (pages.isEmpty()) 0 else pages.sumOf { it.progress } / pages.size }
         .distinctUntilChanged()
         .debounce(50)
 
     val progress: Int
         get() {
-            val pages = pages ?: return 0
-            return pages.map(Page::progress).average().toInt()
+            val pages = _pages.value
+            if (pages.isEmpty()) return 0
+            return pages.sumOf { it.progress } / pages.size
         }
 
     enum class State(val value: Int) {

@@ -8,7 +8,7 @@ import java.io.File
 /**
  * Ratchets the extension-ABI quarantine in `core:domain` (ROADMAP.md, "Architecture quarantine").
  *
- * The domain must not import the source ABI, `eu.kanade.tachiyomi.source.*`. Twelve files still
+ * The domain must not import the source ABI, `eu.kanade.tachiyomi.source.*`. Ten files still
  * do, because they are the legacy compatibility surface whose product migration the owner
  * deferred by decision (ledger B6, 2026-11-08: the extension fleet is the content carrier).
  * This gate freezes that set: a NEW source-ABI import anywhere in domain fails the build, and
@@ -78,12 +78,8 @@ class DomainLegacyImportGateTest {
     }
 
     private companion object {
-        /** The twelve files the quarantine has not yet reached; each names why it remains. */
+        /** The ten files the quarantine has not yet reached; each names why it remains. */
         val DECLARED_DOMAIN_LEGACY_FILES = setOf(
-            // Page: the mutable Android-coupled DTO still carried by the download path (ROADMAP's
-            // highest-value target; replacement is the sealed domain ContentPage).
-            "core/domain/src/main/java/ephyra/domain/download/model/Download.kt",
-            "core/domain/src/main/java/ephyra/domain/download/service/DownloadManager.kt",
             // Source family: the extension/tracker/registry surface that consumes the legacy fleet.
             "core/domain/src/main/java/ephyra/domain/extension/interactor/GetExtensionSources.kt",
             "core/domain/src/main/java/ephyra/domain/extension/model/Extension.kt",
