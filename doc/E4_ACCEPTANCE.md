@@ -206,4 +206,4 @@ Rules specific to this channel:
   screenshot is not sufficient evidence.
 - [`adr/0009-evidence-channels-match-validation.md`](adr/0009-evidence-channels-match-validation.md)
   — why the ladder is defined by producing system, and why a missing channel is a blocker.
-- [`FIXTURE_MANIFEST.md`](FIXTURE_MANIFEST.md) — fixture identity; never invent a fixture ID.
+- The executable `ReaderFixtureCatalog` — fixture identity; never invent a fixture ID.

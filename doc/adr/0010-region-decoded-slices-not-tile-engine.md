@@ -32,7 +32,7 @@ slice decode cost = sourceWidth × sliceHeight × 4 bytes
 At 800 px slice height and a 1080–1600 px source width, that is **3.4–5.1 MB per slice**. A
 `LazyColumn` keeps only visible slices plus prefetch alive, so a 250-slice chapter holds roughly
 10–20 MB of decoded pixels — inside the 64 MiB budget in
-[`../PERFORMANCE_BUDGETS.md`](../PERFORMANCE_BUDGETS.md) — and virtualization and disposal come from
+[`../BUILD_HEALTH.md`](../BUILD_HEALTH.md) — and virtualization and disposal come from
 `LazyColumn` rather than from code we would own and maintain.
 
 **The zoom-detail argument.** ADR-0003 assumed zooming reveals detail a whole-strip render cannot.

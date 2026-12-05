@@ -136,7 +136,7 @@ This inventory is static. It does not prove runtime behavior, source compatibili
 ## Related documents
 
 - [Source architecture](../SOURCE_DISCOVERY_ARCHITECTURE.md)
-- [Source execution contract](../SOURCE_DISCOVERY_EXECUTION.md)
+- [Source discovery architecture](../SOURCE_DISCOVERY_ARCHITECTURE.md)
 - [Source boundary ADR](../adr/0007-source-is-not-a-ui-adapter.md)
 - [Call-site verification](SOURCE_CALL_GRAPH.md)
 - [Compatibility matrix](SOURCE_COMPATIBILITY_MATRIX.md)

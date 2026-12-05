@@ -351,5 +351,5 @@ Timing must be comparable or it is noise.
 
 ## Related
 
-- [`PERFORMANCE_BUDGETS.md`](PERFORMANCE_BUDGETS.md) — runtime frame and memory budgets.
+- Runtime frame and memory budgets — recorded in the budget table in this file (the standalone `PERFORMANCE_BUDGETS.md` was removed with the 2026-11 doc cut).
 - [`REBUILD_STATUS.md`](REBUILD_STATUS.md) — `OPS-002` and `OPS-003` task rows and the phase-gate health column.

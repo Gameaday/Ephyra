@@ -109,4 +109,4 @@ Until R-008 is complete, legacy paths remain available. They are not allowed to 
 
 - [Compatibility matrix](SOURCE_COMPATIBILITY_MATRIX.md)
 - [Inventory](SOURCE_INVENTORY.md)
-- [Source execution contract](../SOURCE_DISCOVERY_EXECUTION.md)
+- [Source discovery architecture](../SOURCE_DISCOVERY_ARCHITECTURE.md)
