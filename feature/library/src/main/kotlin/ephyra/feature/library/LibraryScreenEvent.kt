@@ -1,7 +1,6 @@
 package ephyra.feature.library
 
 import ephyra.domain.category.model.Category
-import ephyra.domain.manga.model.Manga
 import ephyra.presentation.core.util.manga.DownloadAction
 
 /**
@@ -21,12 +20,12 @@ sealed interface LibraryScreenEvent {
     data class PerformDownloadAction(val action: DownloadAction) : LibraryScreenEvent
     data class MarkReadSelection(val read: Boolean) : LibraryScreenEvent
     data class RemoveMangas(
-        val mangas: List<Manga>,
+        val mangas: List<LibraryItem>,
         val deleteFromLibrary: Boolean,
         val deleteChapters: Boolean,
     ) : LibraryScreenEvent
     data class SetMangaCategories(
-        val mangaList: List<Manga>,
+        val mangaList: List<LibraryItem>,
         val addCategories: List<Long>,
         val removeCategories: List<Long>,
     ) : LibraryScreenEvent

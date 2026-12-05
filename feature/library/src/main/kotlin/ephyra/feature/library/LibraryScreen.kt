@@ -24,7 +24,6 @@ import coil3.imageLoader
 import ephyra.core.common.i18n.stringResource
 import ephyra.core.common.util.lang.launchIO
 import ephyra.domain.category.model.Category
-import ephyra.domain.manga.model.Manga
 import ephyra.feature.library.presentation.DeleteLibraryMangaDialog
 import ephyra.feature.library.presentation.LibrarySettingsDialog
 import ephyra.feature.library.presentation.components.LibraryContent
@@ -44,6 +43,7 @@ import ephyra.presentation.core.ui.navigation.Screen
 import ephyra.presentation.core.ui.navigation.ScreenRoutes
 import ephyra.presentation.core.util.LocalAppNavigator
 import ephyra.presentation.core.util.manga.DownloadAction
+import ephyra.source.local.LocalSource
 import ephyra.source.local.isLocal
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.coroutines.flow.collectLatest
@@ -155,7 +155,7 @@ fun LibraryScreen(
                 onMarkAsUnreadClicked = { ViewModel.onEvent(LibraryScreenEvent.MarkReadSelection(read = false)) },
                 onDownloadClicked = { action: DownloadAction ->
                     ViewModel.onEvent(LibraryScreenEvent.PerformDownloadAction(action))
-                }.takeIf { state.selectedManga.fastAll { !it.isLocal() } },
+                }.takeIf { state.selectedItems.fastAll { it.source != LocalSource.ID } },
                 onDeleteClicked = { ViewModel.onEvent(LibraryScreenEvent.OpenDeleteMangaDialog) },
                 onMigrateClicked = {
                     val selectedIds = state.selection
@@ -286,7 +286,7 @@ fun LibraryScreen(
 
         is LibraryViewModel.Dialog.DeleteManga -> {
             DeleteLibraryMangaDialog(
-                containsLocalManga = dialog.manga.any(Manga::isLocal),
+                containsLocalManga = dialog.manga.any { it.source == LocalSource.ID },
                 onDismissRequest = onDismissRequest,
                 onConfirm = { deleteManga, deleteChapter ->
                     ViewModel.onEvent(LibraryScreenEvent.RemoveMangas(dialog.manga, deleteManga, deleteChapter))

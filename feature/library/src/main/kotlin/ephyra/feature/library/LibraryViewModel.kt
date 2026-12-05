@@ -170,12 +170,12 @@ class LibraryViewModel @Inject constructor(
             is LibraryScreenEvent.PerformDownloadAction -> performDownloadAction(event.action)
             is LibraryScreenEvent.MarkReadSelection -> markReadSelection(event.read)
             is LibraryScreenEvent.RemoveMangas -> removeMangas(
-                event.mangas,
+                event.mangas.mapNotNull { state.value.libraryData.domainById[it.id] },
                 event.deleteFromLibrary,
                 event.deleteChapters,
             )
             is LibraryScreenEvent.SetMangaCategories -> setMangaCategories(
-                event.mangaList,
+                event.mangaList.mapNotNull { state.value.libraryData.domainById[it.id] },
                 event.addCategories,
                 event.removeCategories,
             )
@@ -1061,13 +1061,13 @@ class LibraryViewModel @Inject constructor(
     private fun openChangeCategoryDialog() {
         viewModelScope.launch(ioDispatcher) {
             // Create a copy of selected manga
-            val mangaList = state.value.selectedManga
+            val mangaList = state.value.selectedItems
 
             // Hide the default category because it has a different behavior than the ones from db.
             val categories = state.value.displayedCategories.filter { it.id != 0L }
 
             // Get common and mix categories in a single DB pass (avoids querying per-manga categories twice).
-            val (common, mix) = getCommonAndMixCategories(mangaList)
+            val (common, mix) = getCommonAndMixCategories(state.value.selectedManga)
             val preselected = categories
                 .map {
                     when (it) {
@@ -1082,7 +1082,7 @@ class LibraryViewModel @Inject constructor(
     }
 
     private fun openDeleteMangaDialog() {
-        updateState { it.copy(dialog = Dialog.DeleteManga(state.value.selectedManga)) }
+        updateState { it.copy(dialog = Dialog.DeleteManga(state.value.selectedItems)) }
     }
 
     private fun closeDialog() {
@@ -1118,11 +1118,11 @@ class LibraryViewModel @Inject constructor(
     sealed interface Dialog {
         data object SettingsSheet : Dialog
         data class ChangeCategory(
-            val manga: List<Manga>,
+            val manga: List<LibraryItem>,
             val initialSelection: ImmutableList<CheckboxState<Category>>,
         ) : Dialog
 
-        data class DeleteManga(val manga: List<Manga>) : Dialog
+        data class DeleteManga(val manga: List<LibraryItem>) : Dialog
     }
 
     @Immutable
@@ -1259,6 +1259,9 @@ class LibraryViewModel @Inject constructor(
         }
 
         val selectedManga by lazy { selection.mapNotNull { libraryData.domainById[it] } }
+
+        /** The selected rows as UI items, for the screen's affordances. */
+        val selectedItems by lazy { selection.mapNotNull { libraryData.favoritesById[it] } }
 
         fun getItemsForCategoryId(categoryId: Long?): PersistentList<LibraryItem> {
             if (categoryId == null) return persistentListOf()

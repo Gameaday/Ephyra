@@ -656,7 +656,7 @@ class LibraryViewModelTest {
 
         viewModel.onEvent(
             LibraryScreenEvent.RemoveMangas(
-                mangas = items.map { it.manga },
+                mangas = items.map { item(it) },
                 deleteFromLibrary = true,
                 deleteChapters = false,
             ),
@@ -676,7 +676,7 @@ class LibraryViewModelTest {
 
         viewModel.onEvent(
             LibraryScreenEvent.RemoveMangas(
-                mangas = items.map { it.manga },
+                mangas = items.map { item(it) },
                 deleteFromLibrary = false,
                 deleteChapters = true,
             ),
