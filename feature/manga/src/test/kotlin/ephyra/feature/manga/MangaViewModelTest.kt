@@ -271,7 +271,8 @@ class MangaViewModelTest {
             val shareDialogState = awaitItem() as MangaViewModel.State.Success
             assertTrue(shareDialogState.dialog is MangaViewModel.Dialog.ShareRecommendation)
             val dialog = shareDialogState.dialog as MangaViewModel.Dialog.ShareRecommendation
-            assertEquals(testManga, dialog.manga)
+            assertEquals(testManga.id, dialog.manga.id)
+            assertEquals(testManga.title, dialog.manga.title)
             cancelAndIgnoreRemainingEvents()
         }
     }

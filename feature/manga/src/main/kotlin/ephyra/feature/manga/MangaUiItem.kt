@@ -4,6 +4,7 @@ import ephyra.core.common.preference.TriState
 import ephyra.domain.manga.model.Manga
 import ephyra.domain.manga.model.MangaCover
 import ephyra.source.local.LocalSource
+import java.time.Instant
 
 /**
  * What a manga screen renders — a domain-free value snapshot.
@@ -38,6 +39,7 @@ data class MangaUiItem(
     val bookmarkedFilter: TriState,
     val sorting: Long,
     val downloadedFilterRaw: Long,
+    val expectedNextUpdate: Instant?,
 ) {
     /** The real local-source check (`source == 0L`), not the badge flag. */
     val isLocal: Boolean get() = source == LocalSource.ID
@@ -79,4 +81,5 @@ fun Manga.toUiItem(): MangaUiItem = MangaUiItem(
     bookmarkedFilter = bookmarkedFilter,
     sorting = sorting,
     downloadedFilterRaw = downloadedFilterRaw,
+    expectedNextUpdate = expectedNextUpdate,
 )

@@ -32,12 +32,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import ephyra.domain.manga.interactor.FormatMangaRecommendation
 import ephyra.domain.manga.interactor.RecommendationShareOptions
-import ephyra.domain.manga.model.Manga
+import ephyra.feature.manga.MangaUiItem
 import ephyra.presentation.core.i18n.stringResource
 
 @Composable
 fun ShareRecommendationDialog(
-    manga: Manga,
+    manga: MangaUiItem,
     readChapters: Int,
     totalChapters: Int,
     score: Double?,

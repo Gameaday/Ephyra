@@ -472,7 +472,7 @@ fun MangaDetailsScreen(
             )
         }
         MangaViewModel.Dialog.EditMetadata -> {
-            val manga = successState.manga
+            val manga = successState.mangaUi
             val authorityLabel = remember(manga.canonicalId) {
                 manga.canonicalId?.let { ephyra.domain.manga.model.CanonicalId.toLabel(it) }
             }

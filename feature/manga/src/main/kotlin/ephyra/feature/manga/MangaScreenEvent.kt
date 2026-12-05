@@ -14,8 +14,11 @@ sealed interface MangaScreenEvent {
     data class ToggleFavorite(val checkDuplicate: Boolean = true) : MangaScreenEvent
     data object ShowChangeCategoryDialog : MangaScreenEvent
     data object ShowSetFetchIntervalDialog : MangaScreenEvent
-    data class SetFetchInterval(val manga: Manga, val interval: Int) : MangaScreenEvent
-    data class MoveMangaToCategoriesAndAddToLibrary(val manga: Manga, val categories: List<Long>) : MangaScreenEvent
+    data class SetFetchInterval(val manga: MangaUiItem, val interval: Int) : MangaScreenEvent
+    data class MoveMangaToCategoriesAndAddToLibrary(
+        val manga: MangaUiItem,
+        val categories: List<Long>,
+    ) : MangaScreenEvent
 
     data class ChapterSwipe(val chapterItem: ChapterList.Item, val swipeAction: LibraryPreferences.ChapterSwipeAction) :
         MangaScreenEvent

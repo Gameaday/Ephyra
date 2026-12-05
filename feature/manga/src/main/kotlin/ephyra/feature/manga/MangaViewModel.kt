@@ -286,7 +286,7 @@ class MangaViewModel @Inject constructor(
                             val success = state as? State.Success ?: return@updateState state
                             success.copy(
                                 dialog = Dialog.ChangeCategory(
-                                    manga,
+                                    manga.toUiItem(),
                                     categories.mapAsCheckboxState { it.id in preselectedIds },
                                 ),
                             )
@@ -506,24 +506,26 @@ class MangaViewModel @Inject constructor(
                     }
                     updateState { state ->
                         val success = state as? State.Success ?: return@updateState state
-                        success.copy(dialog = Dialog.ChangeCategory(manga, selection))
+                        success.copy(dialog = Dialog.ChangeCategory(manga.toUiItem(), selection))
                     }
                 }
             }
             MangaScreenEvent.ShowSetFetchIntervalDialog -> {
                 updateState { state ->
                     val success = state as? State.Success ?: return@updateState state
-                    success.copy(dialog = Dialog.SetFetchInterval(success.manga))
+                    success.copy(dialog = Dialog.SetFetchInterval(success.mangaUi))
                 }
             }
             is MangaScreenEvent.SetFetchInterval -> {
                 viewModelScope.launch(ioDispatcher) {
-                    val updatedManga = event.manga.copy(fetchInterval = -event.interval)
+                    val manga = successState?.manga ?: return@launch
+                    val updatedManga = manga.copy(fetchInterval = -event.interval)
                     mangaInfoInteractor.updateFetchInterval(updatedManga)
                     updateState { state ->
                         val success = state as? State.Success ?: return@updateState state
                         success.copy(
                             manga = updatedManga,
+                            mangaUi = updatedManga.toUiItem(),
                             dialog = null,
                         )
                     }
@@ -549,7 +551,7 @@ class MangaViewModel @Inject constructor(
                         val current = state as? State.Success ?: return@updateState state
                         current.copy(
                             dialog = Dialog.ShareRecommendation(
-                                manga = current.manga,
+                                manga = current.mangaUi,
                                 readChapters = readCount,
                                 totalChapters = totalCount,
                                 score = trackingScore,
@@ -566,7 +568,7 @@ class MangaViewModel @Inject constructor(
                 toggleFavoriteInternal(event.checkDuplicate)
             }
             is MangaScreenEvent.MoveMangaToCategoriesAndAddToLibrary -> {
-                moveMangaToCategoriesAndAddToLibrary(event.manga, event.categories)
+                successState?.manga?.let { moveMangaToCategoriesAndAddToLibrary(it, event.categories) }
             }
             is MangaScreenEvent.ChapterSwipe -> {
                 onChapterSwipe(event.chapterItem, event.swipeAction)
@@ -934,7 +936,7 @@ class MangaViewModel @Inject constructor(
 
         @Immutable
         data class ChangeCategory(
-            val manga: Manga,
+            val manga: MangaUiItem,
             val initialSelection: List<CheckboxState<Category>>,
         ) : Dialog
 
@@ -948,11 +950,11 @@ class MangaViewModel @Inject constructor(
         data class Migrate(val current: Manga, val target: Manga) : Dialog
 
         @Immutable
-        data class SetFetchInterval(val manga: Manga) : Dialog
+        data class SetFetchInterval(val manga: MangaUiItem) : Dialog
 
         @Immutable
         data class ShareRecommendation(
-            val manga: Manga,
+            val manga: MangaUiItem,
             val readChapters: Int,
             val totalChapters: Int,
             val score: Double?,
