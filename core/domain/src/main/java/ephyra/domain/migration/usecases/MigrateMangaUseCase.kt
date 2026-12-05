@@ -13,7 +13,6 @@ import ephyra.domain.manga.interactor.UpdateManga
 import ephyra.domain.manga.model.Manga
 import ephyra.domain.manga.model.MangaUpdate
 import ephyra.domain.manga.model.hasCustomCover
-import ephyra.domain.manga.model.toSManga
 import ephyra.domain.manga.service.CoverCache
 import ephyra.domain.migration.models.MigrationFlag
 import ephyra.domain.source.service.SourceManager

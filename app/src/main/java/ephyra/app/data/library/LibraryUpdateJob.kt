@@ -44,7 +44,6 @@ import ephyra.domain.manga.model.Manga
 import ephyra.domain.manga.model.SourceStatus
 import ephyra.domain.manga.model.UpdateStrategy
 import ephyra.domain.manga.model.toDomainManga
-import ephyra.domain.manga.model.toSManga
 import ephyra.domain.source.model.SourceNotInstalledException
 import ephyra.domain.source.service.SourceManager
 import ephyra.source.api.SourceGateway

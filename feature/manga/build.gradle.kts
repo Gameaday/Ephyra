@@ -21,6 +21,7 @@ dependencies {
     implementation(projects.core.common)
     implementation(projects.core.domain)
     implementation(projects.sourceApi)
+    implementation(projects.sourceBridge)
     implementation(projects.sourceLocal)
     implementation(projects.presentationCore)
     implementation(projects.feature.reader)

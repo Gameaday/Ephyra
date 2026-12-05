@@ -10,7 +10,6 @@ import ephyra.domain.chapter.repository.ChapterRepository
 import ephyra.domain.manga.interactor.NetworkToLocalManga
 import ephyra.domain.manga.model.Manga
 import ephyra.domain.manga.model.toDomainManga
-import ephyra.domain.manga.model.toSManga
 import ephyra.domain.source.service.SourceManager
 import ephyra.presentation.core.udf.BaseUdfViewModel
 import ephyra.presentation.core.util.system.asHttpSource

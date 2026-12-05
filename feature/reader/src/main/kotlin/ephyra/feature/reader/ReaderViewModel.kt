@@ -24,7 +24,6 @@ import ephyra.domain.chapter.interactor.GetChaptersByMangaId
 import ephyra.domain.chapter.interactor.UpdateChapter
 import ephyra.domain.chapter.model.Chapter
 import ephyra.domain.chapter.model.ChapterUpdate
-import ephyra.domain.chapter.model.toSChapter
 import ephyra.domain.chapter.service.ChapterCache
 import ephyra.domain.chapter.service.getChapterSort
 import ephyra.domain.content.model.ContentType
@@ -81,6 +80,7 @@ import ephyra.feature.reader.viewermode.ViewerModeResolver
 import ephyra.presentation.core.udf.BaseUdfViewModel
 import ephyra.presentation.core.util.manga.editCover
 import ephyra.presentation.core.util.system.asHttpSource
+import ephyra.source.bridge.toSChapter
 import ephyra.source.local.image.LocalCoverManager
 import eu.kanade.tachiyomi.source.online.HttpSource
 import kotlinx.coroutines.CancellationException

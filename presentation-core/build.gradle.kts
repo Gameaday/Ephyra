@@ -39,6 +39,7 @@ dependencies {
     api(projects.core.download)
     api(projects.sourceLocal)
     api(projects.sourceApi)
+    api(projects.sourceBridge)
 
     // Compose Core
     api(compose.activity)

@@ -30,7 +30,6 @@ import ephyra.domain.content.model.toContentItem
 import ephyra.domain.content.model.toContentUnit
 import ephyra.domain.manga.model.Manga
 import ephyra.domain.manga.model.hasCustomCover
-import ephyra.domain.manga.model.toSManga
 import ephyra.feature.manga.presentation.ChapterSettingsDialog
 import ephyra.feature.manga.presentation.DuplicateMangaDialog
 import ephyra.feature.manga.presentation.EditCoverAction
@@ -59,6 +58,7 @@ import ephyra.presentation.core.util.system.name
 import ephyra.presentation.core.util.system.toShareIntent
 import ephyra.presentation.core.util.system.toast
 import ephyra.source.api.SourceGateway
+import ephyra.source.bridge.toSManga
 import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.launch

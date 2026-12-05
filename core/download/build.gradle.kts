@@ -22,6 +22,7 @@ dependencies {
     implementation(projects.core.archive)
     implementation(projects.coreMetadata)
     implementation(projects.sourceApi)
+    implementation(projects.sourceBridge)
     implementation(projects.sourceLocal)
 
     implementation(androidx.workmanager)

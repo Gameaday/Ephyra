@@ -24,7 +24,6 @@ import ephyra.core.metadata.comicinfo.ComicInfo
 import ephyra.data.cache.ChapterCache
 import ephyra.domain.category.interactor.GetCategories
 import ephyra.domain.chapter.model.Chapter
-import ephyra.domain.chapter.model.toSChapter
 import ephyra.domain.chapter.service.getChapterSort
 import ephyra.domain.download.model.Download
 import ephyra.domain.download.service.DownloadNotifier
@@ -38,6 +37,7 @@ import ephyra.domain.source.service.SourceManager
 import ephyra.domain.track.interactor.GetTracks
 import ephyra.source.api.LegacySourceGateway
 import ephyra.source.api.SourceGateway
+import ephyra.source.bridge.toSChapter
 import eu.kanade.tachiyomi.network.HttpException
 import eu.kanade.tachiyomi.source.UnmeteredSource
 import eu.kanade.tachiyomi.source.model.Page

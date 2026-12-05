@@ -10,7 +10,6 @@ import ephyra.core.common.util.lang.withIOContext
 import ephyra.core.common.util.system.DeviceUtil
 import ephyra.core.common.util.system.logcat
 import ephyra.core.download.DownloadProvider
-import ephyra.domain.chapter.model.toSChapter
 import ephyra.domain.chapter.service.ChapterCache
 import ephyra.domain.download.service.DownloadManager
 import ephyra.domain.download.service.DownloadPreferences
@@ -22,6 +21,7 @@ import ephyra.presentation.core.util.system.asHttpSource
 import ephyra.presentation.core.util.system.asLocalSource
 import ephyra.presentation.core.util.system.asStubSource
 import ephyra.source.api.SourceGateway
+import ephyra.source.bridge.toSChapter
 import ephyra.source.local.LocalSource
 import ephyra.source.local.io.Format
 import eu.kanade.tachiyomi.source.Source

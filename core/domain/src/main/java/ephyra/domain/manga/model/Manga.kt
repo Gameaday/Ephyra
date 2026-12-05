@@ -9,7 +9,6 @@ import ephyra.domain.content.model.ContentType
 import ephyra.domain.manga.service.CoverCache
 import ephyra.domain.reader.model.ReaderOrientation
 import ephyra.domain.reader.model.ReadingMode
-import eu.kanade.tachiyomi.source.model.SManga
 import java.io.Serializable
 import java.time.Instant
 
@@ -174,41 +173,6 @@ fun Manga.chaptersFiltered(basePreferences: BasePreferences): Boolean {
     return unreadFilter != TriState.DISABLED ||
         downloadedFilter(basePreferences) != TriState.DISABLED ||
         bookmarkedFilter != TriState.DISABLED
-}
-
-fun Manga.toSManga(): SManga = SManga.create().also {
-    it.url = url
-    it.title = title
-    it.artist = artist
-    it.author = author
-    it.description = description
-    it.genre = genre.orEmpty().joinToString()
-    it.status = status.toInt()
-    it.thumbnail_url = thumbnailUrl
-    it.initialized = initialized
-    it.update_strategy = updateStrategy.toSourceModel()
-}
-
-fun Manga.copyFrom(other: SManga): Manga {
-    val author = other.author ?: author
-    val artist = other.artist ?: artist
-    val description = other.description ?: description
-    val genres = if (other.genre != null) {
-        other.effectiveGenres()
-    } else {
-        genre
-    }
-    val thumbnailUrl = other.thumbnail_url ?: thumbnailUrl
-    return this.copy(
-        author = author,
-        artist = artist,
-        description = description,
-        genre = genres,
-        thumbnailUrl = thumbnailUrl,
-        status = other.status.toLong(),
-        updateStrategy = other.update_strategy.toDomainModel(),
-        initialized = other.initialized && initialized,
-    )
 }
 
 fun Manga.hasCustomCover(coverCache: CoverCache): Boolean {

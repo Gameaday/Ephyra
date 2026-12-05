@@ -264,6 +264,7 @@ dependencies {
     implementation(projects.core.download)
     implementation(projects.coreMetadata)
     implementation(projects.sourceApi)
+    implementation(projects.sourceBridge)
     implementation(projects.sourceLocal)
     implementation(projects.core.domain)
     implementation(projects.presentationCore)

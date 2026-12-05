@@ -154,6 +154,7 @@ workflow).
 | B-062 | The library sort control did nothing; the value was read outside the flow it feeds. | RESOLVED |
 | B-063 | `spotlessCheck` was already red on `main`, masking the whole unit-test job. | RESOLVED |
 | B-064 | Two unit tests were failing on `main`, hidden behind B-063. | RESOLVED |
+| B-065 | **The legacy manga/chapter conversion bridges moved out of `core:domain` into a new `:source-bridge` module (2026-12-04).** `Manga.toSManga`, `Chapter.toSChapter` and the `UpdateStrategy` ABI mappers now live at the boundary (`source-bridge` depends on `core:domain` + `source-api`; consumers depend on it), so `Manga.kt`/`Chapter.kt` no longer import `eu.kanade.tachiyomi.*`. This is the cycle-free route: the previous attempt inverted the `LegacySourceGateway` dependency, created a `core:domain` <-> `source-api` cycle and was reverted in `46c92b3be`. The move also surfaced and deleted dead code: `Manga.copyFrom(SManga)`, `Chapter.copyFromSChapter` and three unused `toSManga` imports (`MigrateMangaUseCase`, `DeepLinkViewModel`, `LibraryUpdateJob`). **Remaining for the quarantine:** `SManga.toDomainManga` and `StubSource` stay in domain until the legacy source path (`UnifiedSearchEngine`, `SourceManager`) is migrated to `SourceGateway`. Verified: `:app:compileDebugKotlin`, `:source-bridge:testDebugUnitTest` (falsification-verified), `:core:domain:testDebugUnitTest`, and the `:app` architecture gates all green. | CODE_COMPLETE |
 
 ## Open user-reported defects
 

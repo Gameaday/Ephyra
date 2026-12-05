@@ -72,6 +72,7 @@ dependencies {
     implementation(projects.core.domain)
     testImplementation(projects.core.data)
     implementation(projects.sourceApi)
+    implementation(projects.sourceBridge)
     implementation(projects.sourceLocal)
     implementation(projects.presentationCore)
 

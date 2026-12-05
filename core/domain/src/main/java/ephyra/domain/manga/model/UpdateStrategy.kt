@@ -12,13 +12,6 @@ enum class UpdateStrategy {
     ONLY_FETCH_ONCE,
 }
 
-/** The ABI value for [this], for handing a manga back to a source. */
-internal fun UpdateStrategy.toSourceModel(): eu.kanade.tachiyomi.source.model.UpdateStrategy =
-    when (this) {
-        UpdateStrategy.ALWAYS_UPDATE -> eu.kanade.tachiyomi.source.model.UpdateStrategy.ALWAYS_UPDATE
-        UpdateStrategy.ONLY_FETCH_ONCE -> eu.kanade.tachiyomi.source.model.UpdateStrategy.ONLY_FETCH_ONCE
-    }
-
 /** The domain value for [this], as read from a source. */
 internal fun eu.kanade.tachiyomi.source.model.UpdateStrategy.toDomainModel(): UpdateStrategy =
     when (this) {

@@ -1,7 +1,6 @@
 package ephyra.domain.chapter.model
 
 import ephyra.source.api.SourceContentUnit
-import eu.kanade.tachiyomi.source.model.SChapter
 
 data class Chapter(
     val id: Long,
@@ -73,33 +72,5 @@ fun SourceContentUnit.toDomainChapter(mangaId: Long, sourceOrder: Long): Chapter
         scanlator = scanlator,
         lastModifiedAt = 0,
         version = 1,
-    )
-}
-
-/**
- * Bridge to legacy [SChapter] extension API.
- * This should be removed once all extension dependencies are migrated to use [Chapter] directly.
- */
-@Deprecated(
-    message = "Use Chapter directly. This bridge exists only for legacy extension API compatibility.",
-    replaceWith = ReplaceWith("/* Remove: extension API should accept Chapter directly */"),
-)
-fun Chapter.toSChapter(): SChapter {
-    return SChapter.create().also {
-        it.url = url
-        it.name = name
-        it.date_upload = dateUpload
-        it.chapter_number = chapterNumber.toFloat()
-        it.scanlator = scanlator
-    }
-}
-
-fun Chapter.copyFromSChapter(sChapter: SChapter): Chapter {
-    return this.copy(
-        name = sChapter.name,
-        url = sChapter.url,
-        dateUpload = sChapter.date_upload,
-        chapterNumber = sChapter.chapter_number.toDouble(),
-        scanlator = sChapter.scanlator?.ifBlank { null }?.trim(),
     )
 }

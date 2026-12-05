@@ -33,7 +33,6 @@ import ephyra.domain.manga.model.MangaWithChapterCount
 import ephyra.domain.manga.model.applyFilter
 import ephyra.domain.manga.model.chaptersFiltered
 import ephyra.domain.manga.model.downloadedFilter
-import ephyra.domain.manga.model.toSManga
 import ephyra.domain.reader.service.ReaderPreferences
 import ephyra.domain.source.service.SourceManager
 import ephyra.feature.manga.presentation.components.ChapterDownloadAction
@@ -50,6 +49,7 @@ import ephyra.presentation.core.util.system.lang
 import ephyra.presentation.core.util.system.name
 import ephyra.presentation.core.util.system.toast
 import ephyra.source.api.SourceGateway
+import ephyra.source.bridge.toSManga
 import ephyra.source.local.isLocal
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.PersistentSet
