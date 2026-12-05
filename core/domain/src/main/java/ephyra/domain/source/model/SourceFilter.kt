@@ -21,9 +21,4 @@ data class SourceFilter(
      * Converts to the legacy [FilterList] for interop with paging sources.
      */
     fun toLegacyFilterList(): FilterList = FilterList(filters)
-
-    /**
-     * Creates a [SourceFilter] from a legacy [FilterList].
-     */
-    fun fromLegacyFilterList(filterList: FilterList): SourceFilter = SourceFilter(filterList.list)
 }
