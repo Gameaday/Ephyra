@@ -52,6 +52,7 @@ import ephyra.presentation.core.util.manga.removeCovers
 import ephyra.presentation.core.util.system.getNameForMangaInfo
 import ephyra.presentation.core.util.system.lang
 import ephyra.presentation.core.util.system.legacyId
+import ephyra.source.local.LocalSource
 import ephyra.source.local.isLocal
 import eu.kanade.tachiyomi.source.online.HttpSource
 import kotlinx.collections.immutable.ImmutableList
@@ -241,8 +242,8 @@ class LibraryViewModel @Inject constructor(
                 },
                 getLibraryItemPreferencesFlow(),
             ) { searchQuery, categories, favorites, inputs, itemPreferences ->
-                val showSystemCategory = favorites.any { it.libraryManga.categories.contains(0) }
-                val filteredFavorites = favorites
+                val showSystemCategory = favorites.items.any { it.categories.contains(0) }
+                val filteredFavorites = favorites.items
                     .applyFilters(inputs.tracksMap, inputs.trackingFilters, itemPreferences)
                     .let { if (searchQuery == null) it else it.filter { m -> m.matches(searchQuery) } }
 
@@ -251,6 +252,7 @@ class LibraryViewModel @Inject constructor(
                     showSystemCategory = showSystemCategory,
                     categories = categories.toPersistentList(),
                     favorites = filteredFavorites.toPersistentList(),
+                    domainById = favorites.domainById,
                     tracksMap = inputs.tracksMap.mapValues { it.value.toPersistentList() }.toPersistentMap(),
                     loggedInTrackerIds = inputs.trackingFilters.keys.toPersistentSet(),
                     sortPreferences = inputs.sortPreferences,
@@ -368,31 +370,31 @@ class LibraryViewModel @Inject constructor(
 
         val filterFnDownloaded: (LibraryItem) -> Boolean = {
             applyFilter(filterDownloaded) {
-                it.libraryManga.manga.isLocal() || it.downloadCount > 0
+                it.source == LocalSource.ID || it.downloadCount > 0
             }
         }
 
         val filterFnUnread: (LibraryItem) -> Boolean = {
-            applyFilter(filterUnread) { it.libraryManga.unreadCount > 0 }
+            applyFilter(filterUnread) { it.unreadCount > 0 }
         }
 
         val filterFnStarted: (LibraryItem) -> Boolean = {
-            applyFilter(filterStarted) { it.libraryManga.hasStarted }
+            applyFilter(filterStarted) { it.hasStarted }
         }
 
         val filterFnBookmarked: (LibraryItem) -> Boolean = {
-            applyFilter(filterBookmarked) { it.libraryManga.hasBookmarks }
+            applyFilter(filterBookmarked) { it.hasBookmarks }
         }
 
         val filterFnCompleted: (LibraryItem) -> Boolean = {
             applyFilter(filterCompleted) {
-                MangaStatus.fromValue(it.libraryManga.manga.status) is MangaStatus.Completed
+                MangaStatus.fromValue(it.status) is MangaStatus.Completed
             }
         }
 
         val filterFnIntervalCustom: (LibraryItem) -> Boolean = {
             if (skipOutsideReleasePeriod) {
-                applyFilter(filterIntervalCustom) { it.libraryManga.manga.fetchInterval < 0 }
+                applyFilter(filterIntervalCustom) { it.fetchInterval < 0 }
             } else {
                 true
             }
@@ -411,14 +413,14 @@ class LibraryViewModel @Inject constructor(
 
         val filterFnSourceHealthUnhealthy: (LibraryItem) -> Boolean = {
             applyFilter(filterSourceHealthDead) {
-                val status = SourceStatus.fromValue(it.libraryManga.manga.sourceStatus)
+                val status = SourceStatus.fromValue(it.sourceStatus)
                 status == SourceStatus.DEAD || status == SourceStatus.DEGRADED
             }
         }
 
         val filterFnContentTypeManga: (LibraryItem) -> Boolean = {
             applyFilter(filterContentTypeManga) {
-                it.libraryManga.manga.contentType == ContentType.MANGA
+                it.contentType == ContentType.MANGA
             }
         }
 
@@ -441,7 +443,7 @@ class LibraryViewModel @Inject constructor(
     ): Map<Category, List</* LibraryItem */ Long>> {
         val groupCache = mutableMapOf</* Category */ Long, MutableList</* LibraryItem */ Long>>()
         forEach { item ->
-            item.libraryManga.categories.forEach { categoryId ->
+            item.categories.forEach { categoryId ->
                 groupCache.getOrPut(categoryId) { mutableListOf() }.add(item.id)
             }
         }
@@ -464,7 +466,7 @@ class LibraryViewModel @Inject constructor(
         val sortAlphabetically: (LibraryItem, LibraryItem) -> Int = { manga1, manga2 ->
             // No .lowercase() needed: collator is configured with Collator.PRIMARY strength,
             // which ignores case (case is tertiary strength per Java Collator spec).
-            manga1.libraryManga.manga.title.compareToWithCollator(manga2.libraryManga.manga.title)
+            manga1.title.compareToWithCollator(manga2.title)
         }
 
         val defaultTrackerScoreSortValue = -1.0
@@ -488,35 +490,35 @@ class LibraryViewModel @Inject constructor(
                 }
 
                 LibrarySort.Type.LastRead -> {
-                    manga1.libraryManga.lastRead.compareTo(manga2.libraryManga.lastRead)
+                    manga1.lastRead.compareTo(manga2.lastRead)
                 }
 
                 LibrarySort.Type.LastUpdate -> {
-                    manga1.libraryManga.manga.lastUpdate.compareTo(manga2.libraryManga.manga.lastUpdate)
+                    manga1.lastUpdate.compareTo(manga2.lastUpdate)
                 }
 
                 LibrarySort.Type.UnreadCount -> when {
                     // Ensure unread content comes first
-                    manga1.libraryManga.unreadCount == manga2.libraryManga.unreadCount -> 0
-                    manga1.libraryManga.unreadCount == 0L -> if (this.isAscending) 1 else -1
-                    manga2.libraryManga.unreadCount == 0L -> if (this.isAscending) -1 else 1
-                    else -> manga1.libraryManga.unreadCount.compareTo(manga2.libraryManga.unreadCount)
+                    manga1.unreadCount == manga2.unreadCount -> 0
+                    manga1.unreadCount == 0L -> if (this.isAscending) 1 else -1
+                    manga2.unreadCount == 0L -> if (this.isAscending) -1 else 1
+                    else -> manga1.unreadCount.compareTo(manga2.unreadCount)
                 }
 
                 LibrarySort.Type.TotalChapters -> {
-                    manga1.libraryManga.totalChapters.compareTo(manga2.libraryManga.totalChapters)
+                    manga1.totalChapters.compareTo(manga2.totalChapters)
                 }
 
                 LibrarySort.Type.LatestChapter -> {
-                    manga1.libraryManga.latestUpload.compareTo(manga2.libraryManga.latestUpload)
+                    manga1.latestUpload.compareTo(manga2.latestUpload)
                 }
 
                 LibrarySort.Type.ChapterFetchDate -> {
-                    manga1.libraryManga.chapterFetchedAt.compareTo(manga2.libraryManga.chapterFetchedAt)
+                    manga1.chapterFetchedAt.compareTo(manga2.chapterFetchedAt)
                 }
 
                 LibrarySort.Type.DateAdded -> {
-                    manga1.libraryManga.manga.dateAdded.compareTo(manga2.libraryManga.manga.dateAdded)
+                    manga1.dateAdded.compareTo(manga2.dateAdded)
                 }
 
                 LibrarySort.Type.TrackerMean -> {
@@ -612,7 +614,13 @@ class LibraryViewModel @Inject constructor(
         }
     }
 
-    private fun getFavoritesFlow(): Flow<List<LibraryItem>> {
+    /** The favorites flow's result: the UI items plus the domain map the selection actions need. */
+    private data class FavoritesResult(
+        val items: List<LibraryItem>,
+        val domainById: Map<Long, Manga>,
+    )
+
+    private fun getFavoritesFlow(): Flow<FavoritesResult> {
         return combine(
             getLibraryManga.subscribe(),
             getLibraryItemPreferencesFlow(),
@@ -634,30 +642,57 @@ class LibraryViewModel @Inject constructor(
                 preferences.filterDownloaded != TriState.DISABLED ||
                 preferences.globalFilterDownloaded
 
-            libraryManga.map { manga ->
-                val source = sourceManager.getOrStub(manga.manga.source)
-                LibraryItem(
-                    libraryManga = manga,
-                    downloadCount = if (needDownloadCount) {
-                        downloadManager.getDownloadCount(manga.manga).toLong()
-                    } else {
-                        0
-                    },
-                    unreadCount = if (preferences.unreadBadge) {
-                        manga.unreadCount
-                    } else {
-                        0
-                    },
-                    isLocal = if (preferences.localBadge) {
-                        manga.manga.isLocal()
-                    } else {
-                        false
-                    },
-                    sourceLanguage = sourceLangMap[manga.manga.source] ?: "",
-                    sourceId = source.legacyId ?: 0L,
-                    sourceName = source.getNameForMangaInfo(),
-                )
-            }
+            FavoritesResult(
+                items = libraryManga.map { manga ->
+                    val source = sourceManager.getOrStub(manga.manga.source)
+                    LibraryItem(
+                        id = manga.id,
+                        title = manga.manga.title,
+                        subtitle = manga.manga.author,
+                        coverUrl = manga.manga.thumbnailUrl,
+                        isFavorite = manga.manga.favorite,
+                        genres = manga.manga.genre,
+                        canonicalId = manga.manga.canonicalId,
+                        coverLastModified = manga.manga.coverLastModified,
+                        sourceStatus = manga.manga.sourceStatus,
+                        source = manga.manga.source,
+                        author = manga.manga.author,
+                        artist = manga.manga.artist,
+                        description = manga.manga.description,
+                        status = manga.manga.status,
+                        fetchInterval = manga.manga.fetchInterval,
+                        contentType = manga.manga.contentType,
+                        categories = manga.categories,
+                        lastRead = manga.lastRead,
+                        lastUpdate = manga.manga.lastUpdate,
+                        totalChapters = manga.totalChapters,
+                        latestUpload = manga.latestUpload,
+                        chapterFetchedAt = manga.chapterFetchedAt,
+                        dateAdded = manga.manga.dateAdded,
+                        hasStarted = manga.hasStarted,
+                        hasBookmarks = manga.hasBookmarks,
+                        downloadCount = if (needDownloadCount) {
+                            downloadManager.getDownloadCount(manga.manga).toLong()
+                        } else {
+                            0
+                        },
+                        unreadCount = if (preferences.unreadBadge) {
+                            manga.unreadCount
+                        } else {
+                            0
+                        },
+                        isLocal = if (preferences.localBadge) {
+                            manga.manga.isLocal()
+                        } else {
+                            false
+                        },
+                        sourceLanguage = sourceLangMap[manga.manga.source] ?: "",
+                        sourceId = source.legacyId ?: 0L,
+                        sourceName = source.getNameForMangaInfo(),
+                    )
+                },
+                domainById = libraryManga.associate { it.id to it.manga },
+            )
         }
     }
 
@@ -712,7 +747,7 @@ class LibraryViewModel @Inject constructor(
     }
 
     suspend fun getNextUnreadChapter(item: LibraryItem): Chapter? {
-        val manga = item.libraryManga.manga
+        val manga = state.value.libraryData.domainById[item.id] ?: return null
         return chapterRepository.getChapterByMangaId(
             manga.id,
             applyScanlatorFilter = true,
@@ -1151,6 +1186,8 @@ class LibraryViewModel @Inject constructor(
             randomSortSeed = 0,
             categorizedDisplay = false,
         ),
+        // Domain manga by id, for the selection actions that need the domain model.
+        val domainById: Map<Long, Manga> = emptyMap(),
     ) {
         val favoritesById by lazy { favorites.associateBy { it.id } }
     }
@@ -1210,18 +1247,18 @@ class LibraryViewModel @Inject constructor(
         /** Count of manga with DEAD source status across the entire library. */
         val deadSourceCount: Int by lazy {
             libraryData.favorites.count {
-                SourceStatus.fromValue(it.libraryManga.manga.sourceStatus) == SourceStatus.DEAD
+                SourceStatus.fromValue(it.sourceStatus) == SourceStatus.DEAD
             }
         }
 
         /** Count of manga with DEGRADED source status across the entire library. */
         val degradedSourceCount: Int by lazy {
             libraryData.favorites.count {
-                SourceStatus.fromValue(it.libraryManga.manga.sourceStatus) == SourceStatus.DEGRADED
+                SourceStatus.fromValue(it.sourceStatus) == SourceStatus.DEGRADED
             }
         }
 
-        val selectedManga by lazy { selection.mapNotNull { libraryData.favoritesById[it]?.libraryManga?.manga } }
+        val selectedManga by lazy { selection.mapNotNull { libraryData.domainById[it] } }
 
         fun getItemsForCategoryId(categoryId: Long?): PersistentList<LibraryItem> {
             if (categoryId == null) return persistentListOf()

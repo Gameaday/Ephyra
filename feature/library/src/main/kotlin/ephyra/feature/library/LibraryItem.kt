@@ -1,13 +1,43 @@
 package ephyra.feature.library
 
-import ephyra.domain.library.model.LibraryManga
+import ephyra.domain.content.model.ContentType
 import ephyra.domain.manga.model.MangaCover
-import ephyra.domain.source.service.SourceManager
-import ephyra.presentation.core.util.system.getNameForMangaInfo
 import ephyra.source.local.LocalSource
 
+/**
+ * What a library row renders — a domain-free value snapshot.
+ *
+ * The grids and list take this, never a domain model: every field is already in
+ * display form, and the ViewModel's filter/sort pipeline reads the same values.
+ * The only domain-resident field is [cover], the image request key (the
+ * `HistoryUiItem` precedent).
+ */
 data class LibraryItem(
-    val libraryManga: LibraryManga,
+    val id: Long,
+    val title: String,
+    val subtitle: String?,
+    val coverUrl: String?,
+    val isFavorite: Boolean,
+    val genres: List<String>?,
+    val canonicalId: String?,
+    val coverLastModified: Long,
+    val sourceStatus: Int,
+    val source: Long,
+    val author: String?,
+    val artist: String?,
+    val description: String?,
+    val status: Long,
+    val fetchInterval: Int,
+    val contentType: ContentType,
+    val categories: List<Long>,
+    val lastRead: Long,
+    val lastUpdate: Long,
+    val totalChapters: Long,
+    val latestUpload: Long,
+    val chapterFetchedAt: Long,
+    val dateAdded: Long,
+    val hasStarted: Boolean,
+    val hasBookmarks: Boolean,
     val downloadCount: Long = -1,
     val unreadCount: Long = -1,
     val isLocal: Boolean = false,
@@ -15,16 +45,6 @@ data class LibraryItem(
     val sourceId: Long = 0L,
     val sourceName: String = "",
 ) {
-    val id: Long = libraryManga.id
-    val title: String = libraryManga.manga.title
-    val subtitle: String? = libraryManga.manga.author
-    val coverUrl: String? = libraryManga.manga.thumbnailUrl
-    val isFavorite: Boolean = libraryManga.manga.favorite
-    val genres: List<String>? = libraryManga.manga.genre
-    val canonicalId: String? = libraryManga.manga.canonicalId
-    val coverLastModified: Long = libraryManga.manga.coverLastModified
-    val sourceStatus: Int = libraryManga.manga.sourceStatus
-
     /**
      * The cover request for this entry, in the shape `MangaCoverKeyer` keys on.
      *
@@ -35,7 +55,7 @@ data class LibraryItem(
     val cover: MangaCover
         get() = MangaCover(
             mangaId = id,
-            sourceId = libraryManga.manga.source,
+            sourceId = source,
             isMangaFavorite = isFavorite,
             url = coverUrl,
             lastModified = coverLastModified,
@@ -45,7 +65,7 @@ data class LibraryItem(
      * Checks if a query matches the manga
      *
      * @param constraint the query to check.
-     * @return true if the manga matches the query, false otherwise.
+     * @return true if the manga matches.
      */
     fun matches(constraint: String): Boolean {
         if (constraint.startsWith("id:", true)) {
@@ -58,14 +78,14 @@ data class LibraryItem(
                 sourceId == querySource.toLongOrNull()
             }
         }
-        return libraryManga.manga.title.contains(constraint, true) ||
-            (libraryManga.manga.author?.contains(constraint, true) ?: false) ||
-            (libraryManga.manga.artist?.contains(constraint, true) ?: false) ||
-            (libraryManga.manga.description?.contains(constraint, true) ?: false) ||
+        return title.contains(constraint, true) ||
+            (author?.contains(constraint, true) ?: false) ||
+            (artist?.contains(constraint, true) ?: false) ||
+            (description?.contains(constraint, true) ?: false) ||
             constraint.split(",").map { it.trim() }.all { subconstraint ->
                 checkNegatableConstraint(subconstraint) {
                     sourceName.contains(it, true) ||
-                        (libraryManga.manga.genre?.any { genre -> genre.equals(it, true) } ?: false)
+                        (genres?.any { genre -> genre.equals(it, true) } ?: false)
                 }
             }
     }
