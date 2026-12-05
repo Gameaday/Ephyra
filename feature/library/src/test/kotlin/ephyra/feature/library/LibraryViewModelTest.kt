@@ -531,13 +531,13 @@ class LibraryViewModelTest {
         val viewModel = loadedViewModel(manga)
         awaitInitialized(viewModel)
 
-        viewModel.onEvent(LibraryScreenEvent.ToggleSelection(category(), manga))
+        viewModel.onEvent(LibraryScreenEvent.ToggleSelection(category(), LibraryItem(libraryManga = manga)))
         assertTrue(
             viewModel.state.value.selectedManga.any { it.id == 1L },
             "the first toggle must select",
         )
 
-        viewModel.onEvent(LibraryScreenEvent.ToggleSelection(category(), manga))
+        viewModel.onEvent(LibraryScreenEvent.ToggleSelection(category(), LibraryItem(libraryManga = manga)))
         assertTrue(
             viewModel.state.value.selectedManga.none { it.id == 1L },
             "the second toggle must deselect, not toggle a duplicate in",
@@ -557,8 +557,8 @@ class LibraryViewModelTest {
         val viewModel = loadedViewModel(*items.toTypedArray())
         awaitInitialized(viewModel)
 
-        viewModel.onEvent(LibraryScreenEvent.ToggleSelection(category(), items[4]))
-        viewModel.onEvent(LibraryScreenEvent.ToggleRangeSelection(category(), items[1]))
+        viewModel.onEvent(LibraryScreenEvent.ToggleSelection(category(), LibraryItem(libraryManga = items[4])))
+        viewModel.onEvent(LibraryScreenEvent.ToggleRangeSelection(category(), LibraryItem(libraryManga = items[1])))
 
         assertEquals(
             setOf(2L, 3L, 4L, 5L),
@@ -603,7 +603,7 @@ class LibraryViewModelTest {
         val viewModel = loadedViewModel(*items.toTypedArray())
         awaitInitialized(viewModel)
 
-        viewModel.onEvent(LibraryScreenEvent.ToggleSelection(category(), items[0]))
+        viewModel.onEvent(LibraryScreenEvent.ToggleSelection(category(), LibraryItem(libraryManga = items[0])))
         viewModel.onEvent(LibraryScreenEvent.ClearSelection)
 
         assertTrue(viewModel.state.value.selectedManga.isEmpty())

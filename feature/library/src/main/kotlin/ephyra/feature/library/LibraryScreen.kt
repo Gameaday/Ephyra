@@ -24,7 +24,6 @@ import coil3.imageLoader
 import ephyra.core.common.i18n.stringResource
 import ephyra.core.common.util.lang.launchIO
 import ephyra.domain.category.model.Category
-import ephyra.domain.library.model.LibraryManga
 import ephyra.domain.manga.model.Manga
 import ephyra.feature.library.presentation.DeleteLibraryMangaDialog
 import ephyra.feature.library.presentation.LibrarySettingsDialog
@@ -92,7 +91,7 @@ fun LibraryScreen(
     LaunchedEffect(state.libraryData.favorites) {
         state.libraryData.favorites
             .asSequence()
-            .mapNotNull { it.libraryManga.manga.thumbnailUrl }
+            .mapNotNull { it.coverUrl }
             .distinct()
             .take(COVER_PREFETCH_COUNT)
             .forEach { url ->
@@ -131,7 +130,7 @@ fun LibraryScreen(
                         if (randomItem != null) {
                             navController.navigate(
                                 Screen.MangaDetails(
-                                    randomItem.libraryManga.manga.id,
+                                    randomItem.id,
                                     fromSource = false,
                                 ),
                             )
@@ -217,9 +216,9 @@ fun LibraryScreen(
                             ),
                         )
                     },
-                    onContinueReadingClicked = { it: LibraryManga ->
+                    onContinueReadingClicked = { it: LibraryItem ->
                         scope.launchIO {
-                            val chapter = ViewModel.getNextUnreadChapter(it.manga)
+                            val chapter = ViewModel.getNextUnreadChapter(it)
                             if (chapter != null) {
                                 navigator.openReader(context, chapter.mangaId, chapter.id)
                             } else {

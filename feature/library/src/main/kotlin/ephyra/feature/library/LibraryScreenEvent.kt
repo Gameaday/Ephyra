@@ -1,7 +1,6 @@
 package ephyra.feature.library
 
 import ephyra.domain.category.model.Category
-import ephyra.domain.library.model.LibraryManga
 import ephyra.domain.manga.model.Manga
 import ephyra.presentation.core.util.manga.DownloadAction
 
@@ -14,8 +13,8 @@ import ephyra.presentation.core.util.manga.DownloadAction
 sealed interface LibraryScreenEvent {
     data class Search(val query: String?) : LibraryScreenEvent
     data class UpdateActiveCategoryIndex(val index: Int) : LibraryScreenEvent
-    data class ToggleSelection(val category: Category, val manga: LibraryManga) : LibraryScreenEvent
-    data class ToggleRangeSelection(val category: Category, val manga: LibraryManga) : LibraryScreenEvent
+    data class ToggleSelection(val category: Category, val item: LibraryItem) : LibraryScreenEvent
+    data class ToggleRangeSelection(val category: Category, val item: LibraryItem) : LibraryScreenEvent
     data object SelectAll : LibraryScreenEvent
     data object InvertSelection : LibraryScreenEvent
     data object ClearSelection : LibraryScreenEvent
@@ -43,5 +42,4 @@ sealed interface LibraryScreenEvent {
     // UDF sealing: previously public ViewModel methods now dispatched via Events
     data class RefreshLibrary(val category: Category?) : LibraryScreenEvent
     data object GetRandomManga : LibraryScreenEvent
-    data class NavigateToNextUnread(val manga: Manga) : LibraryScreenEvent
 }

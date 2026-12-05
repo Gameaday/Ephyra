@@ -20,7 +20,6 @@ import androidx.compose.ui.platform.LocalLayoutDirection
 import ephyra.core.common.preference.TriState
 import ephyra.domain.category.model.Category
 import ephyra.domain.library.model.LibraryDisplayMode
-import ephyra.domain.library.model.LibraryManga
 import ephyra.feature.library.LibraryItem
 import ephyra.presentation.core.components.material.PullRefresh
 import ephyra.presentation.core.util.PreferenceMutableState
@@ -50,9 +49,9 @@ fun LibraryContent(
     onToggleFilter: ((LibraryFilterType) -> Unit)? = null,
     onChangeCurrentPage: (Int) -> Unit,
     onClickManga: (Long) -> Unit,
-    onContinueReadingClicked: ((LibraryManga) -> Unit)?,
-    onToggleSelection: (Category, LibraryManga) -> Unit,
-    onToggleRangeSelection: (Category, LibraryManga) -> Unit,
+    onContinueReadingClicked: ((LibraryItem) -> Unit)?,
+    onToggleSelection: (Category, LibraryItem) -> Unit,
+    onToggleRangeSelection: (Category, LibraryItem) -> Unit,
     onRefresh: () -> Boolean,
     onGlobalSearchClicked: () -> Unit,
     onClickHealthFilter: () -> Unit,
@@ -182,11 +181,11 @@ fun LibraryContent(
                 getDisplayMode = getDisplayMode,
                 getColumnsForOrientation = getColumnsForOrientation,
                 getItemsForCategory = getItemsForCategory,
-                onClickManga = { category, manga ->
+                onClickManga = { category, item ->
                     if (selection.isNotEmpty()) {
-                        onToggleSelection(category, manga)
+                        onToggleSelection(category, item)
                     } else {
-                        onClickManga(manga.manga.id)
+                        onClickManga(item.id)
                     }
                 },
                 onLongClickManga = onToggleRangeSelection,

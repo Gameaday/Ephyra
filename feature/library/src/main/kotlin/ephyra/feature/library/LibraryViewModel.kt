@@ -161,8 +161,8 @@ class LibraryViewModel @Inject constructor(
         when (event) {
             is LibraryScreenEvent.Search -> search(event.query)
             is LibraryScreenEvent.UpdateActiveCategoryIndex -> updateActiveCategoryIndex(event.index)
-            is LibraryScreenEvent.ToggleSelection -> toggleSelection(event.category, event.manga)
-            is LibraryScreenEvent.ToggleRangeSelection -> toggleRangeSelection(event.category, event.manga)
+            is LibraryScreenEvent.ToggleSelection -> toggleSelection(event.category, event.item)
+            is LibraryScreenEvent.ToggleRangeSelection -> toggleRangeSelection(event.category, event.item)
             is LibraryScreenEvent.SelectAll -> selectAll()
             is LibraryScreenEvent.InvertSelection -> invertSelection()
             is LibraryScreenEvent.ClearSelection -> clearSelection()
@@ -188,7 +188,6 @@ class LibraryViewModel @Inject constructor(
             // Sealed UDF: previously public ViewModel methods → events
             is LibraryScreenEvent.RefreshLibrary -> refreshLibrary(event.category)
             is LibraryScreenEvent.GetRandomManga -> getRandomManga()
-            is LibraryScreenEvent.NavigateToNextUnread -> navigateToNextUnread(event.manga)
         }
     }
 
@@ -712,7 +711,8 @@ class LibraryViewModel @Inject constructor(
         return result
     }
 
-    suspend fun getNextUnreadChapter(manga: Manga): Chapter? {
+    suspend fun getNextUnreadChapter(item: LibraryItem): Chapter? {
+        val manga = item.libraryManga.manga
         return chapterRepository.getChapterByMangaId(
             manga.id,
             applyScanlatorFilter = true,
@@ -948,10 +948,10 @@ class LibraryViewModel @Inject constructor(
         updateState { it.copy(selection = persistentSetOf()) }
     }
 
-    private fun toggleSelection(category: Category, manga: LibraryManga) {
+    private fun toggleSelection(category: Category, item: LibraryItem) {
         updateState { state ->
             val newSelection = state.selection.mutate { set ->
-                if (!set.remove(manga.id)) set.add(manga.id)
+                if (!set.remove(item.id)) set.add(item.id)
             }
             lastSelectionCategory = category.id.takeIf { newSelection.isNotEmpty() }
             state.copy(selection = newSelection)
@@ -962,18 +962,18 @@ class LibraryViewModel @Inject constructor(
      * Selects all mangas between and including the given manga and the last pressed manga from the
      * same category as the given manga
      */
-    private fun toggleRangeSelection(category: Category, manga: LibraryManga) {
+    private fun toggleRangeSelection(category: Category, item: LibraryItem) {
         updateState { state ->
             val newSelection = state.selection.mutate { list ->
                 val lastSelected = list.lastOrNull()
                 if (lastSelectionCategory != category.id) {
-                    list.add(manga.id)
+                    list.add(item.id)
                     return@mutate
                 }
 
                 val items = state.getItemsForCategoryId(category.id).fastMap { it.id }
                 val lastMangaIndex = items.indexOf(lastSelected)
-                val curMangaIndex = items.indexOf(manga.id)
+                val curMangaIndex = items.indexOf(item.id)
 
                 val selectionRange = when {
                     lastMangaIndex < curMangaIndex -> lastMangaIndex..curMangaIndex
@@ -1077,17 +1077,6 @@ class LibraryViewModel @Inject constructor(
         val item = getRandomLibraryItemForCurrentCategory()
         if (item != null) {
             emitEffect(LibraryScreenEffect.NavigateToManga(item.id))
-        }
-    }
-
-    /** UDF handler for [LibraryScreenEvent.NavigateToNextUnread]. */
-    private fun navigateToNextUnread(manga: Manga) {
-        viewModelScope.launch(ioDispatcher) {
-            val chapter = getNextUnreadChapter(manga)
-            if (chapter != null) {
-                // The screen observes the effect stream
-                emitEffect(LibraryScreenEffect.NavigateToManga(manga.id))
-            }
         }
     }
 

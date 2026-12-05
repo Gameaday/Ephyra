@@ -7,7 +7,6 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import ephyra.domain.library.model.LibraryManga
 import ephyra.feature.library.LibraryItem
 import ephyra.presentation.core.components.FastScrollLazyColumn
 import ephyra.presentation.core.util.plus
@@ -17,9 +16,9 @@ internal fun LibraryList(
     items: List<LibraryItem>,
     contentPadding: PaddingValues,
     selection: Set<Long>,
-    onClick: (LibraryManga) -> Unit,
-    onLongClick: (LibraryManga) -> Unit,
-    onClickContinueReading: ((LibraryManga) -> Unit)?,
+    onClick: (LibraryItem) -> Unit,
+    onLongClick: (LibraryItem) -> Unit,
+    onClickContinueReading: ((LibraryItem) -> Unit)?,
     searchQuery: String?,
     onGlobalSearchClicked: () -> Unit,
 ) {
@@ -59,10 +58,10 @@ internal fun LibraryList(
                         canonicalId = libraryItem.canonicalId,
                     )
                 },
-                onLongClick = { onLongClick(libraryItem.libraryManga) },
-                onClick = { onClick(libraryItem.libraryManga) },
+                onLongClick = { onLongClick(libraryItem) },
+                onClick = { onClick(libraryItem) },
                 onClickContinueReading = if (onClickContinueReading != null && libraryItem.unreadCount > 0) {
-                    { onClickContinueReading(libraryItem.libraryManga) }
+                    { onClickContinueReading(libraryItem) }
                 } else {
                     null
                 },

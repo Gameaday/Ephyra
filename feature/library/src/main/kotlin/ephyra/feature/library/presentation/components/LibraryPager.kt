@@ -20,7 +20,6 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.unit.dp
 import ephyra.domain.category.model.Category
 import ephyra.domain.library.model.LibraryDisplayMode
-import ephyra.domain.library.model.LibraryManga
 import ephyra.feature.library.LibraryItem
 import ephyra.presentation.core.screens.EmptyScreen
 import ephyra.presentation.core.util.PreferenceMutableState
@@ -38,9 +37,9 @@ fun LibraryPager(
     getDisplayMode: (Int) -> PreferenceMutableState<LibraryDisplayMode>,
     getColumnsForOrientation: (Boolean) -> PreferenceMutableState<Int>,
     getItemsForCategory: (Category) -> List<LibraryItem>,
-    onClickManga: (Category, LibraryManga) -> Unit,
-    onLongClickManga: (Category, LibraryManga) -> Unit,
-    onClickContinueReading: ((LibraryManga) -> Unit)?,
+    onClickManga: (Category, LibraryItem) -> Unit,
+    onLongClickManga: (Category, LibraryItem) -> Unit,
+    onClickContinueReading: ((LibraryItem) -> Unit)?,
 ) {
     HorizontalPager(
         modifier = Modifier.fillMaxSize(),
@@ -76,8 +75,8 @@ fun LibraryPager(
         val columns = columnsState?.value ?: 0
         val onColumnsChange: ((Int) -> Unit)? = columnsState?.let { state -> { state.value = it } }
 
-        val onClickManga: (LibraryManga) -> Unit = { onClickManga(category, it) }
-        val onLongClickManga: (LibraryManga) -> Unit = { onLongClickManga(category, it) }
+        val onClickManga: (LibraryItem) -> Unit = { onClickManga(category, it) }
+        val onLongClickManga: (LibraryItem) -> Unit = { onLongClickManga(category, it) }
 
         when (displayMode) {
             LibraryDisplayMode.List -> {
