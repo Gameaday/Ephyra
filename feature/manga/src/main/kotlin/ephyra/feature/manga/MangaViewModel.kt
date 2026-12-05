@@ -149,12 +149,17 @@ class MangaViewModel @Inject constructor(
                         when (state) {
                             is State.Loading -> State.Success(
                                 manga = manga,
+                                mangaUi = manga.toUiItem(),
                                 source = sourceManager.getOrStub(manga.source),
                                 isAnySelected = false,
                                 chapterListItems = emptyList(),
                                 isFromSource = isFromSource,
                             )
-                            is State.Success -> state.copy(manga = manga, isFromSource = isFromSource)
+                            is State.Success -> state.copy(
+                                manga = manga,
+                                mangaUi = manga.toUiItem(),
+                                isFromSource = isFromSource,
+                            )
                         }
                     }
                 }
@@ -210,6 +215,7 @@ class MangaViewModel @Inject constructor(
                     val success = state as? State.Success ?: return@updateState state
                     success.copy(
                         manga = manga,
+                        mangaUi = manga.toUiItem(),
                         chapters = chapters,
                         chapterListItems = filteredAndSortedChapters.toChapterListItems(
                             manga,
@@ -885,6 +891,7 @@ class MangaViewModel @Inject constructor(
         @Immutable
         data class Success(
             val manga: Manga,
+            val mangaUi: MangaUiItem,
             val source: SourceGateway,
             val chapters: List<Chapter> = emptyList(),
             val chapterListItems: List<ChapterList> = emptyList(),

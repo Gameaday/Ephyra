@@ -90,9 +90,8 @@ import com.mikepenz.markdown.utils.getUnescapedTextInNode
 import ephyra.core.common.util.system.openInBrowser
 import ephyra.domain.manga.model.CanonicalId
 import ephyra.domain.manga.model.LockedField
-import ephyra.domain.manga.model.Manga
 import ephyra.domain.manga.model.SourceStatus
-import ephyra.domain.manga.model.asMangaCover
+import ephyra.feature.manga.MangaUiItem
 import ephyra.presentation.core.R
 import ephyra.presentation.core.components.AuthorityBrandColors
 import ephyra.presentation.core.components.DropdownMenu
@@ -117,7 +116,7 @@ import kotlin.math.roundToInt
 fun MangaInfoBox(
     isTabletUi: Boolean,
     appBarPadding: Dp,
-    manga: Manga,
+    manga: MangaUiItem,
     sourceName: String,
     isStubSource: Boolean,
     sourceStatus: Int,
@@ -374,7 +373,7 @@ fun ExpandableMangaDescription(
 @Composable
 private fun MangaAndSourceTitlesLarge(
     appBarPadding: Dp,
-    manga: Manga,
+    manga: MangaUiItem,
     sourceName: String,
     isStubSource: Boolean,
     sourceStatus: Int,
@@ -399,7 +398,7 @@ private fun MangaAndSourceTitlesLarge(
             // the reported flicker. `asMangaCover()` preserves mangaId and coverLastModified, so
             // both ends agree on one key and the memory-cache hit is immediate.
             data = ImageRequest.Builder(LocalContext.current)
-                .data(manga.asMangaCover())
+                .data(manga.cover)
                 .crossfade(true)
                 .precision(Precision.EXACT)
                 .build(),
@@ -429,7 +428,7 @@ private fun MangaAndSourceTitlesLarge(
 @Composable
 private fun MangaAndSourceTitlesSmall(
     appBarPadding: Dp,
-    manga: Manga,
+    manga: MangaUiItem,
     sourceName: String,
     isStubSource: Boolean,
     sourceStatus: Int,
@@ -452,7 +451,7 @@ private fun MangaAndSourceTitlesSmall(
             // See the note on the other cover site: `asMangaCover()` keeps the Coil key identical
             // to the library grid's, so arriving here is a cache hit rather than a re-decode.
             data = ImageRequest.Builder(LocalContext.current)
-                .data(manga.asMangaCover())
+                .data(manga.cover)
                 .crossfade(true)
                 .precision(Precision.EXACT)
                 .build(),

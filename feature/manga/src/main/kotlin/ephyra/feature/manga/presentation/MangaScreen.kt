@@ -319,7 +319,7 @@ private fun MangaScreenSmallImpl(
                 label = "Top Bar Background",
             )
             MangaToolbar(
-                title = state.manga.title,
+                title = state.mangaUi.title,
                 hasFilters = state.filterActive,
                 navigateUp = navigateUp,
                 onClickFilter = onFilterClicked,
@@ -406,10 +406,10 @@ private fun MangaScreenSmallImpl(
                         MangaInfoBox(
                             isTabletUi = false,
                             appBarPadding = topPadding,
-                            manga = state.manga,
+                            manga = state.mangaUi,
                             sourceName = remember { state.source.getNameForMangaInfo() },
                             isStubSource = remember { state.source?.asStubSource() != null },
-                            sourceStatus = state.manga.sourceStatus,
+                            sourceStatus = state.mangaUi.sourceStatus,
                             metadataSourceName = state.metadataSourceName,
                             jellyfinServerUrl = state.jellyfinServerUrl,
                             imagesInDescription = state.imagesInDescription,
@@ -423,11 +423,11 @@ private fun MangaScreenSmallImpl(
                         contentType = MangaScreenItem.ACTION_ROW,
                     ) {
                         MangaActionRow(
-                            favorite = state.manga.favorite,
+                            favorite = state.mangaUi.favorite,
                             trackingCount = state.trackingCount,
-                            hasAuthority = state.manga.canonicalId != null,
+                            hasAuthority = state.mangaUi.canonicalId != null,
                             nextUpdate = nextUpdate,
-                            isUserIntervalMode = state.manga.fetchInterval < 0,
+                            isUserIntervalMode = state.mangaUi.fetchInterval < 0,
                             onAddToLibraryClicked = onAddToLibraryClicked,
                             onWebViewClicked = onWebViewClicked,
                             onWebViewLongClicked = onWebViewLongClicked,
@@ -438,14 +438,14 @@ private fun MangaScreenSmallImpl(
                     }
 
                     // Only show source health banner for real remote sources (not local or stub)
-                    if (!state.manga.isLocal() && state.source?.asStubSource() == null) {
+                    if (!state.mangaUi.isLocal && state.source?.asStubSource() == null) {
                         item(
                             key = MangaScreenItem.SOURCE_HEALTH_BANNER,
                             contentType = MangaScreenItem.SOURCE_HEALTH_BANNER,
                         ) {
                             SourceHealthBanner(
-                                sourceStatus = SourceStatus.fromValue(state.manga.sourceStatus),
-                                deadSince = state.manga.deadSince,
+                                sourceStatus = SourceStatus.fromValue(state.mangaUi.sourceStatus),
+                                deadSince = state.mangaUi.deadSince,
                                 onMigrateClick = onMigrateClicked,
                             )
                         }
@@ -457,9 +457,9 @@ private fun MangaScreenSmallImpl(
                     ) {
                         ExpandableMangaDescription(
                             defaultExpandState = state.isFromSource,
-                            description = state.manga.description,
-                            tagsProvider = { state.manga.genre },
-                            notes = state.manga.notes,
+                            description = state.mangaUi.description,
+                            tagsProvider = { state.mangaUi.genre },
+                            notes = state.mangaUi.notes,
                             imagesInDescription = state.imagesInDescription,
                             onTagSearch = onTagSearch,
                             onCopyTagToClipboard = onCopyTagToClipboard,
@@ -581,7 +581,7 @@ fun MangaScreenLargeImpl(
             }
             MangaToolbar(
                 modifier = Modifier.onSizeChanged { topBarHeight = it.height },
-                title = state.manga.title,
+                title = state.mangaUi.title,
                 hasFilters = state.filterActive,
                 navigateUp = navigateUp,
                 onClickFilter = onFilterButtonClicked,
@@ -667,10 +667,10 @@ fun MangaScreenLargeImpl(
                         MangaInfoBox(
                             isTabletUi = true,
                             appBarPadding = contentPadding.calculateTopPadding(),
-                            manga = state.manga,
+                            manga = state.mangaUi,
                             sourceName = remember { state.source.getNameForMangaInfo() },
                             isStubSource = remember { state.source?.asStubSource() != null },
-                            sourceStatus = state.manga.sourceStatus,
+                            sourceStatus = state.mangaUi.sourceStatus,
                             metadataSourceName = state.metadataSourceName,
                             jellyfinServerUrl = state.jellyfinServerUrl,
                             imagesInDescription = state.imagesInDescription,
@@ -678,11 +678,11 @@ fun MangaScreenLargeImpl(
                             doSearch = onSearch,
                         )
                         MangaActionRow(
-                            favorite = state.manga.favorite,
+                            favorite = state.mangaUi.favorite,
                             trackingCount = state.trackingCount,
-                            hasAuthority = state.manga.canonicalId != null,
+                            hasAuthority = state.mangaUi.canonicalId != null,
                             nextUpdate = nextUpdate,
-                            isUserIntervalMode = state.manga.fetchInterval < 0,
+                            isUserIntervalMode = state.mangaUi.fetchInterval < 0,
                             onAddToLibraryClicked = onAddToLibraryClicked,
                             onWebViewClicked = onWebViewClicked,
                             onWebViewLongClicked = onWebViewLongClicked,
@@ -691,18 +691,18 @@ fun MangaScreenLargeImpl(
                             onEditCategory = onEditCategoryClicked,
                         )
                         // Only show source health banner for real remote sources (not local or stub)
-                        if (!state.manga.isLocal() && state.source?.asStubSource() == null) {
+                        if (!state.mangaUi.isLocal && state.source?.asStubSource() == null) {
                             SourceHealthBanner(
-                                sourceStatus = SourceStatus.fromValue(state.manga.sourceStatus),
-                                deadSince = state.manga.deadSince,
+                                sourceStatus = SourceStatus.fromValue(state.mangaUi.sourceStatus),
+                                deadSince = state.mangaUi.deadSince,
                                 onMigrateClick = onMigrateClicked,
                             )
                         }
                         ExpandableMangaDescription(
                             defaultExpandState = true,
-                            description = state.manga.description,
-                            tagsProvider = { state.manga.genre },
-                            notes = state.manga.notes,
+                            description = state.mangaUi.description,
+                            tagsProvider = { state.mangaUi.genre },
+                            notes = state.mangaUi.notes,
                             imagesInDescription = state.imagesInDescription,
                             onTagSearch = onTagSearch,
                             onCopyTagToClipboard = onCopyTagToClipboard,
