@@ -121,6 +121,9 @@ class MangaViewModel @Inject constructor(
 
     private var initializedMangaId: Long? = null
 
+    /** Domain chapters by id, for the handlers that need the model (the adapter's map). */
+    private var domainChapters: Map<Long, Chapter> = emptyMap()
+
     init {
         val navMangaId: Long? = savedStateHandle.get<Long>("mangaId")
             ?: savedStateHandle.get<String>("mangaId")?.toLongOrNull()
@@ -210,6 +213,7 @@ class MangaViewModel @Inject constructor(
                 downloadManager.queueState,
                 preferencesFlow,
             ) { (manga, chapters), (availableScanlators, excludedScanlators), _, queue, (_, swipeEnd, swipeStart) ->
+                domainChapters = chapters.associateBy { it.id }
                 val filteredAndSortedChapters = chapters.applyFilters(manga, downloadManager, basePreferences)
                 updateState { state ->
                     val success = state as? State.Success ?: return@updateState state
@@ -580,20 +584,26 @@ class MangaViewModel @Inject constructor(
                 runDownloadAction(event.action)
             }
             is MangaScreenEvent.MarkPreviousChapterRead -> {
-                markPreviousChapterRead(event.pointer)
+                domainChapters[event.pointer.id]?.let { markPreviousChapterRead(it) }
             }
             is MangaScreenEvent.MarkChaptersRead -> {
                 viewModelScope.launch(ioDispatcher) {
-                    mangaChapterInteractor.markChaptersRead(event.chapters, event.read)
+                    mangaChapterInteractor.markChaptersRead(
+                        event.chapters.mapNotNull { domainChapters[it.id] },
+                        event.read,
+                    )
                 }
             }
             is MangaScreenEvent.BookmarkChapters -> {
                 viewModelScope.launch(ioDispatcher) {
-                    mangaChapterInteractor.bookmarkChapters(event.chapters, event.bookmarked)
+                    mangaChapterInteractor.bookmarkChapters(
+                        event.chapters.mapNotNull { domainChapters[it.id] },
+                        event.bookmarked,
+                    )
                 }
             }
             is MangaScreenEvent.DeleteChapters -> {
-                deleteChapters(event.chapters)
+                deleteChapters(event.chapters.mapNotNull { domainChapters[it.id] })
             }
             is MangaScreenEvent.SetUnreadFilter -> {
                 withSuccessManga { mangaChapterInteractor.setUnreadFilter(it, event.state) }
@@ -816,7 +826,7 @@ class MangaViewModel @Inject constructor(
         val items = map { chapter ->
             val download = queue.find { it.chapter.id == chapter.id }
             ChapterList.Item(
-                chapter = chapter,
+                chapter = chapter.toUiItem(),
                 downloadState = download?.status ?: if (
                     downloadManager.isChapterDownloaded(
                         chapter.name,
@@ -874,15 +884,17 @@ class MangaViewModel @Inject constructor(
             find { !it.chapter.read && it.chapter.lastPageRead > 0 }
         }
         if (inProgress != null) {
-            return inProgress.chapter
+            return domainChapters[inProgress.chapter.id]
         }
 
         // 2. Otherwise start from the oldest unread chapter in reading order
-        return if (manga.sortDescending()) {
-            findLast { !it.chapter.read }
-        } else {
-            find { !it.chapter.read }
-        }?.chapter
+        return (
+            if (manga.sortDescending()) {
+                findLast { !it.chapter.read }
+            } else {
+                find { !it.chapter.read }
+            }
+            )?.let { domainChapters[it.chapter.id] }
     }
 
     @Immutable
@@ -944,7 +956,7 @@ class MangaViewModel @Inject constructor(
         data class DuplicateManga(val duplicates: List<MangaWithChapterCount>) : Dialog
 
         @Immutable
-        data class DeleteChapters(val chapters: List<Chapter>) : Dialog
+        data class DeleteChapters(val chapters: List<ChapterUiItem>) : Dialog
 
         @Immutable
         data class Migrate(val current: Manga, val target: Manga) : Dialog
@@ -969,7 +981,7 @@ sealed class ChapterList {
 
     @Immutable
     data class Item(
-        val chapter: Chapter,
+        val chapter: ChapterUiItem,
         val downloadState: Download.State = Download.State.NOT_DOWNLOADED,
         val downloadProgress: Int = 0,
         val selected: Boolean = false,

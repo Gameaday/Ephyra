@@ -40,6 +40,7 @@ data class MangaUiItem(
     val sorting: Long,
     val downloadedFilterRaw: Long,
     val expectedNextUpdate: Instant?,
+    val displayMode: Long,
 ) {
     /** The real local-source check (`source == 0L`), not the badge flag. */
     val isLocal: Boolean get() = source == LocalSource.ID
@@ -82,4 +83,5 @@ fun Manga.toUiItem(): MangaUiItem = MangaUiItem(
     sorting = sorting,
     downloadedFilterRaw = downloadedFilterRaw,
     expectedNextUpdate = expectedNextUpdate,
+    displayMode = displayMode,
 )

@@ -29,10 +29,10 @@ sealed interface MangaScreenEvent {
     ) : MangaScreenEvent
 
     data class RunDownloadAction(val action: DownloadAction) : MangaScreenEvent
-    data class MarkPreviousChapterRead(val pointer: Chapter) : MangaScreenEvent
-    data class MarkChaptersRead(val chapters: List<Chapter>, val read: Boolean) : MangaScreenEvent
-    data class BookmarkChapters(val chapters: List<Chapter>, val bookmarked: Boolean) : MangaScreenEvent
-    data class DeleteChapters(val chapters: List<Chapter>) : MangaScreenEvent
+    data class MarkPreviousChapterRead(val pointer: ChapterUiItem) : MangaScreenEvent
+    data class MarkChaptersRead(val chapters: List<ChapterUiItem>, val read: Boolean) : MangaScreenEvent
+    data class BookmarkChapters(val chapters: List<ChapterUiItem>, val bookmarked: Boolean) : MangaScreenEvent
+    data class DeleteChapters(val chapters: List<ChapterUiItem>) : MangaScreenEvent
     data class SetUnreadFilter(val state: ephyra.core.common.preference.TriState) : MangaScreenEvent
     data class SetDownloadedFilter(val state: ephyra.core.common.preference.TriState) : MangaScreenEvent
     data class SetBookmarkedFilter(val state: ephyra.core.common.preference.TriState) : MangaScreenEvent
@@ -47,7 +47,7 @@ sealed interface MangaScreenEvent {
     data object InvertSelection : MangaScreenEvent
     data object ClearSelection : MangaScreenEvent
     data object DismissDialog : MangaScreenEvent
-    data class ShowDeleteChapterDialog(val chapters: List<Chapter>) : MangaScreenEvent
+    data class ShowDeleteChapterDialog(val chapters: List<ChapterUiItem>) : MangaScreenEvent
     data object ShowSettingsDialog : MangaScreenEvent
     data object ShowTrackDialog : MangaScreenEvent
     data object ShowCoverDialog : MangaScreenEvent
