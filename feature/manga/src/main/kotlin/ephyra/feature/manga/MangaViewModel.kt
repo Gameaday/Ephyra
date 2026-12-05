@@ -124,6 +124,9 @@ class MangaViewModel @Inject constructor(
     /** Domain chapters by id, for the handlers that need the model (the adapter's map). */
     private var domainChapters: Map<Long, Chapter> = emptyMap()
 
+    /** Resolves a UI chapter snapshot back to its domain row for navigation. */
+    fun domainChapter(id: Long): Chapter? = domainChapters[id]
+
     init {
         val navMangaId: Long? = savedStateHandle.get<Long>("mangaId")
             ?: savedStateHandle.get<String>("mangaId")?.toLongOrNull()
@@ -266,7 +269,7 @@ class MangaViewModel @Inject constructor(
                 if (duplicates.isNotEmpty()) {
                     updateState { state ->
                         val success = state as? State.Success ?: return@updateState state
-                        success.copy(dialog = Dialog.DuplicateManga(duplicates))
+                        success.copy(dialog = Dialog.DuplicateManga(duplicates.map { it.toUiItem() }))
                     }
                     return@launch
                 }
@@ -388,13 +391,13 @@ class MangaViewModel @Inject constructor(
             when (swipeAction) {
                 LibraryPreferences.ChapterSwipeAction.ToggleRead -> {
                     mangaChapterInteractor.markChaptersRead(
-                        chapters = listOf(item.chapter),
+                        chapters = listOfNotNull(domainChapters[item.chapter.id]),
                         read = !item.chapter.read,
                     )
                 }
                 LibraryPreferences.ChapterSwipeAction.ToggleBookmark -> {
                     mangaChapterInteractor.bookmarkChapters(
-                        chapters = listOf(item.chapter),
+                        chapters = listOfNotNull(domainChapters[item.chapter.id]),
                         bookmarked = !item.chapter.bookmark,
                     )
                 }
@@ -411,7 +414,7 @@ class MangaViewModel @Inject constructor(
                         }
                         Download.State.NOT_DOWNLOADED, Download.State.ERROR -> {
                             mangaChapterInteractor.downloadChapters(
-                                chapters = listOf(item.chapter),
+                                chapters = listOfNotNull(domainChapters[item.chapter.id]),
                                 manga = success.manga,
                             )
                         }
@@ -491,14 +494,17 @@ class MangaViewModel @Inject constructor(
                 }
             }
             is MangaScreenEvent.ShowMigrateDialog -> {
-                updateState { state ->
-                    val success = state as? State.Success ?: return@updateState state
-                    // `current` is the library entry migrated FROM (unfavourited on replace);
-                    // `target` is the alternative-source manga being hearted (favourited).
-                    // These were swapped, so heart-migrate did nothing visible: the old
-                    // entry was "re-favourited" and the new manga never entered the library
-                    // (owner report, 2026-11-30).
-                    success.copy(dialog = Dialog.Migrate(current = event.duplicate, target = success.manga))
+                viewModelScope.launch(ioDispatcher) {
+                    val duplicate = getManga.await(event.duplicate.id) ?: return@launch
+                    updateState { state ->
+                        val success = state as? State.Success ?: return@updateState state
+                        // `current` is the library entry migrated FROM (unfavourited on replace);
+                        // `target` is the alternative-source manga being hearted (favourited).
+                        // These were swapped, so heart-migrate did nothing visible: the old
+                        // entry was "re-favourited" and the new manga never entered the library
+                        // (owner report, 2026-11-30).
+                        success.copy(dialog = Dialog.Migrate(current = duplicate, target = success.manga))
+                    }
                 }
             }
             MangaScreenEvent.ShowChangeCategoryDialog -> {
@@ -675,7 +681,7 @@ class MangaViewModel @Inject constructor(
     ) {
         if (items.isEmpty()) return
         val success = successState ?: return
-        val chapters = items.map { it.chapter }
+        val chapters = items.mapNotNull { domainChapters[it.chapter.id] }
         when (action) {
             ChapterDownloadAction.START -> {
                 mangaChapterInteractor.downloadChapters(chapters, success.manga)
@@ -694,7 +700,7 @@ class MangaViewModel @Inject constructor(
             }
             ChapterDownloadAction.DELETE -> {
                 // Route through the confirmation dialog before deleting downloaded chapters.
-                onEvent(MangaScreenEvent.ShowDeleteChapterDialog(chapters))
+                onEvent(MangaScreenEvent.ShowDeleteChapterDialog(items.map { it.chapter }))
             }
         }
     }
@@ -712,20 +718,20 @@ class MangaViewModel @Inject constructor(
                 DownloadAction.BOOKMARKED_CHAPTERS -> {
                     val chapters = items
                         .filter { it.chapter.bookmark && it.downloadState == Download.State.NOT_DOWNLOADED }
-                        .map { it.chapter }
+                        .mapNotNull { domainChapters[it.chapter.id] }
                     mangaChapterInteractor.downloadChapters(chapters, success.manga)
                 }
                 DownloadAction.SYNC_TO_JELLYFIN, DownloadAction.SYNC_ALL_TO_JELLYFIN -> {
                     syncChaptersToJellyfin(
                         success.manga,
-                        items.map { it.chapter },
+                        items.mapNotNull { domainChapters[it.chapter.id] },
                         SyncJellyfin.SyncAction.SYNC_ALL_TO_JELLYFIN,
                     )
                 }
                 DownloadAction.SYNC_READ_TO_JELLYFIN -> {
                     syncChaptersToJellyfin(
                         success.manga,
-                        items.map { it.chapter }.filter { it.read },
+                        items.mapNotNull { domainChapters[it.chapter.id] }.filter { it.read },
                         SyncJellyfin.SyncAction.SYNC_READ_TO_JELLYFIN,
                     )
                 }
@@ -741,7 +747,7 @@ class MangaViewModel @Inject constructor(
         val chapters = items
             .filter { !it.chapter.read && it.downloadState == Download.State.NOT_DOWNLOADED }
             .let { if (count == null) it else it.take(count) }
-            .map { it.chapter }
+            .mapNotNull { domainChapters[it.chapter.id] }
         mangaChapterInteractor.downloadChapters(chapters, manga)
     }
 
@@ -771,7 +777,7 @@ class MangaViewModel @Inject constructor(
     private fun markPreviousChapterRead(pointer: Chapter) {
         val success = successState ?: return
         val items = success.chapterListItems.filterIsInstance<ChapterList.Item>()
-        val chapters = items.map { it.chapter }
+        val chapters = items.mapNotNull { domainChapters[it.chapter.id] }
         val prevChapters = if (success.manga.sortDescending()) chapters.asReversed() else chapters
         val pointerPos = prevChapters.indexOfFirst { it.id == pointer.id }
         if (pointerPos != -1) {
@@ -953,7 +959,7 @@ class MangaViewModel @Inject constructor(
         ) : Dialog
 
         @Immutable
-        data class DuplicateManga(val duplicates: List<MangaWithChapterCount>) : Dialog
+        data class DuplicateManga(val duplicates: List<DuplicateMangaUiItem>) : Dialog
 
         @Immutable
         data class DeleteChapters(val chapters: List<ChapterUiItem>) : Dialog

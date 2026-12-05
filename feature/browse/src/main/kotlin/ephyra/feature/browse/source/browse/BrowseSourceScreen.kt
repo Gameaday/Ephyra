@@ -50,6 +50,7 @@ import ephyra.feature.browse.presentation.components.BrowseSourceToolbar
 import ephyra.feature.browse.presentation.components.RemoveMangaDialog
 import ephyra.feature.browse.source.browse.BrowseSourceViewModel.Listing
 import ephyra.feature.manga.presentation.DuplicateMangaDialog
+import ephyra.feature.manga.toUiItem
 import ephyra.feature.migration.dialog.MigrateMangaDialog
 import ephyra.presentation.core.components.ChangeCategoryDialog
 import ephyra.presentation.core.components.material.Scaffold
@@ -303,7 +304,7 @@ fun BrowseSourceScreen(
 
         is BrowseSourceViewModel.Dialog.AddDuplicateManga -> {
             DuplicateMangaDialog(
-                duplicates = dialog.duplicates,
+                duplicates = dialog.duplicates.map { it.toUiItem() },
                 onDismissRequest = onDismissRequest,
                 onConfirm = { viewModel.onEvent(BrowseSourceScreenEvent.AddFavorite(dialog.manga)) },
                 onOpenManga = {
@@ -311,9 +312,10 @@ fun BrowseSourceScreen(
                         ephyra.presentation.core.ui.navigation.Screen.MangaDetails(mangaId = it.id, fromSource = false),
                     )
                 },
-                onMigrate = {
+                onMigrate = { item ->
+                    val current = dialog.duplicates.first { it.manga.id == item.id }.manga
                     viewModel.onEvent(
-                        BrowseSourceScreenEvent.SetDialog(BrowseSourceViewModel.Dialog.Migrate(dialog.manga, it)),
+                        BrowseSourceScreenEvent.SetDialog(BrowseSourceViewModel.Dialog.Migrate(dialog.manga, current)),
                     )
                 },
                 getSource = viewModel::getSource,

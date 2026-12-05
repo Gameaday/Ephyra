@@ -1,6 +1,7 @@
 package ephyra.feature.manga
 
 import ephyra.domain.manga.model.Manga
+import ephyra.domain.manga.model.MangaWithChapterCount
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
@@ -59,6 +60,16 @@ class MangaUiItemTest {
         assertFalse(item.isLocal)
         assertEquals(item.id, item.cover.mangaId)
         assertEquals(item.thumbnailUrl, item.cover.url)
+    }
+
+    @Test
+    fun `toUiItem maps a duplicate row`() {
+        val manga = Manga.create().copy(id = 3L, title = "Alt")
+        val duplicate = MangaWithChapterCount(manga = manga, chapterCount = 7L).toUiItem()
+
+        assertEquals(3L, duplicate.manga.id)
+        assertEquals("Alt", duplicate.manga.title)
+        assertEquals(7, duplicate.chapterCount)
     }
 
     @Test

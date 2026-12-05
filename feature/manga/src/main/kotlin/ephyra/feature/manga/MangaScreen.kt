@@ -188,7 +188,11 @@ fun MangaDetailsScreen(
         chapterSwipeStartAction = successState.chapterSwipeStartAction,
         chapterSwipeEndAction = successState.chapterSwipeEndAction,
         navigateUp = navigateUp,
-        onChapterClicked = { openChapter(context, navController, mediaViewerRegistry, successState.manga, it) },
+        onChapterClicked = { chapter ->
+            ViewModel.domainChapter(chapter.id)?.let {
+                openChapter(context, navController, mediaViewerRegistry, successState.manga, it)
+            }
+        },
         onDownloadChapter = if (!successState.source.isLocalOrStub()) {
             { items, action -> ViewModel.onEvent(MangaScreenEvent.RunChapterDownloadActions(items, action)) }
         } else {

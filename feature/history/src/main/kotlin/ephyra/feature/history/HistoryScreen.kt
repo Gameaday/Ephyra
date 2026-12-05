@@ -35,6 +35,7 @@ import ephyra.feature.history.components.HistoryDeleteAllDialog
 import ephyra.feature.history.components.HistoryDeleteDialog
 import ephyra.feature.history.components.HistoryItem
 import ephyra.feature.manga.presentation.DuplicateMangaDialog
+import ephyra.feature.manga.toUiItem
 import ephyra.feature.migration.dialog.MigrateMangaDialog
 import ephyra.feature.reader.ReaderActivity
 import ephyra.presentation.core.components.AppBar
@@ -316,7 +317,7 @@ fun HistoryTabScreen(
 
         is HistoryViewModel.Dialog.DuplicateManga -> {
             DuplicateMangaDialog(
-                duplicates = dialog.duplicates,
+                duplicates = dialog.duplicates.map { it.toUiItem() },
                 onDismissRequest = onDismissRequest,
                 onConfirm = { viewModel.onEvent(HistoryScreenEvent.AddFavorite(dialog.manga)) },
                 onOpenManga = {
@@ -324,7 +325,10 @@ fun HistoryTabScreen(
                         ephyra.presentation.core.ui.navigation.Screen.MangaDetails(mangaId = it.id, fromSource = false),
                     )
                 },
-                onMigrate = { viewModel.onEvent(HistoryScreenEvent.ShowMigrateDialog(dialog.manga, it)) },
+                onMigrate = { item ->
+                    val current = dialog.duplicates.first { it.manga.id == item.id }.manga
+                    viewModel.onEvent(HistoryScreenEvent.ShowMigrateDialog(dialog.manga, current))
+                },
                 getSource = { viewModel.getSource(it) },
             )
         }

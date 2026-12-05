@@ -221,7 +221,7 @@ class MangaViewModelTest {
             val success = awaitItem() as MangaViewModel.State.Success
             assertTrue(success.selectedChapterIds.isEmpty())
 
-            val item = ChapterList.Item(chapter = chapter1)
+            val item = ChapterList.Item(chapter = chapter1.toUiItem())
             viewModel.onEvent(MangaScreenEvent.ToggleSelection(item, selected = true))
 
             val selectedState = awaitItem() as MangaViewModel.State.Success
@@ -326,9 +326,10 @@ class MangaViewModelTest {
         val duplicate: Manga = mockk(relaxed = true) {
             every { id } returns 2L
         }
+        coEvery { getManga.await(2L) } returns duplicate
 
         viewModel.init(1L, false)
-        viewModel.onEvent(MangaScreenEvent.ShowMigrateDialog(duplicate))
+        viewModel.onEvent(MangaScreenEvent.ShowMigrateDialog(duplicate.toUiItem()))
 
         val dialog = (viewModel.state.value as? MangaViewModel.State.Success)?.dialog
         assertTrue(dialog is MangaViewModel.Dialog.Migrate)
@@ -510,7 +511,7 @@ class MangaViewModelTest {
 
         // "Mark previous as read" on ch2 must mark ch1 — the chapter displayed *below* ch2
         // that comes before ch2 in chronological reading order.
-        viewModel.onEvent(MangaScreenEvent.MarkPreviousChapterRead(ch2))
+        viewModel.onEvent(MangaScreenEvent.MarkPreviousChapterRead(ch2.toUiItem()))
         coVerify { mangaChapterInteractor.markChaptersRead(listOf(ch1), true) }
     }
 
@@ -535,7 +536,7 @@ class MangaViewModelTest {
         viewModel.init(1L, false)
 
         // "Mark previous as read" on ch2 in ascending sort must mark ch1 (the chapter displayed above it).
-        viewModel.onEvent(MangaScreenEvent.MarkPreviousChapterRead(ch2))
+        viewModel.onEvent(MangaScreenEvent.MarkPreviousChapterRead(ch2.toUiItem()))
         coVerify { mangaChapterInteractor.markChaptersRead(listOf(ch1), true) }
     }
 
@@ -548,7 +549,7 @@ class MangaViewModelTest {
 
         viewModel.init(1L, false)
 
-        viewModel.onEvent(MangaScreenEvent.MarkPreviousChapterRead(ch1))
+        viewModel.onEvent(MangaScreenEvent.MarkPreviousChapterRead(ch1.toUiItem()))
         coVerify(exactly = 0) { mangaChapterInteractor.markChaptersRead(any(), any()) }
     }
 }

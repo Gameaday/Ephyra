@@ -56,9 +56,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.util.fastMaxOfOrNull
 import coil3.request.ImageRequest
 import coil3.request.crossfade
-import ephyra.domain.manga.model.Manga
-import ephyra.domain.manga.model.MangaWithChapterCount
 import ephyra.domain.source.service.SourceManager
+import ephyra.feature.manga.DuplicateMangaUiItem
+import ephyra.feature.manga.MangaUiItem
 import ephyra.presentation.core.components.AdaptiveSheet
 import ephyra.presentation.core.components.Badge
 import ephyra.presentation.core.components.BadgeGroup
@@ -75,11 +75,11 @@ import eu.kanade.tachiyomi.source.model.SManga
 
 @Composable
 fun DuplicateMangaDialog(
-    duplicates: List<MangaWithChapterCount>,
+    duplicates: List<DuplicateMangaUiItem>,
     onDismissRequest: () -> Unit,
     onConfirm: () -> Unit,
-    onOpenManga: (manga: Manga) -> Unit,
-    onMigrate: (manga: Manga) -> Unit,
+    onOpenManga: (manga: MangaUiItem) -> Unit,
+    onMigrate: (manga: MangaUiItem) -> Unit,
     getSource: (Long) -> SourceGateway,
     modifier: Modifier = Modifier,
 ) {
@@ -175,7 +175,7 @@ fun DuplicateMangaDialog(
 
 @Composable
 private fun DuplicateMangaListItem(
-    duplicate: MangaWithChapterCount,
+    duplicate: DuplicateMangaUiItem,
     getSource: () -> SourceGateway,
     onDismissRequest: () -> Unit,
     onOpenManga: () -> Unit,
@@ -200,7 +200,7 @@ private fun DuplicateMangaListItem(
         Box {
             MangaCover.Book(
                 data = ImageRequest.Builder(LocalContext.current)
-                    .data(manga)
+                    .data(duplicate.manga.cover)
                     .crossfade(true)
                     .build(),
                 modifier = Modifier.fillMaxWidth(),
@@ -326,7 +326,7 @@ private fun MangaDetailRow(
 }
 
 @Composable
-private fun getMaximumMangaCardHeight(duplicates: List<MangaWithChapterCount>): Dp {
+private fun getMaximumMangaCardHeight(duplicates: List<DuplicateMangaUiItem>): Dp {
     val density = LocalDensity.current
     val typography = MaterialTheme.typography
     val textMeasurer = rememberTextMeasurer()
@@ -370,7 +370,7 @@ private fun getMaximumMangaCardHeight(duplicates: List<MangaWithChapterCount>): 
 }
 
 private fun calculateMangaCardHeight(
-    manga: Manga,
+    manga: MangaUiItem,
     density: Density,
     typography: Typography,
     textMeasurer: TextMeasurer,
@@ -400,11 +400,11 @@ private fun calculateMangaCardHeight(
 
 @Composable
 fun DuplicateMangaDialog(
-    duplicates: List<MangaWithChapterCount>,
+    duplicates: List<DuplicateMangaUiItem>,
     onDismissRequest: () -> Unit,
     onConfirm: () -> Unit,
-    onOpenManga: (manga: Manga) -> Unit,
-    onMigrate: (manga: Manga) -> Unit,
+    onOpenManga: (manga: MangaUiItem) -> Unit,
+    onMigrate: (manga: MangaUiItem) -> Unit,
     sourceManager: SourceManager,
     modifier: Modifier = Modifier,
 ) {

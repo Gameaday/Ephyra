@@ -59,7 +59,7 @@ sealed interface MangaScreenEvent {
     data class EditDescription(val value: String) : MangaScreenEvent
     data class EditStatus(val value: Long) : MangaScreenEvent
     data class EditGenres(val value: List<String>) : MangaScreenEvent
-    data class ShowMigrateDialog(val duplicate: Manga) : MangaScreenEvent
+    data class ShowMigrateDialog(val duplicate: MangaUiItem) : MangaScreenEvent
     data class SetExcludedScanlators(val excludedScanlators: Set<String>) : MangaScreenEvent
     data object ResolveCanonicalId : MangaScreenEvent
     data object UnlinkAuthority : MangaScreenEvent

@@ -56,6 +56,8 @@ import ephyra.domain.library.service.LibraryPreferences
 import ephyra.domain.manga.model.Manga
 import ephyra.domain.manga.model.SourceStatus
 import ephyra.feature.manga.ChapterList
+import ephyra.feature.manga.ChapterUiItem
+import ephyra.feature.manga.MangaUiItem
 import ephyra.feature.manga.MangaViewModel
 import ephyra.feature.manga.presentation.components.ChapterDownloadAction
 import ephyra.feature.manga.presentation.components.ChapterHeader
