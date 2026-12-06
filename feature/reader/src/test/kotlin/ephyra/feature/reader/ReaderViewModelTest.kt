@@ -116,6 +116,13 @@ class ReaderViewModelTest {
             coEvery { get() } returns false
         }
         every { readerPreferences.smartCombinePaged() } returns smartCombinePagedPref
+
+        // installViewerChapters reads this; a relaxed generic Preference hands back a
+        // non-Boolean that the erased cast rejects, so stub it explicitly.
+        val skipReadPref: Preference<Boolean> = mockk(relaxed = true) {
+            coEvery { get() } returns false
+        }
+        every { readerPreferences.skipRead() } returns skipReadPref
     }
 
     @AfterEach
@@ -224,6 +231,25 @@ class ReaderViewModelTest {
             viewModel.onEvent(ReaderEvent.ViewerLoaded(mockViewer))
             val updated = awaitItem()
             assertEquals(mockViewer, updated.viewer)
+        }
+    }
+
+    @Test
+    fun `bookmark toggle flips off on the second press without waiting for a re-emit`() = runTest {
+        val viewModel = createViewModel()
+        val chapter = Chapter.create().copy(id = 61L, mangaId = 1L, name = "Ch 61", bookmark = false)
+        val readerChapter = ReaderChapter(chapter)
+        readerChapter.state = ReaderChapter.State.Loaded(emptyList())
+        viewModel.installViewerChapters(readerChapter)
+
+        viewModel.state.test {
+            awaitItem() // initial: bookmarked = false (from the loaded chapter)
+            viewModel.onEvent(ReaderEvent.ToggleChapterBookmark)
+            assertTrue(awaitItem().bookmarked)
+            // The second press must read the optimistic snapshot, not the stale
+            // currentChapter.chapter.bookmark, or it would re-send `true`.
+            viewModel.onEvent(ReaderEvent.ToggleChapterBookmark)
+            assertFalse(awaitItem().bookmarked)
         }
     }
 

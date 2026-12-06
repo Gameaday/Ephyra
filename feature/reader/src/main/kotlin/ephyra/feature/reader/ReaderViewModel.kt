@@ -1275,7 +1275,12 @@ class ReaderViewModel @Inject constructor(
      */
     private fun toggleChapterBookmark() {
         val chapter = getCurrentChapter()?.chapter ?: return
-        val bookmarked = !chapter.bookmark
+        // Read the optimistic snapshot, not `chapter.bookmark`: the currentChapter's
+        // `chapter` is only refreshed when the chapter list reloads, so a fast second
+        // press would read a stale value and re-send the same target (the reported
+        // "second press does nothing"). `state.bookmarked` is written through on every
+        // toggle, so `!state.bookmarked` is always the opposite of what is on screen.
+        val bookmarked = !state.value.bookmarked
 
         viewModelScope.launchNonCancellable {
             updateChapter.await(
