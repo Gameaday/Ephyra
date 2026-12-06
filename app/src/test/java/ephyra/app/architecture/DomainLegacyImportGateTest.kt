@@ -84,7 +84,6 @@ class DomainLegacyImportGateTest {
             // (The enhanced-tracker surface migrated to SourceGateway; the ratchet shrank by two.)
             "core/domain/src/main/java/ephyra/domain/extension/interactor/GetExtensionSources.kt",
             "core/domain/src/main/java/ephyra/domain/extension/model/Extension.kt",
-            "core/domain/src/main/java/ephyra/domain/source/model/SourceExtensions.kt",
             "core/domain/src/main/java/ephyra/domain/source/model/SourceFilter.kt",
             "core/domain/src/main/java/ephyra/domain/source/model/StubSource.kt",
             "core/domain/src/main/java/ephyra/domain/source/registry/SourceRegistry.kt",
