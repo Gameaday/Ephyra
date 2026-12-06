@@ -17,7 +17,7 @@ import ephyra.domain.track.model.Track
 import ephyra.domain.track.service.EnhancedTracker
 import ephyra.domain.track.service.Tracker
 import ephyra.domain.track.service.TrackerManager
-import eu.kanade.tachiyomi.source.Source
+import ephyra.source.api.SourceGateway
 import logcat.LogPriority
 import java.time.ZoneOffset
 
@@ -91,7 +91,7 @@ class AddTracks(
         }
     }
 
-    suspend fun bindEnhancedTrackers(manga: Manga, source: Source) = withNonCancellableContext {
+    suspend fun bindEnhancedTrackers(manga: Manga, source: SourceGateway) = withNonCancellableContext {
         withIOContext {
             trackerManagerProvider().loggedInTrackers()
                 .filterIsInstance<EnhancedTracker>()

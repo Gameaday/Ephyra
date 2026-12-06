@@ -38,6 +38,7 @@ class LegacySourceGateway(
         },
         compatibilityLevel = SourceCompatibilityLevel.LEGACY,
         contentTypes = setOf(ContentType.MANGA),
+        sourceTypeName = delegate.javaClass.name,
     )
 
     override suspend fun search(request: SourceSearchRequest): SourceResult<SourcePage<SourceContentItem>> {

@@ -10,8 +10,8 @@ import ephyra.domain.track.interactor.InsertTrack
 import ephyra.domain.track.model.Track
 import ephyra.domain.track.service.EnhancedTracker
 import ephyra.domain.track.service.TrackPreferences
+import ephyra.source.api.SourceGateway
 import eu.kanade.tachiyomi.network.NetworkHelper
-import eu.kanade.tachiyomi.source.Source
 import kotlinx.serialization.json.Json
 import okhttp3.Dns
 import okhttp3.OkHttpClient
@@ -103,8 +103,8 @@ class Komga(
 
     override fun getAcceptedSources() = listOf("ephyra.app.extension.all.komga.Komga")
 
-    override fun accept(source: Source): Boolean {
-        return source.javaClass.name in getAcceptedSources()
+    override fun accept(source: SourceGateway): Boolean {
+        return source.descriptor.sourceTypeName in getAcceptedSources()
     }
 
     override suspend fun match(manga: Manga): ephyra.domain.track.model.TrackSearch? =
@@ -114,10 +114,10 @@ class Komga(
             null
         }
 
-    override fun isTrackFrom(track: Track, manga: Manga, source: Source?): Boolean =
+    override fun isTrackFrom(track: Track, manga: Manga, source: SourceGateway?): Boolean =
         track.remoteUrl == manga.url && source?.let { accept(it) } == true
 
-    override fun migrateTrack(track: Track, manga: Manga, newSource: Source): Track? =
+    override fun migrateTrack(track: Track, manga: Manga, newSource: SourceGateway): Track? =
         if (accept(newSource)) {
             track.copy(remoteUrl = manga.url)
         } else {

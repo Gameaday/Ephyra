@@ -46,8 +46,8 @@ class MangaTrackInteractor @Inject constructor(
     suspend fun refreshTracks(mangaId: Long) = refreshTracks.await(mangaId)
 
     suspend fun bindEnhancedTrackers(manga: Manga, source: SourceGateway) {
-        val legacySource = source.asLegacySource() ?: return
-        addTracks.bindEnhancedTrackers(manga, legacySource)
+        if (source.asLegacySource() == null) return
+        addTracks.bindEnhancedTrackers(manga, source)
     }
 
     suspend fun trackChapter(mangaId: Long, maxChapterNumber: Double) {

@@ -333,7 +333,7 @@ class BrowseSourceViewModel @Inject constructor(
                 setMangaDefaultChapterFlags.await(manga)
                 val legacySource = src.asLegacySource()
                 if (legacySource != null) {
-                    addTracks.bindEnhancedTrackers(manga, legacySource)
+                    addTracks.bindEnhancedTrackers(manga, src)
                 }
             }
 

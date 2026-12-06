@@ -82,6 +82,16 @@ data class SourceDescriptor(
      * declared facts rather than as a type test at the call site.
      */
     val unmetered: Boolean = false,
+    /**
+     * The legacy source implementation's class name, when this descriptor came from a
+     * legacy extension.
+     *
+     * Enhanced trackers match a source by its concrete extension class (e.g.
+     * `ephyra.app.extension.all.kavita.Kavita`). That identity is lost behind the
+     * [SourceGateway] interface -- `javaClass.name` would be the bridge, not the extension --
+     * so it is carried here. Null for a native gateway, which no legacy tracker accepts.
+     */
+    val sourceTypeName: String? = null,
 ) {
     init {
         require(displayName.isNotBlank()) { "Source display name must not be blank" }

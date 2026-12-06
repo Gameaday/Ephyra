@@ -393,7 +393,6 @@ class TrackInfoHomeViewModel @AssistedInject constructor(
     private suspend fun List<Track>.mapToTrackItem(): List<TrackItem> {
         val loggedInTrackers = trackerManager.loggedInTrackers()
         val sourceGateway = sourceManager.getOrStub(sourceId)
-        val source = sourceGateway.asLegacySource()!!
         // Include Jellyfin even when not logged in so users can discover it
         val jellyfin = trackerManager.get(TrackerManager.JELLYFIN)
         val visibleTrackers = if (jellyfin == null || jellyfin.isLoggedIn()) {
@@ -405,7 +404,7 @@ class TrackInfoHomeViewModel @AssistedInject constructor(
             // Map to TrackItem
             .map { service -> TrackItem(find { it.trackerId == service.id }, service) }
             // Show only if the service supports this manga's source
-            .filter { (it.tracker as? EnhancedTracker)?.accept(source) ?: true }
+            .filter { (it.tracker as? EnhancedTracker)?.accept(sourceGateway) ?: true }
     }
 
     @Immutable

@@ -345,9 +345,9 @@ class HistoryViewModel @Inject constructor(
             }
 
             // Sync with tracking services if applicable
-            val legacySource = sourceManager.getOrStub(manga.source).asLegacySource()
-            if (legacySource != null) {
-                addTracks.bindEnhancedTrackers(manga, legacySource)
+            val source = sourceManager.getOrStub(manga.source)
+            if (source.asLegacySource() != null) {
+                addTracks.bindEnhancedTrackers(manga, source)
             }
         }
     }

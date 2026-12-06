@@ -114,15 +114,16 @@ class MigrateMangaUseCase(
             getTracks.await(current.id).mapNotNull { track ->
                 val updatedTrack = track.copy(mangaId = target.id)
 
-                val legacyCurrentSource = (currentGateway as? LegacySourceGateway)?.delegate
-                val legacyTargetSource = (targetGateway as? LegacySourceGateway)?.delegate
-
-                val service = legacyCurrentSource?.let { src ->
-                    enhancedServices.firstOrNull { tracker -> tracker.isTrackFrom(updatedTrack, current, src) }
+                val service = if (currentGateway is LegacySourceGateway) {
+                    enhancedServices.firstOrNull { tracker ->
+                        tracker.isTrackFrom(updatedTrack, current, currentGateway)
+                    }
+                } else {
+                    null
                 }
 
-                if (service != null && legacyTargetSource != null) {
-                    service.migrateTrack(updatedTrack, target, legacyTargetSource)
+                if (service != null && targetGateway is LegacySourceGateway) {
+                    service.migrateTrack(updatedTrack, target, targetGateway)
                 } else {
                     updatedTrack
                 }

@@ -12,9 +12,9 @@ import ephyra.domain.track.model.Track
 import ephyra.domain.track.service.DeletableTracker
 import ephyra.domain.track.service.EnhancedTracker
 import ephyra.domain.track.service.TrackPreferences
+import ephyra.source.api.SourceGateway
 import eu.kanade.tachiyomi.network.NetworkHelper
 import eu.kanade.tachiyomi.network.interceptor.rateLimit
-import eu.kanade.tachiyomi.source.Source
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.serialization.json.Json
@@ -306,7 +306,7 @@ class Jellyfin(
 
     override fun getAcceptedSources(): List<String> = emptyList()
 
-    override fun accept(source: Source): Boolean = true
+    override fun accept(source: SourceGateway): Boolean = true
 
     override suspend fun match(manga: ephyra.domain.manga.model.Manga): ephyra.domain.track.model.TrackSearch? {
         if (!isLoggedIn()) return null
@@ -360,11 +360,11 @@ class Jellyfin(
             .trim()
     }
 
-    override fun isTrackFrom(track: Track, manga: ephyra.domain.manga.model.Manga, source: Source?): Boolean {
+    override fun isTrackFrom(track: Track, manga: ephyra.domain.manga.model.Manga, source: SourceGateway?): Boolean {
         return track.remoteUrl.contains("/Items/")
     }
 
-    override fun migrateTrack(track: Track, manga: ephyra.domain.manga.model.Manga, newSource: Source): Track {
+    override fun migrateTrack(track: Track, manga: ephyra.domain.manga.model.Manga, newSource: SourceGateway): Track {
         return track
     }
 
