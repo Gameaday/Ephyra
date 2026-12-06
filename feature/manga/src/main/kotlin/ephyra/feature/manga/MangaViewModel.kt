@@ -121,8 +121,9 @@ class MangaViewModel @Inject constructor(
 
     private var initializedMangaId: Long? = null
 
-    /** Domain chapters by id, for the handlers that need the model (the adapter's map). */
-    private var domainChapters: Map<Long, Chapter> = emptyMap()
+    /** Domain chapters by id, owned by the state (the adapter's map). */
+    private val domainChapters: Map<Long, Chapter>
+        get() = (state.value as? State.Success)?.domainChapters ?: emptyMap()
 
     /** Resolves a UI chapter snapshot back to its domain row for navigation. */
     fun domainChapter(id: Long): Chapter? = domainChapters[id]
@@ -138,12 +139,12 @@ class MangaViewModel @Inject constructor(
         if (ids.isEmpty()) return
         viewModelScope.launch {
             mangaChapterInteractor.bookmarkChapters(ids.mapNotNull { domainChapters[it] }, bookmarked)
-            domainChapters = domainChapters.mapValues { (id, chapter) ->
-                if (id in ids) chapter.copy(bookmark = bookmarked) else chapter
-            }
             updateState { state ->
                 val success = state as? State.Success ?: return@updateState state
                 success.copy(
+                    domainChapters = success.domainChapters.mapValues { (id, chapter) ->
+                        if (id in ids) chapter.copy(bookmark = bookmarked) else chapter
+                    },
                     chapterListItems = success.chapterListItems.map { item ->
                         if (item is ChapterList.Item && item.chapter.id in ids) {
                             item.copy(chapter = item.chapter.copy(bookmark = bookmarked))
@@ -245,7 +246,6 @@ class MangaViewModel @Inject constructor(
                 downloadManager.queueState,
                 preferencesFlow,
             ) { (manga, chapters), (availableScanlators, excludedScanlators), _, queue, (_, swipeEnd, swipeStart) ->
-                domainChapters = chapters.associateBy { it.id }
                 val filteredAndSortedChapters = chapters.applyFilters(manga, downloadManager, basePreferences)
                 updateState { state ->
                     val success = state as? State.Success ?: return@updateState state
@@ -253,6 +253,7 @@ class MangaViewModel @Inject constructor(
                         manga = manga,
                         mangaUi = manga.toUiItem(),
                         chapters = chapters,
+                        domainChapters = chapters.associateBy { it.id },
                         chapterListItems = filteredAndSortedChapters.toChapterListItems(
                             manga,
                             queue,
@@ -935,6 +936,7 @@ class MangaViewModel @Inject constructor(
             val mangaUi: MangaUiItem,
             val source: SourceGateway,
             val chapters: List<Chapter> = emptyList(),
+            val domainChapters: Map<Long, Chapter> = emptyMap(),
             val chapterListItems: List<ChapterList> = emptyList(),
             val selectedChapterIds: PersistentSet<Long> = persistentSetOf(),
             val isAnySelected: Boolean = false,
