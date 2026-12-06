@@ -14,12 +14,12 @@ import ephyra.domain.manga.interactor.UpdateManga
 import ephyra.domain.manga.service.CoverCache
 import ephyra.domain.source.interactor.GetIncognitoState
 import ephyra.domain.source.interactor.GetRemoteManga
+import ephyra.domain.source.model.SourceFilter
 import ephyra.domain.source.service.SourceManager
 import ephyra.domain.source.service.SourcePreferences
 import ephyra.domain.track.interactor.AddTracks
 import ephyra.presentation.core.util.system.legacyId
 import ephyra.source.api.LegacySourceGateway
-import ephyra.source.api.SourceFilter
 import ephyra.source.api.SourceGateway
 import eu.kanade.tachiyomi.source.CatalogueSource
 import eu.kanade.tachiyomi.source.model.FilterList

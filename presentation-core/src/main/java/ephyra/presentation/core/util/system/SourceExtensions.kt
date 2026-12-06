@@ -5,10 +5,10 @@ import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.core.graphics.drawable.toBitmap
 import ephyra.domain.extension.service.ExtensionManager
+import ephyra.domain.source.model.SourceFilter
 import ephyra.domain.source.model.StubSourceInfo
 import ephyra.domain.source.service.SourcePreferences
 import ephyra.source.api.LegacySourceGateway
-import ephyra.source.api.SourceFilter
 import ephyra.source.api.SourceGateway
 import ephyra.source.api.StubSourceGateway
 import ephyra.source.bridge.LegacyStubSource

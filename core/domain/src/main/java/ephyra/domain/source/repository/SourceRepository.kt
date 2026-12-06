@@ -3,8 +3,8 @@ package ephyra.domain.source.repository
 import androidx.paging.PagingSource
 import ephyra.domain.manga.model.Manga
 import ephyra.domain.source.model.Source
+import ephyra.domain.source.model.SourceFilter
 import ephyra.domain.source.model.SourceWithCount
-import ephyra.source.api.SourceFilter
 import kotlinx.coroutines.flow.Flow
 
 typealias SourcePagingSource = PagingSource<Long, Manga>

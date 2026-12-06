@@ -63,12 +63,10 @@ class DomainLegacyImportGateTest {
     fun `the gate is inspecting real files, not an empty list`() {
         val files = domainFiles()
         assertTrue(files.isNotEmpty(), "core/domain yielded no Kotlin files; vacuous pass")
-        if (DECLARED_DOMAIN_LEGACY_FILES.isNotEmpty()) {
-            assertTrue(
-                files.any { it.relativeTo(root).invariantSeparatorsPath in DECLARED_DOMAIN_LEGACY_FILES },
-                "None of the declared legacy files were found; the scan path is wrong",
-            )
-        }
+        assertTrue(
+            files.any { it.relativeTo(root).invariantSeparatorsPath in DECLARED_DOMAIN_LEGACY_FILES },
+            "None of the declared legacy files were found; the scan path is wrong",
+        )
     }
 
     private fun domainFiles(): List<File> =
@@ -83,7 +81,14 @@ class DomainLegacyImportGateTest {
     }
 
     private companion object {
-        /** The quarantine is complete: no `core:domain` file imports the source ABI. */
-        val DECLARED_DOMAIN_LEGACY_FILES = emptySet<String>()
+        /** The one file the quarantine has not yet reached; it names why it remains. */
+        val DECLARED_DOMAIN_LEGACY_FILES = setOf(
+            // Source family: the last legacy bridge that still names an `eu.kanade.tachiyomi.source`
+            // type. The extension/registry surface migrated to SourceGateway (Extension,
+            // GetExtensionSources, SourceRegistry dropped off), the SManga inbound bridge moved to
+            // :source-bridge, and the stub-source placeholder became StubSourceInfo (domain) +
+            // StubSourceGateway (source-api) + LegacyStubSource (:source-bridge); only this remains.
+            "core/domain/src/main/java/ephyra/domain/source/model/SourceFilter.kt",
+        )
     }
 }

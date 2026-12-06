@@ -1,8 +1,8 @@
 package ephyra.domain.source.interactor
 
+import ephyra.domain.source.model.SourceFilter
 import ephyra.domain.source.repository.SourcePagingSource
 import ephyra.domain.source.repository.SourceRepository
-import ephyra.source.api.SourceFilter
 
 class GetRemoteManga(
     private val repository: SourceRepository,

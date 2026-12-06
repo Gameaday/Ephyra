@@ -29,7 +29,7 @@ import ephyra.presentation.core.i18n.stringResource
 import ephyra.presentation.core.util.system.fromLegacyFilterList
 import eu.kanade.tachiyomi.source.model.Filter
 import eu.kanade.tachiyomi.source.model.FilterList
-import ephyra.source.api.SourceFilter as DomainSourceFilter
+import ephyra.domain.source.model.SourceFilter as DomainSourceFilter
 
 @Composable
 fun SourceFilterDialog(
