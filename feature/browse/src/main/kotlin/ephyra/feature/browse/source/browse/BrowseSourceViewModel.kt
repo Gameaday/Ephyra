@@ -38,10 +38,10 @@ import ephyra.presentation.core.util.asState
 import ephyra.presentation.core.util.manga.removeCovers
 import ephyra.presentation.core.util.system.asCatalogueSource
 import ephyra.presentation.core.util.system.asLegacySource
-import ephyra.presentation.core.util.system.fromLegacyFilterList
 import ephyra.presentation.core.util.system.legacyId
 import ephyra.presentation.core.util.system.name
 import ephyra.source.api.SourceGateway
+import ephyra.source.bridge.toSourceFilter
 import eu.kanade.tachiyomi.source.CatalogueSource
 import eu.kanade.tachiyomi.source.model.FilterList
 import kotlinx.collections.immutable.ImmutableList
@@ -131,7 +131,7 @@ class BrowseSourceViewModel @Inject constructor(
 
         val initialListing = Listing.valueOf(listingQuery)
         val initialFilters =
-            (src.asCatalogueSource())?.getFilterList()?.let { fromLegacyFilterList(it) }
+            (src.asCatalogueSource())?.getFilterList()?.let { it.toSourceFilter() }
                 ?: DomainSourceFilter.EMPTY
         val query = if (initialListing is Listing.Search) initialListing.query else null
         val resolvedListing = if (initialListing is Listing.Search) {
@@ -169,7 +169,7 @@ class BrowseSourceViewModel @Inject constructor(
             val realSrc = sourceManager.getOrStub(sourceId)
             source = realSrc
             val filters =
-                (realSrc.asCatalogueSource())?.getFilterList()?.let { fromLegacyFilterList(it) }
+                (realSrc.asCatalogueSource())?.getFilterList()?.let { it.toSourceFilter() }
                     ?: DomainSourceFilter.EMPTY
             updateState { current ->
                 current.copy(
@@ -240,7 +240,7 @@ class BrowseSourceViewModel @Inject constructor(
     private fun resetFilters() {
         val src = source ?: return
         val catalogueSource = src.asCatalogueSource() ?: return
-        updateState { it.copy(filters = fromLegacyFilterList(catalogueSource.getFilterList())) }
+        updateState { it.copy(filters = catalogueSource.getFilterList().toSourceFilter()) }
     }
 
     private fun setListing(listing: Listing) {
@@ -258,7 +258,7 @@ class BrowseSourceViewModel @Inject constructor(
         val catalogueSource = src.asCatalogueSource() ?: return
 
         val input = currentState.listing as? Listing.Search
-            ?: Listing.Search(query = null, filters = fromLegacyFilterList(catalogueSource.getFilterList()))
+            ?: Listing.Search(query = null, filters = catalogueSource.getFilterList().toSourceFilter())
 
         updateState {
             it.copy(
@@ -275,7 +275,7 @@ class BrowseSourceViewModel @Inject constructor(
         val src = source ?: return
         val catalogueSource = src.asCatalogueSource() ?: return
 
-        val defaultFilters = fromLegacyFilterList(catalogueSource.getFilterList())
+        val defaultFilters = catalogueSource.getFilterList().toSourceFilter()
         var genreExists = false
 
         filter@ for (sourceFilter in defaultFilters) {

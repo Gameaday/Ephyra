@@ -1,4 +1,4 @@
-package ephyra.feature.browse.source.browse
+﻿package ephyra.feature.browse.source.browse
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Column
@@ -6,7 +6,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
@@ -16,6 +16,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import ephyra.core.common.preference.TriState
+import ephyra.domain.source.model.DomainFilter
 import ephyra.presentation.core.components.AdaptiveSheet
 import ephyra.presentation.core.components.CheckboxItem
 import ephyra.presentation.core.components.CollapsibleBox
@@ -26,9 +27,6 @@ import ephyra.presentation.core.components.TextItem
 import ephyra.presentation.core.components.TriStateItem
 import ephyra.presentation.core.components.material.Button
 import ephyra.presentation.core.i18n.stringResource
-import ephyra.presentation.core.util.system.fromLegacyFilterList
-import eu.kanade.tachiyomi.source.model.Filter
-import eu.kanade.tachiyomi.source.model.FilterList
 import ephyra.domain.source.model.SourceFilter as DomainSourceFilter
 
 @Composable
@@ -39,9 +37,6 @@ fun SourceFilterDialog(
     onFilter: () -> Unit,
     onUpdate: (DomainSourceFilter) -> Unit,
 ) {
-    val legacyFilters = filters.toLegacyFilterList()
-    val updateFilters = { onUpdate(fromLegacyFilterList(legacyFilters)) }
-
     AdaptiveSheet(onDismissRequest = onDismissRequest) {
         LazyColumn {
             stickyHeader {
@@ -73,87 +68,91 @@ fun SourceFilterDialog(
                 HorizontalDivider()
             }
 
-            items(legacyFilters) {
-                FilterItem(it, updateFilters)
+            itemsIndexed(filters) { index, filter ->
+                FilterItem(
+                    filter = filter,
+                    onUpdate = { updated ->
+                        onUpdate(
+                            filters.copy(
+                                filters = filters.filters.toMutableList().also { it[index] = updated },
+                            ),
+                        )
+                    },
+                )
             }
         }
     }
 }
 
 @Composable
-private fun FilterItem(filter: Filter<*>, onUpdate: () -> Unit) {
+private fun FilterItem(filter: DomainFilter, onUpdate: (DomainFilter) -> Unit) {
     when (filter) {
-        is Filter.Header -> {
+        is DomainFilter.Header -> {
             HeadingItem(filter.name)
         }
 
-        is Filter.Separator -> {
+        is DomainFilter.Separator -> {
             HorizontalDivider()
         }
 
-        is Filter.CheckBox -> {
+        is DomainFilter.CheckBox -> {
             CheckboxItem(
                 label = filter.name,
                 checked = filter.state,
             ) {
-                filter.state = !filter.state
-                onUpdate()
+                onUpdate(filter.copy(state = !filter.state))
             }
         }
 
-        is Filter.TriState -> {
+        is DomainFilter.TriState -> {
             TriStateItem(
                 label = filter.name,
                 state = filter.state.toTriStateFilter(),
             ) {
-                filter.state = filter.state.toTriStateFilter().next().toTriStateInt()
-                onUpdate()
+                val next = filter.state.toTriStateFilter().next().toTriStateInt()
+                onUpdate(filter.copy(state = next))
             }
         }
 
-        is Filter.Text -> {
+        is DomainFilter.Text -> {
             TextItem(
                 label = filter.name,
                 value = filter.state,
             ) {
-                filter.state = it
-                onUpdate()
+                onUpdate(filter.copy(state = it))
             }
         }
 
-        is Filter.Select<*> -> {
+        is DomainFilter.Select -> {
             SelectItem(
                 label = filter.name,
-                options = filter.values,
+                options = filter.options.toTypedArray(),
                 selectedIndex = filter.state,
             ) {
-                filter.state = it
-                onUpdate()
+                onUpdate(filter.copy(state = it))
             }
         }
 
-        is Filter.Sort -> {
+        is DomainFilter.Sort -> {
             CollapsibleBox(
                 heading = filter.name,
             ) {
                 Column {
-                    filter.values.mapIndexed { index, item ->
-                        val sortAscending = filter.state?.ascending
-                            ?.takeIf { index == filter.state?.index }
+                    filter.options.forEachIndexed { index, item ->
+                        val sortAscending = filter.state
+                            ?.takeIf { it.index == index }
+                            ?.ascending
                         SortItem(
                             label = item,
                             sortDescending = if (sortAscending != null) !sortAscending else null,
                             onClick = {
-                                val ascending = if (index == filter.state?.index) {
+                                val ascending = if (filter.state?.index == index) {
                                     !filter.state!!.ascending
                                 } else {
                                     filter.state?.ascending ?: true
                                 }
-                                filter.state = Filter.Sort.Selection(
-                                    index = index,
-                                    ascending = ascending,
-                                )
-                                onUpdate()
+                                val selection = DomainFilter.Sort.Selection(index, ascending)
+                                onUpdate(filter.copy(state = selection))
                             },
                         )
                     }
@@ -161,14 +160,21 @@ private fun FilterItem(filter: Filter<*>, onUpdate: () -> Unit) {
             }
         }
 
-        is Filter.Group<*> -> {
+        is DomainFilter.Group -> {
             CollapsibleBox(
                 heading = filter.name,
             ) {
                 Column {
-                    filter.state
-                        .filterIsInstance<Filter<*>>()
-                        .map { FilterItem(filter = it, onUpdate = onUpdate) }
+                    filter.filters.forEachIndexed { index, child ->
+                        FilterItem(
+                            filter = child,
+                            onUpdate = { updated ->
+                                val children = filter.filters.toMutableList()
+                                children[index] = updated
+                                onUpdate(filter.copy(filters = children))
+                            },
+                        )
+                    }
                 }
             }
         }
@@ -177,17 +183,17 @@ private fun FilterItem(filter: Filter<*>, onUpdate: () -> Unit) {
 
 private fun Int.toTriStateFilter(): TriState {
     return when (this) {
-        Filter.TriState.STATE_IGNORE -> TriState.DISABLED
-        Filter.TriState.STATE_INCLUDE -> TriState.ENABLED_IS
-        Filter.TriState.STATE_EXCLUDE -> TriState.ENABLED_NOT
+        DomainFilter.TriState.STATE_IGNORE -> TriState.DISABLED
+        DomainFilter.TriState.STATE_INCLUDE -> TriState.ENABLED_IS
+        DomainFilter.TriState.STATE_EXCLUDE -> TriState.ENABLED_NOT
         else -> throw IllegalStateException("Unknown TriState state: $this")
     }
 }
 
 private fun TriState.toTriStateInt(): Int {
     return when (this) {
-        TriState.DISABLED -> Filter.TriState.STATE_IGNORE
-        TriState.ENABLED_IS -> Filter.TriState.STATE_INCLUDE
-        TriState.ENABLED_NOT -> Filter.TriState.STATE_EXCLUDE
+        TriState.DISABLED -> DomainFilter.TriState.STATE_IGNORE
+        TriState.ENABLED_IS -> DomainFilter.TriState.STATE_INCLUDE
+        TriState.ENABLED_NOT -> DomainFilter.TriState.STATE_EXCLUDE
     }
 }

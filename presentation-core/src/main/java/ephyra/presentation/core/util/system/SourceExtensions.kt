@@ -5,7 +5,6 @@ import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.core.graphics.drawable.toBitmap
 import ephyra.domain.extension.service.ExtensionManager
-import ephyra.domain.source.model.SourceFilter
 import ephyra.domain.source.model.StubSourceInfo
 import ephyra.domain.source.service.SourcePreferences
 import ephyra.source.api.LegacySourceGateway
@@ -17,7 +16,6 @@ import eu.kanade.tachiyomi.source.CatalogueSource
 import eu.kanade.tachiyomi.source.ConfigurableSource
 import eu.kanade.tachiyomi.source.Source
 import eu.kanade.tachiyomi.source.UnmeteredSource
-import eu.kanade.tachiyomi.source.model.FilterList
 import eu.kanade.tachiyomi.source.model.SManga
 import eu.kanade.tachiyomi.source.online.HttpSource
 import eu.kanade.tachiyomi.source.online.ResolvableSource
@@ -146,9 +144,6 @@ fun SourceGateway.isLocalOrStub(): Boolean = isLocal || this.asStubSource() != n
 /** Returns the name of the source. */
 val SourceGateway.name: String
     get() = descriptor.displayName
-
-/** Converts a legacy [FilterList] to a domain [SourceFilter]. */
-fun fromLegacyFilterList(filterList: FilterList): SourceFilter = SourceFilter(filterList.list)
 
 /** Returns the legacy [ResolvableSource] if this wraps one. */
 fun SourceGateway.asResolvableSource(): ResolvableSource? = when (this) {

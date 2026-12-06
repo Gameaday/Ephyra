@@ -1,24 +1,19 @@
 package ephyra.domain.source.model
 
-import eu.kanade.tachiyomi.source.model.Filter
-import eu.kanade.tachiyomi.source.model.FilterList
-
 /**
- * Domain model for source search/browse filters.
- * Wraps the legacy [FilterList] to avoid leaking legacy types into the domain layer.
+ * Source-layer model for search/browse filters.
+ *
+ * An immutable list of [DomainFilter] nodes. It lives in the domain (beside the source
+ * repository contract) and never names the extension ABI; conversion to/from the legacy
+ * `FilterList` lives in `:source-bridge`.
  */
 data class SourceFilter(
-    val filters: List<Filter<*>> = emptyList(),
-) : List<Filter<*>> by filters {
+    val filters: List<DomainFilter> = emptyList(),
+) : List<DomainFilter> by filters {
 
-    constructor(vararg filters: Filter<*>) : this(if (filters.isNotEmpty()) filters.asList() else emptyList())
+    constructor(vararg filters: DomainFilter) : this(if (filters.isNotEmpty()) filters.asList() else emptyList())
 
     companion object {
         val EMPTY = SourceFilter()
     }
-
-    /**
-     * Converts to the legacy [FilterList] for interop with paging sources.
-     */
-    fun toLegacyFilterList(): FilterList = FilterList(filters)
 }

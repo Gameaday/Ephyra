@@ -14,6 +14,7 @@ import ephyra.source.api.LegacySourceGateway
 import ephyra.source.api.SourceGateway
 import ephyra.source.api.SourceKind
 import ephyra.source.bridge.LegacyStubSource
+import ephyra.source.bridge.toLegacyFilterList
 import eu.kanade.tachiyomi.source.CatalogueSource
 import eu.kanade.tachiyomi.source.Source
 import eu.kanade.tachiyomi.source.model.FilterList
