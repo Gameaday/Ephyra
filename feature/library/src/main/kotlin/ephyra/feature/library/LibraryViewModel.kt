@@ -976,11 +976,8 @@ class LibraryViewModel @Inject constructor(
         }
     }
 
-    private var lastSelectionCategory: Long? = null
-
     private fun clearSelection() {
-        lastSelectionCategory = null
-        updateState { it.copy(selection = persistentSetOf()) }
+        updateState { it.copy(selection = persistentSetOf(), lastSelectionCategory = null) }
     }
 
     private fun toggleSelection(category: Category, item: LibraryItem) {
@@ -988,8 +985,10 @@ class LibraryViewModel @Inject constructor(
             val newSelection = state.selection.mutate { set ->
                 if (!set.remove(item.id)) set.add(item.id)
             }
-            lastSelectionCategory = category.id.takeIf { newSelection.isNotEmpty() }
-            state.copy(selection = newSelection)
+            state.copy(
+                selection = newSelection,
+                lastSelectionCategory = category.id.takeIf { newSelection.isNotEmpty() },
+            )
         }
     }
 
@@ -1001,7 +1000,7 @@ class LibraryViewModel @Inject constructor(
         updateState { state ->
             val newSelection = state.selection.mutate { list ->
                 val lastSelected = list.lastOrNull()
-                if (lastSelectionCategory != category.id) {
+                if (state.lastSelectionCategory != category.id) {
                     list.add(item.id)
                     return@mutate
                 }
@@ -1018,23 +1017,20 @@ class LibraryViewModel @Inject constructor(
                 }
                 selectionRange.mapNotNull { items[it] }.let(list::addAll)
             }
-            lastSelectionCategory = category.id
-            state.copy(selection = newSelection)
+            state.copy(selection = newSelection, lastSelectionCategory = category.id)
         }
     }
 
     private fun selectAll() {
-        lastSelectionCategory = null
         updateState { state ->
             val newSelection = state.selection.mutate { list ->
                 state.getItemsForCategoryId(state.activeCategory?.id).map { it.id }.let(list::addAll)
             }
-            state.copy(selection = newSelection)
+            state.copy(selection = newSelection, lastSelectionCategory = null)
         }
     }
 
     private fun invertSelection() {
-        lastSelectionCategory = null
         updateState { state ->
             val newSelection = state.selection.mutate { list ->
                 val itemIds = state.getItemsForCategoryId(state.activeCategory?.id).fastMap { it.id }
@@ -1042,7 +1038,7 @@ class LibraryViewModel @Inject constructor(
                 list.removeAll(toRemove)
                 list.addAll(toAdd)
             }
-            state.copy(selection = newSelection)
+            state.copy(selection = newSelection, lastSelectionCategory = null)
         }
     }
 
@@ -1198,6 +1194,7 @@ class LibraryViewModel @Inject constructor(
         val isLoading: Boolean = true,
         val searchQuery: String? = null,
         val selection: PersistentSet<Long> = persistentSetOf(),
+        val lastSelectionCategory: Long? = null,
         val hasActiveFilters: Boolean = false,
         val showCategoryTabs: Boolean = false,
         val showMangaCount: Boolean = false,
