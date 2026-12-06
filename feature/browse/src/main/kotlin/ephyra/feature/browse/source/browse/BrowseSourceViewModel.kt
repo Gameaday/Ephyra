@@ -29,7 +29,7 @@ import ephyra.domain.manga.model.toMangaUpdate
 import ephyra.domain.manga.service.CoverCache
 import ephyra.domain.source.interactor.GetIncognitoState
 import ephyra.domain.source.interactor.GetRemoteManga
-import ephyra.domain.source.model.SourceFilter
+import ephyra.source.api.SourceFilter
 import ephyra.domain.source.service.SourceManager
 import ephyra.domain.source.service.SourcePreferences
 import ephyra.domain.track.interactor.AddTracks
@@ -62,7 +62,7 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import java.time.Instant
 import javax.inject.Inject
-import ephyra.domain.source.model.SourceFilter as DomainSourceFilter
+import ephyra.source.api.SourceFilter as DomainSourceFilter
 import eu.kanade.tachiyomi.source.model.Filter as SourceModelFilter
 
 @HiltViewModel

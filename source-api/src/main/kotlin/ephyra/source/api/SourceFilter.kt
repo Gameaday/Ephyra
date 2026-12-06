@@ -1,11 +1,16 @@
-package ephyra.domain.source.model
+package ephyra.source.api
 
 import eu.kanade.tachiyomi.source.model.Filter
 import eu.kanade.tachiyomi.source.model.FilterList
 
 /**
- * Domain model for source search/browse filters.
- * Wraps the legacy [FilterList] to avoid leaking legacy types into the domain layer.
+ * Source-layer model for search/browse filters.
+ *
+ * Wraps the legacy [FilterList] so the domain and feature layers depend on a `source-api` type
+ * rather than the extension ABI directly. It lives here, beside [SourceGateway] and
+ * [SourceDescriptor], because a filter tree is a source-layer concept; the domain consumes it
+ * through [ephyra.domain.source.repository.SourceRepository] without importing
+ * `eu.kanade.tachiyomi.source.*` itself.
  */
 data class SourceFilter(
     val filters: List<Filter<*>> = emptyList(),

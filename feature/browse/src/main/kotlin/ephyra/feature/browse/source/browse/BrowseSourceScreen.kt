@@ -43,7 +43,6 @@ import androidx.navigation.NavController
 import androidx.paging.LoadState
 import ephyra.core.common.Constants
 import ephyra.core.common.util.lang.launchIO
-import ephyra.domain.source.model.SourceFilter
 import ephyra.feature.browse.presentation.BrowseSourceContent
 import ephyra.feature.browse.presentation.MissingSourceScreen
 import ephyra.feature.browse.presentation.components.BrowseSourceToolbar
@@ -64,6 +63,7 @@ import ephyra.presentation.core.util.collectAsLazyPagingItems
 import ephyra.presentation.core.util.system.asCatalogueSource
 import ephyra.presentation.core.util.system.asHttpSource
 import ephyra.presentation.core.util.system.asStubSource
+import ephyra.source.api.SourceFilter
 import ephyra.source.local.LocalSource
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.collectLatest

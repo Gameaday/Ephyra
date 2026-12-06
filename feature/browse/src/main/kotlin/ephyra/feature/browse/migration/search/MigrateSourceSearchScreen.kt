@@ -24,7 +24,6 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavController
 import ephyra.core.common.Constants
 import ephyra.domain.manga.model.Manga
-import ephyra.domain.source.model.SourceFilter
 import ephyra.feature.browse.presentation.BrowseSourceContent
 import ephyra.feature.browse.source.browse.BrowseSourceScreenEvent
 import ephyra.feature.browse.source.browse.BrowseSourceViewModel
@@ -39,6 +38,7 @@ import ephyra.presentation.core.ui.navigation.Screen
 import ephyra.presentation.core.ui.navigation.ScreenRoutes
 import ephyra.presentation.core.util.collectAsLazyPagingItems
 import ephyra.presentation.core.util.system.asHttpSource
+import ephyra.source.api.SourceFilter
 import ephyra.source.api.SourceGateway
 import ephyra.source.local.LocalSource
 import eu.kanade.tachiyomi.source.online.HttpSource

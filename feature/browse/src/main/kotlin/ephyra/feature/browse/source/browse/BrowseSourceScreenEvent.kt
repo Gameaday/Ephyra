@@ -2,7 +2,7 @@ package ephyra.feature.browse.source.browse
 
 import ephyra.domain.library.model.LibraryDisplayMode
 import ephyra.domain.manga.model.Manga
-import ephyra.domain.source.model.SourceFilter
+import ephyra.source.api.SourceFilter
 
 /**
  * All user intents originating from the Browse Source screen.
