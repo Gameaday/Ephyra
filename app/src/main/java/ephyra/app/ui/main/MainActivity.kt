@@ -92,8 +92,8 @@ import ephyra.presentation.core.ui.navigation.effectiveReducedMotion
 import ephyra.presentation.core.ui.navigation.rememberSystemReducedMotion
 import ephyra.presentation.core.util.AppNavigator
 import ephyra.presentation.core.util.LocalAppNavigator
-import ephyra.presentation.core.util.collectAsState
 import ephyra.presentation.core.util.view.setComposeContent
+import ephyra.presentation.designsystem.util.collectAsState
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.channels.awaitClose
@@ -357,7 +357,7 @@ class MainActivity : BaseActivity(), AppReadySignal {
                 }
             }
             androidx.compose.runtime.CompositionLocalProvider(
-                ephyra.presentation.core.util.LocalUiPreferences provides uiPreferences,
+                ephyra.presentation.designsystem.util.LocalUiPreferences provides uiPreferences,
                 ephyra.presentation.core.util.LocalPrivacyPreferences provides privacyPreferences,
                 LocalNavController provides navController,
                 LocalAppNavigator provides appNavigator,

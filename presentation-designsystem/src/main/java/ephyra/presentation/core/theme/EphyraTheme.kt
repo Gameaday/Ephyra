@@ -31,8 +31,8 @@ import ephyra.presentation.core.theme.colorscheme.TealTurqoiseColorScheme
 import ephyra.presentation.core.theme.colorscheme.TidalWaveColorScheme
 import ephyra.presentation.core.theme.colorscheme.YinYangColorScheme
 import ephyra.presentation.core.theme.colorscheme.YotsubaColorScheme
-import ephyra.presentation.core.util.LocalUiPreferences
-import ephyra.presentation.core.util.collectAsState
+import ephyra.presentation.designsystem.util.LocalUiPreferences
+import ephyra.presentation.designsystem.util.collectAsState
 
 @Composable
 fun EphyraTheme(

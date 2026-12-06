@@ -60,7 +60,7 @@ import ephyra.feature.reader.viewer.pager.PagerViewer
 import ephyra.feature.reader.viewer.webtoon.ComposeWebtoonReader
 import ephyra.feature.reader.viewer.webtoon.WebtoonViewer
 import ephyra.presentation.core.theme.MotionTokens
-import ephyra.presentation.core.util.collectAsState
+import ephyra.presentation.designsystem.util.collectAsState
 import eu.kanade.tachiyomi.source.online.HttpSource
 
 /**

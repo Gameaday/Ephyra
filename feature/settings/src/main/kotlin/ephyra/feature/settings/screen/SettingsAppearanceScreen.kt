@@ -20,9 +20,9 @@ import ephyra.feature.settings.ui.widget.AppThemePreferenceWidget
 import ephyra.presentation.core.i18n.stringResource
 import ephyra.presentation.core.ui.navigation.LocalNavController
 import ephyra.presentation.core.ui.navigation.ScreenRoutes
-import ephyra.presentation.core.util.collectAsState
 import ephyra.presentation.core.util.system.setAppCompatDelegateThemeMode
 import ephyra.presentation.core.util.system.toast
+import ephyra.presentation.designsystem.util.collectAsState
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableMap
 import java.time.LocalDate

@@ -15,8 +15,8 @@ import ephyra.feature.settings.ui.SearchableSettings
 import ephyra.presentation.core.i18n.stringResource
 import ephyra.presentation.core.ui.navigation.LocalNavController
 import ephyra.presentation.core.ui.navigation.ScreenRoutes
-import ephyra.presentation.core.util.collectAsState
 import ephyra.presentation.core.util.system.AuthenticatorUtil.authenticate
+import ephyra.presentation.designsystem.util.collectAsState
 import kotlinx.collections.immutable.persistentListOf
 
 object SettingsBrowseScreen : SearchableSettings {

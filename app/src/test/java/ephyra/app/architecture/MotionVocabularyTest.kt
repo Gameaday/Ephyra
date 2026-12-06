@@ -49,7 +49,7 @@ class MotionVocabularyTest {
         throw AssertionError("repository root (settings.gradle.kts) not found")
     }
 
-    private val motion = "presentation-core/src/main/java/ephyra/presentation/core/theme/MotionTokens.kt"
+    private val motion = "presentation-designsystem/src/main/java/ephyra/presentation/core/theme/MotionTokens.kt"
 
     /**
      * Every public member declaration in MotionTokens.kt with the source up to the next declaration

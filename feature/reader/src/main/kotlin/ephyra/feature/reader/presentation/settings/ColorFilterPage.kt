@@ -18,7 +18,7 @@ import ephyra.presentation.core.components.CheckboxItem
 import ephyra.presentation.core.components.SettingsChipRow
 import ephyra.presentation.core.components.SliderItem
 import ephyra.presentation.core.i18n.stringResource
-import ephyra.presentation.core.util.collectAsState
+import ephyra.presentation.designsystem.util.collectAsState
 import kotlinx.coroutines.launch
 
 @Composable

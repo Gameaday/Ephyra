@@ -38,8 +38,8 @@ import ephyra.presentation.core.ui.AppInfo
 import ephyra.presentation.core.ui.navigation.LocalNavController
 import ephyra.presentation.core.ui.navigation.ScreenRoutes
 import ephyra.presentation.core.util.CrashLogUtil
-import ephyra.presentation.core.util.collectAsState
 import ephyra.presentation.core.util.system.toast
+import ephyra.presentation.designsystem.util.collectAsState
 import eu.kanade.tachiyomi.network.NetworkHelper
 import eu.kanade.tachiyomi.network.NetworkPreferences
 import eu.kanade.tachiyomi.network.PREF_DOH_360

@@ -5,9 +5,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import ephyra.feature.settings.ui.widget.AppThemeModePreferenceWidget
 import ephyra.feature.settings.ui.widget.AppThemePreferenceWidget
-import ephyra.presentation.core.util.LocalUiPreferences
-import ephyra.presentation.core.util.collectAsState
 import ephyra.presentation.core.util.system.setAppCompatDelegateThemeMode
+import ephyra.presentation.designsystem.util.LocalUiPreferences
+import ephyra.presentation.designsystem.util.collectAsState
 
 internal class ThemeStep : OnboardingStep {
 

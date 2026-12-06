@@ -13,8 +13,8 @@ import ephyra.feature.settings.ui.Preference
 import ephyra.feature.settings.ui.SearchableSettings
 import ephyra.presentation.core.i18n.pluralStringResource
 import ephyra.presentation.core.i18n.stringResource
-import ephyra.presentation.core.util.collectAsState
 import ephyra.presentation.core.util.system.hasDisplayCutout
+import ephyra.presentation.designsystem.util.collectAsState
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.persistentMapOf
 import kotlinx.collections.immutable.toImmutableMap

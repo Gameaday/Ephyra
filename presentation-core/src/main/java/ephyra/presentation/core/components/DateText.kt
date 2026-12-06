@@ -29,7 +29,7 @@ fun relativeDateText(
 ): String {
     val context = LocalContext.current
 
-    val preferences = ephyra.presentation.core.util.LocalUiPreferences.current
+    val preferences = ephyra.presentation.designsystem.util.LocalUiPreferences.current
 
     val relativeTime = remember {
         preferences.relativeTime().getSync()

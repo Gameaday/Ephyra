@@ -32,6 +32,7 @@ kotlin {
 
 dependencies {
     // Internal Layers
+    api(projects.presentationDesignsystem)
     api(projects.core.common)
     api(projects.core.domain)
     api(projects.core.data)

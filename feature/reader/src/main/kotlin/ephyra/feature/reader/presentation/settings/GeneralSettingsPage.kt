@@ -14,8 +14,8 @@ import ephyra.presentation.core.components.SettingsChipRow
 import ephyra.presentation.core.components.SliderItem
 import ephyra.presentation.core.i18n.pluralStringResource
 import ephyra.presentation.core.i18n.stringResource
-import ephyra.presentation.core.util.collectAsState
 import ephyra.presentation.core.util.system.hasDisplayCutout
+import ephyra.presentation.designsystem.util.collectAsState
 
 private val themes = listOf(
     ephyra.app.core.common.R.string.black_background to 1,

@@ -59,8 +59,8 @@ import ephyra.presentation.core.components.material.Slider
 import ephyra.presentation.core.components.material.padding
 import ephyra.presentation.core.i18n.stringResource
 import ephyra.presentation.core.theme.header
-import ephyra.presentation.core.util.collectAsState
 import ephyra.presentation.core.util.secondaryItemAlpha
+import ephyra.presentation.designsystem.util.collectAsState
 import kotlinx.coroutines.launch
 
 object SettingsItemsPaddings {

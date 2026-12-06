@@ -33,7 +33,7 @@ import ephyra.feature.settings.ui.widget.TitleFontSize
 import ephyra.feature.settings.ui.widget.TrackingPreferenceWidget
 import ephyra.presentation.core.components.BaseSliderItem
 import ephyra.presentation.core.theme.MotionTokens
-import ephyra.presentation.core.util.collectAsState
+import ephyra.presentation.designsystem.util.collectAsState
 import kotlinx.coroutines.launch
 
 val LocalPreferenceHighlighted = compositionLocalOf(structuralEqualityPolicy()) { false }

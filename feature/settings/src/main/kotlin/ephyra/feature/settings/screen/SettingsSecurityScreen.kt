@@ -15,10 +15,10 @@ import ephyra.feature.settings.ui.SearchableSettings
 import ephyra.presentation.core.i18n.pluralStringResource
 import ephyra.presentation.core.i18n.stringResource
 import ephyra.presentation.core.ui.AppInfo
-import ephyra.presentation.core.util.collectAsState
 import ephyra.presentation.core.util.system.AuthenticatorUtil.authenticate
 import ephyra.presentation.core.util.system.AuthenticatorUtil.isAuthenticationSupported
 import ephyra.presentation.core.util.system.toast
+import ephyra.presentation.designsystem.util.collectAsState
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableMap
 

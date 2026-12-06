@@ -100,7 +100,7 @@ class MotionConsistencyTest {
         "feature/browse/src/main/kotlin/ephyra/feature/browse/BrowseFeatureApi.kt"
     private val mangaFeatureApi =
         "feature/manga/src/main/kotlin/ephyra/feature/manga/MangaFeatureApi.kt"
-    private val motion = "presentation-core/src/main/java/ephyra/presentation/core/theme/MotionTokens.kt"
+    private val motion = "presentation-designsystem/src/main/java/ephyra/presentation/core/theme/MotionTokens.kt"
     private val motionPolicy =
         "core/domain/src/main/java/ephyra/domain/navigation/motion/MotionPolicy.kt"
     private val historyItem =

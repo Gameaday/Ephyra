@@ -12,7 +12,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import ephyra.domain.reader.service.ReaderPreferences
-import ephyra.presentation.core.util.collectAsState
+import ephyra.presentation.designsystem.util.collectAsState
 import kotlinx.coroutines.delay
 import kotlin.time.Duration.Companion.milliseconds
 

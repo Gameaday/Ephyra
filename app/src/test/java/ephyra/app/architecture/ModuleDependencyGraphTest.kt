@@ -505,6 +505,7 @@ class ModuleDependencyGraphTest {
          */
         val DESIGN_SYSTEM_MODULES = setOf(
             ":feature:settings-ui",
+            ":presentation-designsystem",
         )
 
         /**
