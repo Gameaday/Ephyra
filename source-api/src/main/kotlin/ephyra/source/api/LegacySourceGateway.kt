@@ -8,6 +8,7 @@ import eu.kanade.tachiyomi.source.model.MangasPage
 import eu.kanade.tachiyomi.source.model.Page
 import eu.kanade.tachiyomi.source.model.SChapter
 import eu.kanade.tachiyomi.source.model.SManga
+import eu.kanade.tachiyomi.source.online.HttpSource
 import kotlinx.coroutines.CancellationException
 import java.io.IOException
 
@@ -17,7 +18,7 @@ import java.io.IOException
  * Legacy DTOs are intentionally confined to this class. New callers receive only the target
  * [SourceGateway] contract. Remove this bridge after all product callers use native gateways.
  */
-class LegacySourceGateway(
+data class LegacySourceGateway(
     val delegate: Source,
 ) : SourceGateway {
     override val descriptor: SourceDescriptor = SourceDescriptor(
@@ -39,6 +40,8 @@ class LegacySourceGateway(
         compatibilityLevel = SourceCompatibilityLevel.LEGACY,
         contentTypes = setOf(ContentType.MANGA),
         sourceTypeName = delegate.javaClass.name,
+        language = delegate.lang.ifBlank { null },
+        baseUrl = (delegate as? HttpSource)?.baseUrl,
     )
 
     override suspend fun search(request: SourceSearchRequest): SourceResult<SourcePage<SourceContentItem>> {

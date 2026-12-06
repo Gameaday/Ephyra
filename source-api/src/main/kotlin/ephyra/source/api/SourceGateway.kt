@@ -92,6 +92,21 @@ data class SourceDescriptor(
      * so it is carried here. Null for a native gateway, which no legacy tracker accepts.
      */
     val sourceTypeName: String? = null,
+    /**
+     * The source's language code (e.g. "en"), or null when it declares none.
+     *
+     * The extension source listing and the migration UI group/label by language; that
+     * was read from the legacy `Source.lang`, which the gateway otherwise hides.
+     */
+    val language: String? = null,
+    /**
+     * The source's own base URL, when it has one (online sources only).
+     *
+     * Null for local/offline sources. Distinct from [homeUrl]: this is the API base the
+     * source builds requests against, which the extension-details and diagnostics surfaces
+     * show; it was read from the legacy `HttpSource.baseUrl`.
+     */
+    val baseUrl: String? = null,
 ) {
     init {
         require(displayName.isNotBlank()) { "Source display name must not be blank" }
