@@ -60,9 +60,13 @@ updates stacked by series, covers interned per series.
 
 Next, in order:
 
-1. **Finish the UI model layer** on library and manga (history is done).
-2. **Design‑system split** in `presentation-core`.
-3. **Re‑theme** — needs device verification.
+1. ~~Finish the UI model layer~~ - done (library, manga; history already done).
+2. ~~Design-system split~~ - done: theme, icons, colour palettes, i18n and tokens now live in the
+   :presentation-designsystem leaf; the shared-UI components stay in presentation-core
+   (ADR-0005: shared UI grouped by responsibility, not the design system).
+3. **Re-theme** - needs device verification.
+4. **P0 ABI quarantine** - replace the remaining eu.kanade.tachiyomi.source.* types in
+   core:domain (SManga/SChapter, Source family, FilterList); device-independent.
 
 ### Coverage — measured, not assumed
 
