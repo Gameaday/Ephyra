@@ -21,7 +21,6 @@ import ephyra.feature.reader.model.ViewerChapters
 import ephyra.feature.reader.viewer.ChapterPositionTracker
 import ephyra.feature.reader.viewer.Viewer
 import ephyra.feature.reader.viewer.calculateChapterGap
-import eu.kanade.tachiyomi.source.model.Page
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.MainScope

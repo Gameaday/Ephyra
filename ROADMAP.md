@@ -70,11 +70,13 @@ Next, in order:
    `eu.kanade.tachiyomi.source.*`). The `Source`/`SManga`/`StubSource`/`FilterList`/`Filter`
    vocabulary is confined to `:source-api` (ABI home), `:source-bridge` (conversion), and the app's
    legacy source manager. The filter model is now a domain-native immutable `DomainFilter` tree.
-5. **Page (task D)** - the next quarantine target. The download path is already immutable
-   (`DownloadPage`, copy-on-write); the remaining legacy `Page` usage is the reader/loader pipeline
-   (`Downloader`, `HttpPageLoader`, `PagerViewer`, `ZoomableMangaPage`, `ComposeWebtoonReader`),
-   which is the extension-facing source DTO. Migrating it is a focused reader-pipeline effort, not a
-   mechanical swap.
+5. ~~Page (task D)~~ - verified done at the domain level: **no `core:domain` file imports
+   `eu.kanade.tachiyomi.source.*`** (ratchet 0). The domain download path uses immutable
+   `DownloadPage` (copy-on-write `updatePage`, derived `progressFlow`) and the cache uses
+   `CachedPage`; the reader has its own `ReaderPage`. The remaining legacy `Page` usage is the
+   extension-facing source boundary (`Downloader`, `HttpPageLoader`, `source-bridge`,
+   `source-local`) - layers the quarantine deliberately allows. The earlier "39 files / download
+   progress-state decision pending" note was stale (the download path is already immutable).
 
 ### Coverage — measured, not assumed
 

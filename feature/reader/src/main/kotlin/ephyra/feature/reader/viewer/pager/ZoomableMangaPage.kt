@@ -78,7 +78,6 @@ import ephyra.feature.reader.viewer.webtoon.RateLimitedRetry
 import ephyra.feature.reader.viewer.webtoon.isRateLimitError
 import ephyra.feature.reader.viewer.zoom.ZoomPolicy
 import ephyra.presentation.core.data.coil.cropBorders
-import eu.kanade.tachiyomi.source.model.Page
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
