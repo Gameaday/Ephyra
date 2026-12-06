@@ -35,14 +35,16 @@ class GetAvailableSources @Inject constructor(
             val disabledSources = sourcePreferences.disabledSources().get()
             for (ext in extensions) {
                 val primarySource =
-                    ext.sources.firstOrNull { it is eu.kanade.tachiyomi.source.CatalogueSource }
+                    ext.sources.firstOrNull {
+                        it.descriptor.capabilities.contains(ephyra.source.api.SourceCapability.CATALOG)
+                    }
                         ?: ext.sources.firstOrNull()
-                val isEnabled = ext.sources.any { it.id.toString() !in disabledSources }
+                val isEnabled = ext.sources.any { (it.descriptor.legacyId ?: 0L).toString() !in disabledSources }
                 unifiedSources.add(
                     UnifiedSource(
-                        id = primarySource?.id ?: ext.pkgName.hashCode().toLong(),
+                        id = primarySource?.descriptor?.legacyId ?: ext.pkgName.hashCode().toLong(),
                         name = ext.name,
-                        baseUrl = (primarySource as? eu.kanade.tachiyomi.source.online.HttpSource)?.baseUrl ?: "",
+                        baseUrl = primarySource?.descriptor?.baseUrl ?: "",
                         sourceType = SourceType.REMOTE_EXTENSION,
                         enabled = isEnabled,
                         extensionId = ext.pkgName,
@@ -56,14 +58,14 @@ class GetAvailableSources @Inject constructor(
             val extensionSourceIds = buildSet {
                 for (ext in extensions) {
                     for (src in ext.sources) {
-                        add(src.id)
+                        add(src.descriptor.legacyId ?: 0L)
                     }
                 }
             }
             val sourceIdToExtensionPkg = buildMap {
                 for (ext in extensions) {
                     for (src in ext.sources) {
-                        put(src.id, ext.pkgName)
+                        put(src.descriptor.legacyId ?: 0L, ext.pkgName)
                     }
                 }
             }

@@ -1,0 +1,10 @@
+refactor(domain): delete the dead ApiSource filter helpers (ratchet 7 -> 6)
+
+SourceExtensions.kt's ApiSource.isLocal() and ApiSource.isLocalOrStub()
+had zero callers (every isLocal() call is on Manga or the domain Source;
+features use presentation-core's SourceGateway.isLocalOrStub). Deleting
+them removes the last eu.kanade.tachiyomi.source import from the file.
+
+DomainLegacyImportGateTest declared set drops SourceExtensions.kt
+(7 -> 6). Verified: full :app compile + :core:domain tests + :app
+architecture gates green.

@@ -2,6 +2,7 @@ package ephyra.domain.source.registry
 
 import ephyra.domain.extension.model.Extension
 import ephyra.domain.extension.service.ExtensionManager
+import ephyra.source.api.LegacySourceGateway
 import eu.kanade.tachiyomi.source.online.HttpSource
 import io.kotest.matchers.collections.shouldHaveSize
 import io.kotest.matchers.shouldBe
@@ -46,7 +47,7 @@ class SourceRegistryTest {
             lang = "en",
             isNsfw = false,
             pkgFactory = null,
-            sources = sources.toList(),
+            sources = sources.toList().map { LegacySourceGateway(it) },
             icon = null,
             isShared = false,
         )

@@ -6,6 +6,7 @@ import ephyra.domain.source.model.StubSource
 import ephyra.domain.source.registry.SourceEntryResolution
 import ephyra.domain.source.registry.SourceRegistry
 import ephyra.domain.source.service.SourceManager
+import ephyra.source.api.LegacySourceGateway
 import ephyra.source.api.SourceGateway
 import eu.kanade.tachiyomi.source.Source
 import io.kotest.matchers.shouldBe
@@ -77,7 +78,7 @@ class SourceResolutionDiagnosticsTest {
             lang = "en",
             isNsfw = false,
             pkgFactory = null,
-            sources = legacySources,
+            sources = legacySources.map { LegacySourceGateway(it) },
             icon = null,
             isShared = false,
         )

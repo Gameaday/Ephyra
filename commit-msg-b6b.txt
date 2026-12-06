@@ -1,0 +1,17 @@
+refactor(domain): migrate UnifiedSearchEngine and search onto SourceGateway
+
+B6 stage 2: the domain search engine and the browse/migration search
+screens no longer touch the legacy CatalogueSource. searchSource and
+matchSource take SourceGateway; results map through the existing
+SourceContentItem.toDomainManga(); the fan-out flows and their result
+types carry SourceGateway. The SearchViewModel/GlobalSearchViewModel
+state is keyed by SourceGateway (now value-equal), and the
+browse/migration callers, GlobalSearchCache and the search UI read
+identity through descriptor.legacyId/displayName/language.
+
+The domain ABI ratchet shrinks by one (DomainLegacyImportGateTest
+declared set 8 -> 7): UnifiedSearchEngine.kt no longer imports
+eu.kanade.tachiyomi.source.
+
+Verified: full :app compile + :core:domain + :feature:browse tests +
+:app architecture gates green.

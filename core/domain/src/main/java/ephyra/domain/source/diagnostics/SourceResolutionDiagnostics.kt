@@ -67,7 +67,7 @@ class SourceResolutionDiagnostics @Inject constructor(
                     pkgName = extension.pkgName,
                     name = extension.name,
                     versionName = extension.versionName,
-                    sourceIds = extension.sources.map { it.id },
+                    sourceIds = extension.sources.map { it.descriptor.legacyId ?: 0L },
                 )
             },
         )

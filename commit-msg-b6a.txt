@@ -1,0 +1,14 @@
+refactor(source-api): gateway value equality + language/baseUrl on the descriptor
+
+Foundational step for the B6 search/extension migration (unblocks using
+SourceGateway as a state key and exposes the identity fields the extension
+and migration surfaces read).
+
+- LegacySourceGateway is now a data class, so it has value equality by the
+  wrapped delegate (the SearchViewModel state is keyed by source; a plain
+  class's identity equality would break per-source result tracking).
+- SourceDescriptor gains language (from Source.lang) and baseUrl (from
+  HttpSource.baseUrl; online sources only), which the extension-source
+  listing, migration UI and diagnostics read from the legacy types today.
+
+Behaviour-preserving: :source-api tests + full :app compile green.

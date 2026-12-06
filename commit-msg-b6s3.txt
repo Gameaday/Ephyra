@@ -1,0 +1,21 @@
+﻿B6: Extension.Installed.sources onto SourceGateway (ratchet 6 -> 3)
+
+Stage 3 of the source-ABI ratchet. Extension.Installed.sources is now
+List<SourceGateway> instead of List<Source>: ExtensionLoader wraps each loaded
+source in LegacySourceGateway at construction, and AndroidSourceManager (the
+legacy bridge) unwraps .delegate back to the raw Source for its fleet map.
+
+Every consumer moves to the descriptor: SourceRegistry, SourceResolutionDiagnostics,
+GetExtensionSources, GetAvailableSources, ExtensionManager, and the browse
+extension-details/extensions screens read displayName/language/baseUrl/legacyId
+(and capabilities for the catalogue check) instead of the raw Source fields;
+the ConfigurableSource probe casts through LegacySourceGateway.delegate.
+
+DomainLegacyImportGateTest ratchet 6 -> 3: Extension, GetExtensionSources and
+SourceRegistry dropped off (SourceRegistry's now-unused HttpSource import removed);
+only SManga, SourceFilter and StubSource remain.
+
+Validated: :app:compileDebugKotlin; :core:domain:testDebugUnitTest (GetAvailableSources,
+SourceResolutionDiagnostics, SourceRegistry, ReconcileSourceRegistry) and the
+DomainLegacyImportGateTest; :feature:browse ExtensionDetails/Extensions ViewModel
+tests; spotless.

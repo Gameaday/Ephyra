@@ -1,0 +1,18 @@
+refactor(domain): migrate the enhanced-tracker surface off the source ABI
+
+The EnhancedTracker service and its callers took the legacy Source type, so
+core:domain still imported eu.kanade.tachiyomi.source.Source. The trackers
+only need the concrete extension class name (accept() matches on it), which
+the SourceGateway interface abstracts away.
+
+Expose that identity on the contract instead of leaking the legacy type:
+SourceDescriptor gains sourceTypeName (populated by LegacySourceGateway from
+delegate.javaClass.name; null for native gateways). EnhancedTracker,
+AddTracks.bindEnhancedTrackers and the Jellyfin/Kavita/Komga/Suwayomi
+implementations now take SourceGateway; MigrateMangaUseCase and the browse/
+history/manga callers pass the gateway they already hold, keeping the
+"legacy sources only" guard.
+
+The domain ABI ratchet shrinks by two (DomainLegacyImportGateTest declared
+set 10 -> 8). Verified: full :app compile + module tests + architecture
+gates green.

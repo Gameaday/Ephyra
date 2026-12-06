@@ -82,7 +82,7 @@ class ExtensionManager(
         .map { extMap ->
             buildMap {
                 extMap.values.forEach { ext ->
-                    ext.sources.forEach { src -> put(src.id, ext.pkgName) }
+                    ext.sources.forEach { src -> put(src.descriptor.legacyId ?: 0L, ext.pkgName) }
                 }
             }
         }

@@ -85,8 +85,9 @@ internal class AndroidSourceManager(
                 extensions.forEach { extension ->
                     try {
                         extension.sources.forEach {
-                            mutableMap[it.id] = it
-                            registerStubSource(StubSource.from(it))
+                            val legacy = it as ephyra.source.api.LegacySourceGateway
+                            mutableMap[legacy.delegate.id] = legacy.delegate
+                            registerStubSource(StubSource.from(legacy.delegate))
                         }
                     } catch (e: Throwable) {
                         android.util.Log.e(

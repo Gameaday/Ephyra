@@ -8,9 +8,10 @@ import java.io.File
 /**
  * Ratchets the extension-ABI quarantine in `core:domain` (ROADMAP.md, "Architecture quarantine").
  *
- * The domain must not import the source ABI, `eu.kanade.tachiyomi.source.*`. Ten files still
- * do, because they are the legacy compatibility surface whose product migration the owner
- * deferred by decision (ledger B6, 2026-11-08: the extension fleet is the content carrier).
+ * The domain must not import the source ABI, `eu.kanade.tachiyomi.source.*`. Three files still do,
+ * because they are the legacy compatibility surface whose product migration the owner deferred by
+ * decision (ledger B6, 2026-11-08: the extension fleet is the content carrier). The extension and
+ * registry surface has since migrated to SourceGateway, shrinking the set from ten to three.
  * This gate freezes that set: a NEW source-ABI import anywhere in domain fails the build, and
  * migrating a declared file forces its removal here, so the list can only shrink.
  *
@@ -78,15 +79,13 @@ class DomainLegacyImportGateTest {
     }
 
     private companion object {
-        /** The ten files the quarantine has not yet reached; each names why it remains. */
+        /** The three files the quarantine has not yet reached; each names why it remains. */
         val DECLARED_DOMAIN_LEGACY_FILES = setOf(
-            // Source family: the extension/registry surface that consumes the legacy fleet.
-            // (The enhanced-tracker surface migrated to SourceGateway; the ratchet shrank by two.)
-            "core/domain/src/main/java/ephyra/domain/extension/interactor/GetExtensionSources.kt",
-            "core/domain/src/main/java/ephyra/domain/extension/model/Extension.kt",
+            // Source family: the remaining legacy bridges that still name an `eu.kanade.tachiyomi.source`
+            // type. The extension/registry surface migrated to SourceGateway (Extension,
+            // GetExtensionSources, SourceRegistry dropped off); only these remain.
             "core/domain/src/main/java/ephyra/domain/source/model/SourceFilter.kt",
             "core/domain/src/main/java/ephyra/domain/source/model/StubSource.kt",
-            "core/domain/src/main/java/ephyra/domain/source/registry/SourceRegistry.kt",
             // SManga inbound bridge for the deferred legacy search path (moves with UnifiedSearchEngine).
             "core/domain/src/main/java/ephyra/domain/manga/model/SManga.kt",
         )

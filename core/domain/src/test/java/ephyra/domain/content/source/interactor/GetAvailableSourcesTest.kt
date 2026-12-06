@@ -7,6 +7,7 @@ import ephyra.domain.extension.service.ExtensionManager
 import ephyra.domain.source.model.StubSource
 import ephyra.domain.source.service.SourceManager
 import ephyra.domain.source.service.SourcePreferences
+import ephyra.source.api.LegacySourceGateway
 import ephyra.source.api.SourceCapability
 import ephyra.source.api.SourceGateway
 import ephyra.source.api.SourceKind
@@ -120,7 +121,7 @@ class GetAvailableSourcesTest {
         val subSources = (1..60).map { idx ->
             TestSourceGateway(testId = 1000L + idx, testName = "MangaDex ($idx)")
         }
-        val legacySubSources = subSources.map { toLegacySource(it) }
+        val legacySubSources = subSources.map { LegacySourceGateway(toLegacySource(it)) }
 
         val extension = Extension.Installed(
             name = "MangaDex",
@@ -158,7 +159,7 @@ class GetAvailableSourcesTest {
         val subSources = (1..60).map { idx ->
             TestSourceGateway(testId = 2000L + idx, testName = "MangaDex ($idx)")
         }
-        val legacySubSources = subSources.map { toLegacySource(it) }
+        val legacySubSources = subSources.map { LegacySourceGateway(toLegacySource(it)) }
 
         val extension = Extension.Installed(
             name = "MangaDex",

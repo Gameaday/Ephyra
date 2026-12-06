@@ -1,0 +1,8 @@
+docs(roadmap): mark the design-system split complete
+
+The design system (theme, icons, colour palettes, i18n, tokens) is fully
+extracted into :presentation-designsystem. The shared-UI components stay
+in presentation-core per ADR-0005; forcing them into the leaf would need
+an R/namespace migration that moves most of the module without improving
+the boundary. Record the boundary conclusion in the ledger (B-079) and
+point the roadmap at the P0 ABI quarantine next.

@@ -424,7 +424,7 @@ class ExtensionLoader(
             libVersion = libVersion,
             lang = lang,
             isNsfw = isNsfw,
-            sources = sources,
+            sources = sources.map { ephyra.source.api.LegacySourceGateway(it) },
             pkgFactory = metaData.getString(METADATA_SOURCE_FACTORY),
             icon = appInfo.loadIcon(pkgManager),
             isShared = extensionInfo.isShared,

@@ -194,7 +194,7 @@ private fun ExtensionDetails(
 
         items(
             items = sources,
-            key = { it.source.id },
+            key = { it.source.descriptor.legacyId ?: 0L },
             contentType = { "source" },
         ) { source ->
             SourceSwitchPreference(
@@ -434,21 +434,21 @@ private fun SourceSwitchPreference(
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .clickable { onClickSource(source.source.id) }
+            .clickable { onClickSource(source.source.descriptor.legacyId ?: 0L) }
             .padding(horizontal = 16.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(
             text = if (source.labelAsName) {
-                source.source.toString()
+                source.source.descriptor.displayName
             } else {
-                LocaleHelper.getSourceDisplayName(source.source.lang, context)
+                LocaleHelper.getSourceDisplayName(source.source.descriptor.language, context)
             },
             modifier = Modifier.weight(1f),
             style = MaterialTheme.typography.bodyLarge,
         )
-        if (source.source is ConfigurableSource) {
-            IconButton(onClick = { onClickSourcePreferences(source.source.id) }) {
+        if ((source.source as? ephyra.source.api.LegacySourceGateway)?.delegate is ConfigurableSource) {
+            IconButton(onClick = { onClickSourcePreferences(source.source.descriptor.legacyId ?: 0L) }) {
                 Icon(
                     imageVector = Icons.Outlined.Settings,
                     contentDescription = stringResource(ephyra.app.core.common.R.string.label_settings),

@@ -77,8 +77,11 @@ class ExtensionDetailsViewModel @AssistedInject constructor(
                                 compareBy(
                                     { !it.enabled },
                                     { item ->
-                                        item.source.name.takeIf { item.labelAsName }
-                                            ?: LocaleHelper.getSourceDisplayName(item.source.lang, context).lowercase()
+                                        item.source.descriptor.displayName.takeIf { item.labelAsName }
+                                            ?: LocaleHelper.getSourceDisplayName(
+                                                item.source.descriptor.language,
+                                                context,
+                                            ).lowercase()
                                     },
                                 ),
                             )
@@ -146,7 +149,7 @@ class ExtensionDetailsViewModel @AssistedInject constructor(
     }
 
     private fun toggleSources(enable: Boolean) {
-        val sourceIds = state.value.extension?.sources?.map { it.id } ?: return
+        val sourceIds = state.value.extension?.sources?.map { it.descriptor.legacyId ?: 0L } ?: return
         viewModelScope.launch {
             toggleSource.await(sourceIds, enable)
         }

@@ -1,0 +1,24 @@
+refactor(manga): complete the UI-model layer - chapters and duplicates carry items
+
+Finish the manga UI-model layer so the presentation surface exchanges only
+domain-free value snapshots. ChapterList.Item and the chapter events carry
+ChapterUiItem; the duplicate dialog carries the new DuplicateMangaUiItem
+(a value snapshot with a pure MangaWithChapterCount.toUiItem() mapper,
+chapterCount narrowed Long -> Int); ShowMigrateDialog and
+MarkPreviousChapterRead take items.
+
+The ViewModel is the single adapter. It resolves ChapterUiItem back to the
+domain Chapter through its domainChapters map (the HistoryUiItem/LibraryItem
+precedent) and exposes domainChapter(id) for the screen's navigation, so no
+domain type crosses the composable boundary.
+
+Consumers are adapted at the boundary: feature:browse and feature:history
+map their domain duplicates to UI items for the shared DuplicateMangaDialog
+and resolve the domain current back by id. The LibrarySeriesTransitionTest
+cover-key gate now recognizes manga.cover (the MangaUiItem snapshot) instead
+of asMangaCover(), preserving the same-type Coil-key invariant that prevents
+the series-page cover flicker.
+
+MangaUiItemTest and MangaViewModelTest are extended. The full local
+CI-equivalent gate is green: spotlessCheck, testDebugUnitTest
+(--max-workers=2) across all modules, and :app:assembleDebugAndroidTest.

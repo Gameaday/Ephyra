@@ -2,7 +2,6 @@ package ephyra.domain.source.registry
 
 import ephyra.domain.extension.model.Extension
 import ephyra.domain.extension.service.ExtensionManager
-import eu.kanade.tachiyomi.source.online.HttpSource
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 import javax.inject.Inject
@@ -59,11 +58,11 @@ class SourceRegistry @Inject constructor(
         extensions.forEach { extension ->
             extension.sources.forEach { source ->
                 byId.putIfAbsent(
-                    source.id,
+                    source.descriptor.legacyId ?: 0L,
                     SourceRegistration(
-                        id = source.id,
-                        displayName = source.name,
-                        origin = (source as? HttpSource)?.baseUrl?.let { SourceOriginPolicy.canonicalize(it) },
+                        id = source.descriptor.legacyId ?: 0L,
+                        displayName = source.descriptor.displayName,
+                        origin = source.descriptor.baseUrl?.let { SourceOriginPolicy.canonicalize(it) },
                         availability = SourceAvailability.AVAILABLE,
                         extensionPkgName = extension.pkgName,
                     ),

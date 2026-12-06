@@ -153,7 +153,7 @@ fun ExtensionScreen(
                     ext.name.contains(searchQuery, ignoreCase = true) ||
                         ext.pkgName.contains(searchQuery, ignoreCase = true) ||
                         ext.lang.contains(searchQuery, ignoreCase = true) ||
-                        ext.sources.any { it.name.contains(searchQuery, ignoreCase = true) }
+                        ext.sources.any { it.descriptor.displayName.contains(searchQuery, ignoreCase = true) }
                 }
             }
         }
