@@ -56,7 +56,8 @@ A modern Android app where:
 
 **Structural cleanup, then UI.** Done: CI green, UDF/dispatcher debt 0 with a gate,
 encoding corruption repaired and gated, dead code removed, library first‑paint latency fixed,
-updates stacked by series, covers interned per series.
+updates stacked by series, covers interned per series, and the `core:domain` source‑ABI
+quarantine (ratchet 10 → 0).
 
 Next, in order:
 
@@ -65,8 +66,15 @@ Next, in order:
    :presentation-designsystem leaf; the shared-UI components stay in presentation-core
    (ADR-0005: shared UI grouped by responsibility, not the design system).
 3. **Re-theme** - needs device verification.
-4. **P0 ABI quarantine** - replace the remaining eu.kanade.tachiyomi.source.* types in
-   core:domain (SManga/SChapter, Source family, FilterList); device-independent.
+4. ~~P0 ABI quarantine~~ - done: the `core:domain` source-ABI ratchet is **0** (no file imports
+   `eu.kanade.tachiyomi.source.*`). The `Source`/`SManga`/`StubSource`/`FilterList`/`Filter`
+   vocabulary is confined to `:source-api` (ABI home), `:source-bridge` (conversion), and the app's
+   legacy source manager. The filter model is now a domain-native immutable `DomainFilter` tree.
+5. **Page (task D)** - the next quarantine target. The download path is already immutable
+   (`DownloadPage`, copy-on-write); the remaining legacy `Page` usage is the reader/loader pipeline
+   (`Downloader`, `HttpPageLoader`, `PagerViewer`, `ZoomableMangaPage`, `ComposeWebtoonReader`),
+   which is the extension-facing source DTO. Migrating it is a focused reader-pipeline effort, not a
+   mechanical swap.
 
 ### Coverage — measured, not assumed
 
