@@ -41,7 +41,7 @@ fun unifiedSearchTab(
                 contentPadding = contentPadding,
                 getManga = { viewModel.getManga(it) },
                 onClickSource = {
-                    navController.navigate(Screen.BrowseSource(it.id, state.searchQuery))
+                    navController.navigate(Screen.BrowseSource(it.descriptor.legacyId ?: 0L, state.searchQuery))
                 },
                 onClickItem = { navController.navigate(Screen.MangaDetails(it.id, true)) },
                 onLongClickItem = { navController.navigate(Screen.MangaDetails(it.id, true)) },

@@ -18,10 +18,10 @@ import ephyra.domain.manga.model.toDomainManga
 import ephyra.domain.source.service.SourceManager
 import ephyra.domain.source.service.SourcePreferences
 import ephyra.presentation.core.udf.BaseUdfViewModel
-import ephyra.presentation.core.util.system.asCatalogueSource
 import ephyra.presentation.core.util.system.lang
 import ephyra.presentation.core.util.system.legacyId
 import ephyra.presentation.core.util.system.name
+import ephyra.source.api.LegacySourceGateway
 import ephyra.source.api.SourceGateway
 import eu.kanade.tachiyomi.source.CatalogueSource
 import kotlinx.collections.immutable.PersistentMap
@@ -74,13 +74,13 @@ abstract class SearchViewModel(
 
     protected var extensionFilter: String? = null
 
-    open val sortComparator = { map: Map<CatalogueSource, SearchItemResult> ->
+    open val sortComparator = { map: Map<SourceGateway, SearchItemResult> ->
         val sortKeys = HashMap<Long, String>((map.size / 0.75f + 1).toInt())
-        map.keys.forEach { sortKeys[it.id] = "${it.name.lowercase()} (${it.lang})" }
-        compareBy<CatalogueSource>(
+        map.keys.forEach { sortKeys[it.legacyId ?: 0L] = "${it.name.lowercase()} (${it.lang})" }
+        compareBy<SourceGateway>(
             { (map[it] as? SearchItemResult.Success)?.isEmpty ?: true },
-            { it.id !in pinnedSourceIds },
-            { sortKeys.getValue(it.id) },
+            { (it.legacyId ?: 0L) !in pinnedSourceIds },
+            { sortKeys.getValue(it.legacyId ?: 0L) },
         )
     }
 
@@ -103,21 +103,20 @@ abstract class SearchViewModel(
         }
     }
 
-    open fun getEnabledSources(): List<CatalogueSource> {
-        val filtered: List<CatalogueSource> = sourceManager.getCatalogueSources()
+    open fun getEnabledSources(): List<SourceGateway> {
+        val filtered: List<SourceGateway> = sourceManager.getCatalogueSources()
             .filter { it.lang in enabledLanguages && (it.legacyId ?: 0L) !in disabledSourceIds }
-            .mapNotNull { it.asCatalogueSource() }
         val sortKeys = HashMap<Long, String>((filtered.size / 0.75f + 1).toInt())
-        filtered.forEach { sortKeys[it.id] = "${it.name.lowercase()} (${it.lang})" }
+        filtered.forEach { sortKeys[it.legacyId ?: 0L] = "${it.name.lowercase()} (${it.lang})" }
         return filtered.sortedWith(
-            compareBy<CatalogueSource>(
-                { it.id !in pinnedSourceIds },
-                { sortKeys.getValue(it.id) },
+            compareBy<SourceGateway>(
+                { (it.legacyId ?: 0L) !in pinnedSourceIds },
+                { sortKeys.getValue(it.legacyId ?: 0L) },
             ),
         )
     }
 
-    private fun getSelectedSources(): List<CatalogueSource> {
+    private fun getSelectedSources(): List<SourceGateway> {
         val enabledSources = getEnabledSources()
 
         val filter = extensionFilter
@@ -125,13 +124,13 @@ abstract class SearchViewModel(
             return enabledSources
         }
 
-        val enabledIds = enabledSources.mapTo(HashSet(enabledSources.size)) { it.id }
-        val result = mutableListOf<CatalogueSource>()
+        val enabledIds = enabledSources.mapTo(HashSet(enabledSources.size)) { it.legacyId ?: 0L }
+        val result = mutableListOf<SourceGateway>()
         for (ext in extensionManager.installedExtensionsFlow.value) {
             if (ext.pkgName != filter) continue
             for (source in ext.sources) {
                 if (source is CatalogueSource && source.id in enabledIds) {
-                    result.add(source)
+                    result.add(LegacySourceGateway(source))
                 }
             }
         }
@@ -182,7 +181,7 @@ abstract class SearchViewModel(
         // case); only sources missing from the cached map go back to Loading and are
         // re-fetched.
         val cached = searchCache.get(query)
-        val itemsForSources: Map<CatalogueSource, SearchItemResult> = if (cached != null) {
+        val itemsForSources: Map<SourceGateway, SearchItemResult> = if (cached != null) {
             sources.associateWith { source ->
                 cached[source] ?: SearchItemResult.Loading
             }
@@ -230,13 +229,13 @@ abstract class SearchViewModel(
     }
 
     protected open suspend fun searchSource(
-        source: CatalogueSource,
+        source: SourceGateway,
         query: String,
     ): List<Manga> {
         return unifiedSearchEngine.searchSource(source, query)
     }
 
-    private fun updateItems(items: PersistentMap<CatalogueSource, SearchItemResult>) {
+    private fun updateItems(items: PersistentMap<SourceGateway, SearchItemResult>) {
         updateState {
             it.copy(
                 items = items
@@ -246,7 +245,7 @@ abstract class SearchViewModel(
         }
     }
 
-    private fun updateItem(source: CatalogueSource, result: SearchItemResult) {
+    private fun updateItem(source: SourceGateway, result: SearchItemResult) {
         val newItems = state.value.items.mutate {
             it[source] = result
         }
@@ -277,7 +276,7 @@ abstract class SearchViewModel(
         // set on every search (and on every suggestion-chip tap).
         val sourceFilter: SourceFilter = SourceFilter.All,
         val onlyShowHasResults: Boolean = false,
-        val items: PersistentMap<CatalogueSource, SearchItemResult> = persistentMapOf(),
+        val items: PersistentMap<SourceGateway, SearchItemResult> = persistentMapOf(),
         val dialog: Dialog? = null,
     ) {
         val progress: Int = items.count { it.value !is SearchItemResult.Loading }

@@ -40,6 +40,7 @@ data class LegacySourceGateway(
         compatibilityLevel = SourceCompatibilityLevel.LEGACY,
         contentTypes = setOf(ContentType.MANGA),
         sourceTypeName = delegate.javaClass.name,
+        legacyId = delegate.id,
         language = delegate.lang.ifBlank { null },
         baseUrl = (delegate as? HttpSource)?.baseUrl,
     )

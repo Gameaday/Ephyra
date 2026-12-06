@@ -30,7 +30,7 @@ import ephyra.feature.browse.source.globalsearch.SearchViewModel
 import ephyra.feature.browse.source.globalsearch.SourceFilter
 import ephyra.presentation.core.components.material.Scaffold
 import ephyra.presentation.core.screens.EmptyScreen
-import eu.kanade.tachiyomi.source.CatalogueSource
+import ephyra.source.api.SourceGateway
 
 @Composable
 fun GlobalSearchScreen(
@@ -41,7 +41,7 @@ fun GlobalSearchScreen(
     onChangeSearchFilter: (SourceFilter) -> Unit,
     onToggleResults: () -> Unit,
     getManga: @Composable (Manga) -> State<Manga>,
-    onClickSource: (CatalogueSource) -> Unit,
+    onClickSource: (SourceGateway) -> Unit,
     onClickItem: (Manga) -> Unit,
     onLongClickItem: (Manga) -> Unit,
     suggestions: List<String> = emptyList(),
@@ -132,10 +132,10 @@ internal fun GlobalSearchMergedBanner(mergedCount: Int) {
 
 @Composable
 internal fun GlobalSearchContent(
-    items: Map<CatalogueSource, SearchItemResult>,
+    items: Map<SourceGateway, SearchItemResult>,
     contentPadding: PaddingValues,
     getManga: @Composable (Manga) -> State<Manga>,
-    onClickSource: (CatalogueSource) -> Unit,
+    onClickSource: (SourceGateway) -> Unit,
     onClickItem: (Manga) -> Unit,
     onLongClickItem: (Manga) -> Unit,
     fromSourceId: Long? = null,
@@ -196,12 +196,14 @@ internal fun GlobalSearchContent(
             }
         }
         items.forEach { (source, result) ->
-            item(key = source.id, contentType = "search-result") {
+            item(key = source.descriptor.legacyId ?: 0L, contentType = "search-result") {
                 GlobalSearchResultItem(
                     title = fromSourceId?.let {
-                        "▶ ${source.name}".takeIf { source.id == fromSourceId }
-                    } ?: source.name,
-                    subtitle = LocaleHelper.getLocalizedDisplayName(source.lang),
+                        "▶ ${source.descriptor.displayName}".takeIf {
+                            (source.descriptor.legacyId ?: 0L) == fromSourceId
+                        }
+                    } ?: source.descriptor.displayName,
+                    subtitle = LocaleHelper.getLocalizedDisplayName(source.descriptor.language),
                     onClick = { onClickSource(source) },
                     modifier = Modifier.animateItem(),
                 ) {

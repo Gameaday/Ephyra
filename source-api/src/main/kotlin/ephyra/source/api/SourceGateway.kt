@@ -93,6 +93,15 @@ data class SourceDescriptor(
      */
     val sourceTypeName: String? = null,
     /**
+     * The legacy numeric source id, when this descriptor came from a legacy extension.
+     *
+     * Domain code cannot reach the presentation-core `legacyId` extension, and the
+     * `SourceId` string ("legacy:123") is not a Long; this carries the numeric id the
+     * domain's source comparisons (e.g. `manga.source == targetSource`) need. Null for a
+     * native gateway.
+     */
+    val legacyId: Long? = null,
+    /**
      * The source's language code (e.g. "en"), or null when it declares none.
      *
      * The extension source listing and the migration UI group/label by language; that

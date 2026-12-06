@@ -12,7 +12,7 @@ import ephyra.domain.manga.interactor.TitleNormalizer
 import ephyra.domain.manga.model.Manga
 import ephyra.domain.source.service.SourceManager
 import ephyra.domain.source.service.SourcePreferences
-import eu.kanade.tachiyomi.source.CatalogueSource
+import ephyra.source.api.SourceGateway
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.SharingStarted
@@ -137,9 +137,12 @@ class GlobalSearchViewModel @Inject constructor(
         }
     }
 
-    override fun getEnabledSources(): List<CatalogueSource> {
+    override fun getEnabledSources(): List<SourceGateway> {
         return super.getEnabledSources()
-            .filter { state.value.sourceFilter != SourceFilter.PinnedOnly || it.id in pinnedSourceIds }
+            .filter {
+                state.value.sourceFilter != SourceFilter.PinnedOnly ||
+                    (it.descriptor.legacyId ?: 0L) in pinnedSourceIds
+            }
     }
 
     private companion object {

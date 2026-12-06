@@ -1,11 +1,11 @@
 package ephyra.domain.manga.interactor
 
-import ephyra.core.common.extension.runExtensionCall
 import ephyra.domain.manga.model.Manga
 import ephyra.domain.manga.model.toDomainManga
-import ephyra.source.api.LegacySourceGateway
 import ephyra.source.api.SourceGateway
-import eu.kanade.tachiyomi.source.CatalogueSource
+import ephyra.source.api.SourcePage
+import ephyra.source.api.SourceResult
+import ephyra.source.api.SourceSearchRequest
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
@@ -15,6 +15,7 @@ import kotlinx.coroutines.flow.channelFlow
 import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withPermit
 import kotlinx.coroutines.withContext
+import java.io.IOException
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -46,20 +47,18 @@ class UnifiedSearchEngine @Inject constructor(
      * If the standard source search returns 0 results, attempts [SmartSourceSearchEngine.deepSearch] fallback.
      */
     suspend fun searchSource(
-        source: CatalogueSource,
+        source: SourceGateway,
         query: String,
         extraSearchParams: String? = null,
         dispatcher: CoroutineDispatcher = defaultDispatcher,
     ): List<Manga> {
-        val page = withContext(dispatcher) {
-            runExtensionCall(sourceName = source.name) {
-                source.getSearchManga(1, query, source.getFilterList())
-            }
+        val items = withContext(dispatcher) {
+            source.search(SourceSearchRequest(query = query)).itemsOrThrow()
         }
 
-        val seenUrls = HashSet<String>(page.mangas.size)
-        val domainMangas = page.mangas.mapNotNullTo(ArrayList(page.mangas.size)) { smanga ->
-            if (seenUrls.add(smanga.url)) smanga.toDomainManga(source.id) else null
+        val seenUrls = HashSet<String>(items.size)
+        val domainMangas = items.mapNotNullTo(ArrayList(items.size)) { item ->
+            if (seenUrls.add(item.url)) item.toDomainManga() else null
         }
         val titles = networkToLocalManga(domainMangas)
         if (titles.isNotEmpty()) {
@@ -68,9 +67,8 @@ class UnifiedSearchEngine @Inject constructor(
 
         // Deep search fallback: if standard search returned 0 results
         return try {
-            val gateway = LegacySourceGateway(source)
             val smartEngine = SmartSourceSearchEngine(extraSearchParams)
-            val smartMatch = smartEngine.deepSearch(gateway, query)
+            val smartMatch = smartEngine.deepSearch(source, query)
             if (smartMatch != null) {
                 networkToLocalManga(listOf(smartMatch))
             } else {
@@ -91,13 +89,14 @@ class UnifiedSearchEngine @Inject constructor(
      * Tier 4: Deep search fallback with cleaned tokens (if [deepSearchMode] is true).
      */
     suspend fun matchSource(
-        targetSource: CatalogueSource,
+        targetSource: SourceGateway,
         manga: Manga,
         deepSearchMode: Boolean = true,
         extraSearchParams: String? = null,
     ): MatchedSourceResult? {
+        val targetSourceId = targetSource.descriptor.legacyId ?: -1L
         // Tier 1: Zero-call canonical identity match
-        val canonicalMatch = findByCanonicalId(manga, targetSource.id)
+        val canonicalMatch = findByCanonicalId(manga, targetSourceId)
         if (canonicalMatch != null) {
             return MatchedSourceResult(
                 manga = canonicalMatch,
@@ -107,10 +106,9 @@ class UnifiedSearchEngine @Inject constructor(
         }
 
         // Tier 2 - 4: Multi-title smart search
-        val gateway = LegacySourceGateway(targetSource)
         val smartEngine = SmartSourceSearchEngine(extraSearchParams)
         val titleResult = smartEngine.multiTitleSearch(
-            gateway = gateway,
+            gateway = targetSource,
             primaryTitle = manga.title,
             alternativeTitles = manga.alternativeTitles,
             deepSearchFallback = deepSearchMode,
@@ -120,7 +118,7 @@ class UnifiedSearchEngine @Inject constructor(
 
         val matchedDomain = titleResult.first
         // Ignore self-matches on the same source
-        if (matchedDomain.url == manga.url && targetSource.id == manga.source) return null
+        if (matchedDomain.url == manga.url && targetSourceId == manga.source) return null
 
         val localManga = networkToLocalManga(matchedDomain)
         return MatchedSourceResult(
@@ -150,7 +148,7 @@ class UnifiedSearchEngine @Inject constructor(
      * Emits each source's [FanOutSearchResult] as soon as it completes.
      */
     fun fanOutSearchFlow(
-        sources: List<CatalogueSource>,
+        sources: List<SourceGateway>,
         query: String,
         concurrency: Int = 5,
         extraSearchParams: String? = null,
@@ -177,7 +175,7 @@ class UnifiedSearchEngine @Inject constructor(
      * Emits each source's [FanOutMatchResult] as soon as it completes.
      */
     fun fanOutMatchFlow(
-        sources: List<CatalogueSource>,
+        sources: List<SourceGateway>,
         manga: Manga,
         deepSearchMode: Boolean = true,
         concurrency: Int = 5,
@@ -203,6 +201,14 @@ class UnifiedSearchEngine @Inject constructor(
             }
         }
     }
+    private fun <T> SourceResult<SourcePage<T>>.itemsOrThrow(): List<T> = when (this) {
+        is SourceResult.Success -> value.items
+        is SourceResult.Empty -> emptyList()
+        is SourceResult.Unsupported -> emptyList()
+        is SourceResult.TransientFailure -> throw cause ?: IOException(message)
+        is SourceResult.PermanentFailure -> throw cause ?: IOException(message)
+        is SourceResult.RateLimited -> throw IOException("Rate limited")
+    }
 }
 
 data class MatchedSourceResult(
@@ -212,12 +218,12 @@ data class MatchedSourceResult(
 )
 
 sealed interface FanOutSearchResult {
-    data class Success(val source: CatalogueSource, val mangas: List<Manga>) : FanOutSearchResult
-    data class Error(val source: CatalogueSource, val error: Throwable) : FanOutSearchResult
+    data class Success(val source: SourceGateway, val mangas: List<Manga>) : FanOutSearchResult
+    data class Error(val source: SourceGateway, val error: Throwable) : FanOutSearchResult
 }
 
 sealed interface FanOutMatchResult {
-    data class Success(val source: CatalogueSource, val result: MatchedSourceResult) : FanOutMatchResult
-    data class NotFound(val source: CatalogueSource) : FanOutMatchResult
-    data class Error(val source: CatalogueSource, val error: Throwable) : FanOutMatchResult
+    data class Success(val source: SourceGateway, val result: MatchedSourceResult) : FanOutMatchResult
+    data class NotFound(val source: SourceGateway) : FanOutMatchResult
+    data class Error(val source: SourceGateway, val error: Throwable) : FanOutMatchResult
 }

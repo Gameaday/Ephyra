@@ -13,8 +13,7 @@ import ephyra.domain.source.service.SourcePreferences
 import ephyra.feature.browse.source.globalsearch.GlobalSearchCache
 import ephyra.feature.browse.source.globalsearch.SearchItemResult
 import ephyra.feature.browse.source.globalsearch.SearchViewModel
-import ephyra.presentation.core.util.system.asCatalogueSource
-import eu.kanade.tachiyomi.source.CatalogueSource
+import ephyra.source.api.SourceGateway
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.update
@@ -46,10 +45,10 @@ class MigrateSearchViewModel @Inject constructor(
     private val migrationSources by lazy { sourcePreferences.migrationSources().getSync() }
     private val migrationSourceRank by lazy { migrationSources.withIndex().associate { (i, id) -> id to i } }
 
-    override val sortComparator = { map: Map<CatalogueSource, SearchItemResult> ->
-        compareBy<CatalogueSource>(
+    override val sortComparator = { map: Map<SourceGateway, SearchItemResult> ->
+        compareBy<SourceGateway>(
             { (map[it] as? SearchItemResult.Success)?.isEmpty ?: true },
-            { migrationSourceRank.getOrDefault(it.id, Int.MAX_VALUE) },
+            { migrationSourceRank.getOrDefault(it.descriptor.legacyId ?: 0L, Int.MAX_VALUE) },
         )
     }
 
@@ -70,7 +69,7 @@ class MigrateSearchViewModel @Inject constructor(
         }
     }
 
-    override suspend fun searchSource(source: CatalogueSource, query: String): List<Manga> {
+    override suspend fun searchSource(source: SourceGateway, query: String): List<Manga> {
         val standardResults = super.searchSource(source, query)
         if (standardResults.isNotEmpty()) return standardResults
 
@@ -83,7 +82,7 @@ class MigrateSearchViewModel @Inject constructor(
         return if (match != null) listOf(match.manga) else emptyList()
     }
 
-    override fun getEnabledSources(): List<CatalogueSource> {
-        return migrationSources.mapNotNull { sourceManager.get(it)?.asCatalogueSource() }
+    override fun getEnabledSources(): List<SourceGateway> {
+        return migrationSources.mapNotNull { sourceManager.get(it) }
     }
 }

@@ -1,6 +1,7 @@
 package ephyra.feature.browse.source.globalsearch
 
-import eu.kanade.tachiyomi.source.CatalogueSource
+import ephyra.source.api.LegacySourceGateway
+import ephyra.source.api.SourceGateway
 import kotlinx.collections.immutable.persistentMapOf
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNotNull
@@ -13,8 +14,8 @@ import org.junit.jupiter.api.Test
  */
 class GlobalSearchCacheTest {
 
-    private val sourceA = FakeCatalogueSource(id = 10, name = "Source A")
-    private val sourceB = FakeCatalogueSource(id = 20, name = "Source B")
+    private val sourceA = LegacySourceGateway(FakeCatalogueSource(id = 10, name = "Source A"))
+    private val sourceB = LegacySourceGateway(FakeCatalogueSource(id = 20, name = "Source B"))
 
     @Test
     fun `miss on empty cache`() {
@@ -25,7 +26,7 @@ class GlobalSearchCacheTest {
     @Test
     fun `stores and retrieves results`() {
         val cache = GlobalSearchCache()
-        val items = persistentMapOf<CatalogueSource, SearchItemResult>(
+        val items = persistentMapOf<SourceGateway, SearchItemResult>(
             sourceA to SearchItemResult.Success(listOf(manga(source = 10, title = "Berserk"))),
         )
         cache.put("Berserk", items)
@@ -35,7 +36,7 @@ class GlobalSearchCacheTest {
     @Test
     fun `blank queries are never cached`() {
         val cache = GlobalSearchCache()
-        val items = persistentMapOf<CatalogueSource, SearchItemResult>()
+        val items = persistentMapOf<SourceGateway, SearchItemResult>()
         cache.put("   ", items)
         assertNull(cache.get(""))
     }

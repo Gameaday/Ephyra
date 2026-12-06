@@ -18,11 +18,10 @@ import ephyra.domain.source.service.SourcePreferences
 import ephyra.feature.migration.list.models.MigratingManga
 import ephyra.feature.migration.list.models.MigratingManga.SearchResult
 import ephyra.presentation.core.udf.BaseUdfViewModel
-import ephyra.presentation.core.util.system.asCatalogueSource
 import ephyra.presentation.core.util.system.getMangaDetails
 import ephyra.presentation.core.util.system.getNameForMangaInfo
+import ephyra.source.api.SourceGateway
 import ephyra.source.bridge.toSManga
-import eu.kanade.tachiyomi.source.CatalogueSource
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
@@ -120,7 +119,7 @@ class MigrationListViewModel @Inject constructor(
         val deepSearchMode = preferences.migrationDeepSearchMode().get()
 
         val sources = preferences.migrationSources().get()
-            .mapNotNull { sourceManager.get(it)?.asCatalogueSource() }
+            .mapNotNull { sourceManager.get(it) }
 
         for (manga in mangas) {
             if (!currentCoroutineContext().isActive) break
@@ -189,7 +188,7 @@ class MigrationListViewModel @Inject constructor(
 
     private suspend fun searchSource(
         manga: Manga,
-        source: CatalogueSource,
+        source: SourceGateway,
         deepSearchMode: Boolean,
     ): SourceSearchResult? {
         return try {
@@ -202,8 +201,7 @@ class MigrationListViewModel @Inject constructor(
 
             val localManga = match.manga
             try {
-                val gateway = ephyra.source.api.LegacySourceGateway(source)
-                syncChaptersWithSource.await(gateway, localManga)
+                syncChaptersWithSource.await(source, localManga)
             } catch (e: Exception) {
                 logcat(LogPriority.ERROR, e)
             }
@@ -211,7 +209,9 @@ class MigrationListViewModel @Inject constructor(
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
-            logcat(LogPriority.WARN, e) { "Source search failed for '${manga.title}' on source ${source.id}; skipping" }
+            logcat(LogPriority.WARN, e) {
+                "Source search failed for '${manga.title}' on source ${source.descriptor.legacyId ?: 0L}; skipping"
+            }
             null
         }
     }

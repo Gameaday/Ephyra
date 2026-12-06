@@ -2,10 +2,16 @@ package ephyra.domain.manga.interactor
 
 import app.cash.turbine.test
 import ephyra.domain.manga.model.Manga
-import eu.kanade.tachiyomi.source.CatalogueSource
-import eu.kanade.tachiyomi.source.model.MangasPage
-import eu.kanade.tachiyomi.source.model.SManga
+import ephyra.source.api.SourceContentItem
+import ephyra.source.api.SourceDescriptor
+import ephyra.source.api.SourceGateway
+import ephyra.source.api.SourceId
+import ephyra.source.api.SourceKind
+import ephyra.source.api.SourcePage
+import ephyra.source.api.SourceResult
+import ephyra.source.api.SourceSearchRequest
 import io.mockk.coEvery
+import io.mockk.every
 import io.mockk.mockk
 import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -26,15 +32,17 @@ class UnifiedSearchEngineTest {
 
     @Test
     fun `searchSource returns persisted domain mangas on successful query`() = runTest {
-        val source: CatalogueSource = mockk(relaxed = true) {
-            coEvery { getSearchManga(1, "Berserk", any()) } returns MangasPage(
-                mangas = listOf(
-                    SManga.create().apply {
-                        url = "/manga/berserk"
-                        title = "Berserk"
-                    },
+        val source: SourceGateway = mockk(relaxed = true) {
+            coEvery { search(SourceSearchRequest(query = "Berserk")) } returns SourceResult.Success(
+                SourcePage(
+                    items = listOf(
+                        SourceContentItem(
+                            sourceId = SourceId("legacy:1"),
+                            url = "/manga/berserk",
+                            title = "Berserk",
+                        ),
+                    ),
                 ),
-                hasNextPage = false,
             )
         }
         val persistedManga = Manga.create().copy(id = 1L, url = "/manga/berserk", title = "Berserk")
@@ -47,8 +55,15 @@ class UnifiedSearchEngineTest {
 
     @Test
     fun `matchSource fast paths on Tier 1 Canonical ID match with 1_0 confidence`() = runTest {
-        val source: CatalogueSource = mockk(relaxed = true) {
-            coEvery { id } returns 99L
+        val source: SourceGateway = mockk(relaxed = true) {
+            every { descriptor } returns SourceDescriptor(
+                id = SourceId("legacy:99"),
+                displayName = "Source 99",
+                kind = SourceKind.LEGACY_COMPATIBILITY,
+                revision = 1L,
+                capabilities = emptySet(),
+                legacyId = 99L,
+            )
         }
         val originManga = Manga.create().copy(
             id = 10L,
@@ -72,13 +87,15 @@ class UnifiedSearchEngineTest {
 
     @Test
     fun `fanOutSearchFlow streams results progressively`() = runTest {
-        val source1: CatalogueSource = mockk(relaxed = true) {
-            coEvery { id } returns 1L
-            coEvery { getSearchManga(1, "Naruto", any()) } returns MangasPage(emptyList(), false)
+        val source1: SourceGateway = mockk(relaxed = true) {
+            coEvery { search(SourceSearchRequest(query = "Naruto")) } returns SourceResult.Success(
+                SourcePage(emptyList()),
+            )
         }
-        val source2: CatalogueSource = mockk(relaxed = true) {
-            coEvery { id } returns 2L
-            coEvery { getSearchManga(1, "Naruto", any()) } returns MangasPage(emptyList(), false)
+        val source2: SourceGateway = mockk(relaxed = true) {
+            coEvery { search(SourceSearchRequest(query = "Naruto")) } returns SourceResult.Success(
+                SourcePage(emptyList()),
+            )
         }
         coEvery { networkToLocalManga(any<List<Manga>>()) } returns emptyList()
 

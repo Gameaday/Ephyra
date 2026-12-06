@@ -1,6 +1,6 @@
 package ephyra.feature.browse.source.globalsearch
 
-import eu.kanade.tachiyomi.source.CatalogueSource
+import ephyra.source.api.SourceGateway
 import kotlinx.collections.immutable.PersistentMap
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -21,25 +21,25 @@ import javax.inject.Singleton
 @Singleton
 class GlobalSearchCache @Inject constructor() {
 
-    private val cache = object : LinkedHashMap<String, PersistentMap<CatalogueSource, SearchItemResult>>(
+    private val cache = object : LinkedHashMap<String, PersistentMap<SourceGateway, SearchItemResult>>(
         16,
         0.75f,
         true, // access order: get() refreshes recency
     ) {
         override fun removeEldestEntry(
-            eldest: MutableMap.MutableEntry<String, PersistentMap<CatalogueSource, SearchItemResult>>,
+            eldest: MutableMap.MutableEntry<String, PersistentMap<SourceGateway, SearchItemResult>>,
         ): Boolean =
             size > CACHE_SIZE
     }
 
     @Synchronized
-    fun get(query: String): PersistentMap<CatalogueSource, SearchItemResult>? {
+    fun get(query: String): PersistentMap<SourceGateway, SearchItemResult>? {
         val normalized = normalize(query) ?: return null
         return cache[normalized]
     }
 
     @Synchronized
-    fun put(query: String, items: PersistentMap<CatalogueSource, SearchItemResult>) {
+    fun put(query: String, items: PersistentMap<SourceGateway, SearchItemResult>) {
         val normalized = normalize(query) ?: return
         cache[normalized] = items
     }

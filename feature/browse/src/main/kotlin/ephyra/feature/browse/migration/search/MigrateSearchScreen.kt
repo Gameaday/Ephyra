@@ -36,7 +36,7 @@ fun MigrateSearchScreen(
         onToggleResults = { viewModel.onEvent(SearchScreenEvent.ToggleFilterResults) },
         onClickSource = {
             navController.navigate(
-                ScreenRoutes.MigrateSourceSearch.createRoute(mangaId, it.id),
+                ScreenRoutes.MigrateSourceSearch.createRoute(mangaId, it.descriptor.legacyId ?: 0L),
             )
         },
         onClickItem = {
