@@ -76,6 +76,7 @@ dependencies {
     implementation(projects.core.common)
     implementation(projects.core.archive)
     implementation(projects.sourceApi)
+    implementation(projects.sourceBridge)
     implementation(projects.sourceLocal)
 
     implementation(libs.unifile)

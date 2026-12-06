@@ -8,9 +8,9 @@ import ephyra.domain.manga.model.LockedField
 import ephyra.domain.manga.model.Manga
 import ephyra.domain.manga.model.MangaUpdate
 import ephyra.domain.manga.model.UpdateStrategy
-import ephyra.domain.manga.model.toDomainManga
 import ephyra.domain.manga.repository.MangaRepository
 import ephyra.domain.track.service.TrackPreferences
+import ephyra.source.bridge.toDomainManga
 import eu.kanade.tachiyomi.source.model.SManga
 import io.kotest.matchers.shouldBe
 import io.mockk.coEvery

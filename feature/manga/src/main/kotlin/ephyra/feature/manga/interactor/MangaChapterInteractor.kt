@@ -15,13 +15,13 @@ import ephyra.domain.library.service.LibraryPreferences
 import ephyra.domain.manga.interactor.SetMangaChapterFlags
 import ephyra.domain.manga.interactor.UpdateManga
 import ephyra.domain.manga.model.Manga
-import ephyra.domain.manga.model.toDomainManga
 import ephyra.presentation.core.util.system.asLegacySource
 import ephyra.presentation.core.util.system.getMangaDetails
 import ephyra.presentation.core.util.system.isLocalOrStub
 import ephyra.presentation.core.util.system.legacyId
 import ephyra.presentation.core.util.system.name
 import ephyra.source.api.SourceGateway
+import ephyra.source.bridge.toDomainManga
 import ephyra.source.bridge.toSChapter
 import ephyra.source.bridge.toSManga
 import eu.kanade.tachiyomi.source.model.SMangaUpdate

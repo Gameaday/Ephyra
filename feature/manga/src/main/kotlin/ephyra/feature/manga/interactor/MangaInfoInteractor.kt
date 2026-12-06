@@ -6,11 +6,11 @@ import ephyra.domain.manga.interactor.SetExcludedScanlators
 import ephyra.domain.manga.interactor.UpdateManga
 import ephyra.domain.manga.model.Manga
 import ephyra.domain.manga.model.MangaUpdate
-import ephyra.domain.manga.model.toDomainManga
 import ephyra.domain.manga.repository.MangaRepository
 import ephyra.domain.track.interactor.AddTracks
 import ephyra.domain.track.interactor.MatchUnlinkedManga
 import ephyra.domain.track.interactor.RefreshCanonicalMetadata
+import ephyra.source.bridge.toDomainManga
 import javax.inject.Inject
 
 class MangaInfoInteractor @Inject constructor(

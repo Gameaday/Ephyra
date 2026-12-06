@@ -5,11 +5,11 @@ import ephyra.core.common.extension.runExtensionCall
 import ephyra.core.common.util.lang.withIOContext
 import ephyra.domain.manga.interactor.NetworkToLocalManga
 import ephyra.domain.manga.model.Manga
-import ephyra.domain.manga.model.toDomainManga
 import ephyra.domain.source.model.NoResultsException
 import ephyra.domain.source.repository.SourcePagingSource
 import ephyra.source.api.SourceContentItem
 import ephyra.source.api.SourceGateway
+import ephyra.source.bridge.toDomainManga
 import eu.kanade.tachiyomi.source.CatalogueSource
 import eu.kanade.tachiyomi.source.model.FilterList
 import eu.kanade.tachiyomi.source.model.MangasPage
