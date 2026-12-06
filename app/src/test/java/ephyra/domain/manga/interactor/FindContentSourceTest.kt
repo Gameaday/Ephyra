@@ -5,7 +5,7 @@ import ephyra.domain.manga.model.Manga
 import ephyra.domain.manga.model.MangaUpdate
 import ephyra.domain.manga.model.MangaWithChapterCount
 import ephyra.domain.manga.repository.MangaRepository
-import ephyra.domain.source.model.StubSource
+import ephyra.domain.source.model.StubSourceInfo
 import ephyra.domain.source.service.SourceManager
 import ephyra.source.api.ContentReference
 import ephyra.source.api.LegacySourceGateway
@@ -16,6 +16,7 @@ import ephyra.source.api.SourceKind
 import ephyra.source.api.SourceResult
 import ephyra.source.api.SourceSearchRequest
 import ephyra.source.api.UnitReference
+import ephyra.source.bridge.LegacyStubSource
 import io.kotest.matchers.collections.shouldHaveSize
 import io.kotest.matchers.shouldBe
 import kotlinx.coroutines.flow.Flow
@@ -290,10 +291,10 @@ private class FakeSourceManager : SourceManager {
     override val catalogueSourceFlow: Flow<List<SourceGateway>> = flowOf(emptyList())
     override fun get(sourceKey: Long): SourceGateway? = null
     override fun getOrStub(sourceKey: Long): SourceGateway =
-        LegacySourceGateway(StubSource(sourceKey, "en", "Stub"))
+        LegacySourceGateway(LegacyStubSource(sourceKey, "en", "Stub"))
     override fun getOnlineSources(): List<SourceGateway> = emptyList()
     override fun getCatalogueSources(): List<SourceGateway> = emptyList()
-    override fun getStubSources(): List<StubSource> = emptyList()
+    override fun getStubSources(): List<StubSourceInfo> = emptyList()
 }
 
 private class FakeMangaRepository : MangaRepository {

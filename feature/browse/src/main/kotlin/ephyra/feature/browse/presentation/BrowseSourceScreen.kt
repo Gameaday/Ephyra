@@ -19,7 +19,7 @@ import androidx.paging.compose.LazyPagingItems
 import ephyra.core.common.i18n.stringResource
 import ephyra.domain.library.model.LibraryDisplayMode
 import ephyra.domain.manga.model.Manga
-import ephyra.domain.source.model.StubSource
+import ephyra.domain.source.model.StubSourceInfo
 import ephyra.feature.browse.presentation.components.BrowseSourceComfortableGrid
 import ephyra.feature.browse.presentation.components.BrowseSourceCompactGrid
 import ephyra.feature.browse.presentation.components.BrowseSourceList
@@ -154,7 +154,7 @@ fun BrowseSourceContent(
 
 @Composable
 internal fun MissingSourceScreen(
-    source: StubSource,
+    source: StubSourceInfo,
     navigateUp: () -> Unit,
 ) {
     Scaffold(
@@ -167,7 +167,7 @@ internal fun MissingSourceScreen(
         },
     ) { paddingValues ->
         EmptyScreen(
-            message = stringResource(ephyra.app.core.common.R.string.source_not_installed, source.toString()),
+            message = stringResource(ephyra.app.core.common.R.string.source_not_installed, source.name),
             modifier = Modifier.padding(paddingValues),
         )
     }

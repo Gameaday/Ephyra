@@ -6,10 +6,12 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.core.graphics.drawable.toBitmap
 import ephyra.domain.extension.service.ExtensionManager
 import ephyra.domain.source.model.SourceFilter
-import ephyra.domain.source.model.StubSource
+import ephyra.domain.source.model.StubSourceInfo
 import ephyra.domain.source.service.SourcePreferences
 import ephyra.source.api.LegacySourceGateway
 import ephyra.source.api.SourceGateway
+import ephyra.source.api.StubSourceGateway
+import ephyra.source.bridge.LegacyStubSource
 import ephyra.source.local.LocalSource
 import eu.kanade.tachiyomi.source.CatalogueSource
 import eu.kanade.tachiyomi.source.ConfigurableSource
@@ -113,9 +115,16 @@ fun SourceGateway.asUnmeteredSource(): UnmeteredSource? = when (this) {
     else -> null
 }
 
-/** Returns the legacy [StubSource] if this wraps one. */
-fun SourceGateway.asStubSource(): StubSource? = when (this) {
-    is LegacySourceGateway -> delegate as? StubSource
+/** Returns the [StubSourceInfo] if this is a stub source. */
+fun SourceGateway.asStubSource(): StubSourceInfo? = when (this) {
+    is StubSourceGateway -> StubSourceInfo(
+        id = descriptor.legacyId ?: 0L,
+        lang = descriptor.language ?: "",
+        name = descriptor.displayName,
+    )
+    is LegacySourceGateway -> (delegate as? LegacyStubSource)?.let {
+        StubSourceInfo(id = it.id, lang = it.lang, name = it.name)
+    }
     else -> null
 }
 

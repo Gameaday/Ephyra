@@ -1,6 +1,6 @@
 package ephyra.domain.extension.model
 
-import ephyra.domain.source.model.StubSource
+import ephyra.domain.source.model.StubSourceInfo
 import ephyra.source.api.SourceGateway
 
 sealed class Extension {
@@ -50,8 +50,8 @@ sealed class Extension {
             val name: String,
             val baseUrl: String,
         ) {
-            fun toStubSource(): StubSource {
-                return StubSource(
+            fun toStubSourceInfo(): StubSourceInfo {
+                return StubSourceInfo(
                     id = this.id,
                     lang = this.lang,
                     name = this.name,

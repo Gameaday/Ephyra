@@ -1,8 +1,6 @@
 package eu.kanade.tachiyomi.source
 
-import ephyra.domain.source.model.StubSource
 import ephyra.domain.source.service.SourcePreferences
-import ephyra.source.local.isLocal
 
 fun Source.getNameForMangaInfo(preferences: SourcePreferences): String {
     val enabledLanguages = preferences.enabledLanguages().getSync()
@@ -17,5 +15,3 @@ fun Source.getNameForMangaInfo(preferences: SourcePreferences): String {
         else -> toString()
     }
 }
-
-fun Source.isLocalOrStub(): Boolean = isLocal() || this is StubSource

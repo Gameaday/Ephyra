@@ -3,7 +3,7 @@
 import app.cash.turbine.test
 import ephyra.domain.manga.interactor.GetFavorites
 import ephyra.domain.manga.model.Manga
-import ephyra.domain.source.model.StubSource
+import ephyra.domain.source.model.StubSourceInfo
 import ephyra.domain.source.service.SourceManager
 import ephyra.source.api.SourceGateway
 import io.mockk.every
@@ -144,6 +144,6 @@ class MigrateMangaViewModelTest {
         override fun getOrStub(sourceKey: Long): SourceGateway = stubSource
         override fun getOnlineSources(): List<SourceGateway> = emptyList()
         override fun getCatalogueSources(): List<SourceGateway> = emptyList()
-        override fun getStubSources(): List<StubSource> = emptyList()
+        override fun getStubSources(): List<StubSourceInfo> = emptyList()
     }
 }

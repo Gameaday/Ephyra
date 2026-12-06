@@ -7,13 +7,13 @@ import ephyra.domain.manga.interactor.NetworkToLocalManga
 import ephyra.domain.manga.model.Manga
 import ephyra.domain.source.model.SourceFilter
 import ephyra.domain.source.model.SourceWithCount
-import ephyra.domain.source.model.StubSource
 import ephyra.domain.source.repository.SourcePagingSource
 import ephyra.domain.source.repository.SourceRepository
 import ephyra.domain.source.service.SourceManager
 import ephyra.source.api.LegacySourceGateway
 import ephyra.source.api.SourceGateway
 import ephyra.source.api.SourceKind
+import ephyra.source.bridge.LegacyStubSource
 import eu.kanade.tachiyomi.source.CatalogueSource
 import eu.kanade.tachiyomi.source.Source
 import eu.kanade.tachiyomi.source.model.FilterList
@@ -128,7 +128,7 @@ class SourceRepositoryImpl @Inject constructor(
             supportsLatest = gateway.descriptor.capabilities.contains(
                 ephyra.source.api.SourceCapability.LATEST,
             ),
-            isStub = legacy?.delegate is StubSource,
+            isStub = legacy?.delegate is LegacyStubSource,
         )
     }
 }

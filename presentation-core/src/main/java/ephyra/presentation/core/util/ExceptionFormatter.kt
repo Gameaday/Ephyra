@@ -6,7 +6,7 @@ import ephyra.core.common.extension.SourceTimeoutException
 import ephyra.core.common.i18n.stringResource
 import ephyra.core.common.util.system.isOnline
 import ephyra.domain.source.model.NoResultsException
-import ephyra.domain.source.model.SourceNotInstalledException
+import ephyra.source.api.SourceNotInstalledException
 import eu.kanade.tachiyomi.network.HttpException
 import eu.kanade.tachiyomi.network.interceptor.CloudflareChallengeException
 import java.net.UnknownHostException

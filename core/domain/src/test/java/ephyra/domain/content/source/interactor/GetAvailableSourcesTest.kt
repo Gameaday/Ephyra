@@ -4,7 +4,7 @@ import ephyra.core.common.preference.Preference
 import ephyra.domain.content.source.SourceType
 import ephyra.domain.extension.model.Extension
 import ephyra.domain.extension.service.ExtensionManager
-import ephyra.domain.source.model.StubSource
+import ephyra.domain.source.model.StubSourceInfo
 import ephyra.domain.source.service.SourceManager
 import ephyra.domain.source.service.SourcePreferences
 import ephyra.source.api.LegacySourceGateway
@@ -209,6 +209,6 @@ class GetAvailableSourcesTest {
         ): SourceGateway = TestSourceGateway(testId = sourceKey, testName = "Stub $sourceKey")
         override fun getOnlineSources(): List<SourceGateway> = emptyList()
         override fun getCatalogueSources(): List<SourceGateway> = catalogueSourcesFlow.value
-        override fun getStubSources(): List<StubSource> = emptyList()
+        override fun getStubSources(): List<StubSourceInfo> = emptyList()
     }
 }

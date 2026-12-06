@@ -5,7 +5,7 @@ import ephyra.domain.chapter.interactor.SyncChaptersWithSource
 import ephyra.domain.chapter.model.Chapter
 import ephyra.domain.chapter.repository.ChapterRepository
 import ephyra.domain.manga.interactor.NetworkToLocalManga
-import ephyra.domain.source.model.StubSource
+import ephyra.domain.source.model.StubSourceInfo
 import ephyra.domain.source.service.SourceManager
 import ephyra.source.api.LegacySourceGateway
 import ephyra.source.api.SourceGateway
@@ -44,7 +44,7 @@ class DeepLinkViewModelTest {
         override fun getOrStub(sourceKey: Long): SourceGateway = mockk(relaxed = true)
         override fun getOnlineSources(): List<SourceGateway> = emptyList()
         override fun getCatalogueSources(): List<SourceGateway> = testCatalogueSources
-        override fun getStubSources(): List<StubSource> = emptyList()
+        override fun getStubSources(): List<StubSourceInfo> = emptyList()
     }
 
     private val networkToLocalManga: NetworkToLocalManga = mockk(relaxed = true)

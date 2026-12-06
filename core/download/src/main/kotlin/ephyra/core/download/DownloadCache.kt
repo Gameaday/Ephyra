@@ -13,8 +13,8 @@ import ephyra.domain.chapter.model.Chapter
 import ephyra.domain.manga.model.Manga
 import ephyra.domain.source.service.SourceManager
 import ephyra.domain.storage.service.StorageManager
-import ephyra.source.api.LegacySourceGateway
 import ephyra.source.api.SourceGateway
+import ephyra.source.api.StubSourceGateway
 import eu.kanade.tachiyomi.source.Source
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
@@ -481,7 +481,8 @@ class DownloadCache(
     }
 
     private fun getSources(): List<SourceGateway> {
-        return sourceManager.getOnlineSources() + sourceManager.getStubSources().map { LegacySourceGateway(it) }
+        return sourceManager.getOnlineSources() +
+            sourceManager.getStubSources().map { StubSourceGateway(it.id, it.lang, it.name) }
     }
 
     private fun notifyChanges() {

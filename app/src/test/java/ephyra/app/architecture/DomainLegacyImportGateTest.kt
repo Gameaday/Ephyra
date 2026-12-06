@@ -8,11 +8,12 @@ import java.io.File
 /**
  * Ratchets the extension-ABI quarantine in `core:domain` (ROADMAP.md, "Architecture quarantine").
  *
- * The domain must not import the source ABI, `eu.kanade.tachiyomi.source.*`. Two files still do,
- * because they are the legacy compatibility surface whose product migration the owner deferred by
+ * The domain must not import the source ABI, `eu.kanade.tachiyomi.source.*`. One file still does,
+ * because it is the legacy compatibility surface whose product migration the owner deferred by
  * decision (ledger B6, 2026-11-08: the extension fleet is the content carrier). The extension and
- * registry surface has since migrated to SourceGateway and the SManga bridge moved to :source-bridge,
- * shrinking the set from ten to two.
+ * registry surface has since migrated to SourceGateway, the SManga bridge moved to :source-bridge,
+ * and the stub-source placeholder became StubSourceInfo/StubSourceGateway/LegacyStubSource,
+ * shrinking the set from ten to one.
  * This gate freezes that set: a NEW source-ABI import anywhere in domain fails the build, and
  * migrating a declared file forces its removal here, so the list can only shrink.
  *
@@ -80,14 +81,14 @@ class DomainLegacyImportGateTest {
     }
 
     private companion object {
-        /** The two files the quarantine has not yet reached; each names why it remains. */
+        /** The one file the quarantine has not yet reached; it names why it remains. */
         val DECLARED_DOMAIN_LEGACY_FILES = setOf(
-            // Source family: the remaining legacy bridges that still name an `eu.kanade.tachiyomi.source`
+            // Source family: the last legacy bridge that still names an `eu.kanade.tachiyomi.source`
             // type. The extension/registry surface migrated to SourceGateway (Extension,
-            // GetExtensionSources, SourceRegistry dropped off) and the SManga inbound bridge moved to
-            // :source-bridge; only these remain.
+            // GetExtensionSources, SourceRegistry dropped off), the SManga inbound bridge moved to
+            // :source-bridge, and the stub-source placeholder became StubSourceInfo (domain) +
+            // StubSourceGateway (source-api) + LegacyStubSource (:source-bridge); only this remains.
             "core/domain/src/main/java/ephyra/domain/source/model/SourceFilter.kt",
-            "core/domain/src/main/java/ephyra/domain/source/model/StubSource.kt",
         )
     }
 }

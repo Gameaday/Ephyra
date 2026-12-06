@@ -7,7 +7,7 @@ import ephyra.domain.library.model.LibraryManga
 import ephyra.domain.manga.interactor.GetLibraryManga
 import ephyra.domain.manga.interactor.GetManga
 import ephyra.domain.manga.interactor.NetworkToLocalManga
-import ephyra.domain.source.model.StubSource
+import ephyra.domain.source.model.StubSourceInfo
 import ephyra.domain.source.service.SourceManager
 import ephyra.domain.source.service.SourcePreferences
 import ephyra.source.api.SourceGateway
@@ -172,6 +172,6 @@ class GlobalSearchViewModelTest {
         override fun getOrStub(sourceKey: Long): SourceGateway = mockk(relaxed = true)
         override fun getOnlineSources(): List<SourceGateway> = emptyList()
         override fun getCatalogueSources(): List<SourceGateway> = catalogueSourceList
-        override fun getStubSources(): List<StubSource> = emptyList()
+        override fun getStubSources(): List<StubSourceInfo> = emptyList()
     }
 }

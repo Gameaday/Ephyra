@@ -2,7 +2,7 @@ package ephyra.domain.source.diagnostics
 
 import ephyra.core.common.util.system.logcat
 import ephyra.domain.extension.service.ExtensionManager
-import ephyra.domain.source.model.StubSource
+import ephyra.domain.source.model.StubSourceInfo
 import ephyra.domain.source.registry.SourceEntryResolution
 import ephyra.domain.source.registry.SourceRegistry
 import ephyra.domain.source.service.SourceManager
@@ -80,8 +80,7 @@ class SourceResolutionDiagnostics @Inject constructor(
     suspend fun inspectEntry(sourceId: Long): SourceEntryReport {
         val resolution = sourceRegistry.resolveEntry(sourceId)
         val resolved = sourceManager.get(sourceId)
-        val stub = resolved as? StubSource
-            ?: sourceManager.getStubSources().firstOrNull { it.id == sourceId }
+        val stub = sourceManager.getStubSources().firstOrNull { it.id == sourceId }
         return SourceEntryReport(
             sourceId = sourceId,
             resolvedClass = resolved?.javaClass?.name,

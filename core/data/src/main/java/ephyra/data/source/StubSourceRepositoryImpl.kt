@@ -3,7 +3,7 @@ package ephyra.data.source
 import ephyra.core.common.di.IoDispatcher
 import ephyra.data.room.daos.SourceDao
 import ephyra.data.room.entities.SourceEntity
-import ephyra.domain.source.model.StubSource
+import ephyra.domain.source.model.StubSourceInfo
 import ephyra.domain.source.repository.StubSourceRepository
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
@@ -18,13 +18,13 @@ class StubSourceRepositoryImpl @Inject constructor(
     @IoDispatcher private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO,
 ) : StubSourceRepository {
 
-    override fun subscribeAll(): Flow<List<StubSource>> {
+    override fun subscribeAll(): Flow<List<StubSourceInfo>> {
         return sourceDao.subscribeAll()
             .map { list -> list.map(SourceMapper::mapStubSource) }
             .flowOn(ioDispatcher)
     }
 
-    override suspend fun getStubSource(id: Long): StubSource? = withContext(ioDispatcher) {
+    override suspend fun getStubSource(id: Long): StubSourceInfo? = withContext(ioDispatcher) {
         sourceDao.getStubSource(id)?.let(SourceMapper::mapStubSource)
     }
 
@@ -34,7 +34,7 @@ class StubSourceRepositoryImpl @Inject constructor(
 }
 
 object SourceMapper {
-    fun mapStubSource(entity: SourceEntity): StubSource {
-        return StubSource(id = entity.id, lang = entity.lang, name = entity.name)
+    fun mapStubSource(entity: SourceEntity): StubSourceInfo {
+        return StubSourceInfo(id = entity.id, lang = entity.lang, name = entity.name)
     }
 }

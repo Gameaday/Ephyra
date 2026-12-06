@@ -1,6 +1,6 @@
 package ephyra.domain.source.service
 
-import ephyra.domain.source.model.StubSource
+import ephyra.domain.source.model.StubSourceInfo
 import ephyra.source.api.SourceGateway
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.StateFlow
@@ -22,5 +22,5 @@ interface SourceManager {
 
     fun getCatalogueSources(): List<SourceGateway>
 
-    fun getStubSources(): List<StubSource>
+    fun getStubSources(): List<StubSourceInfo>
 }

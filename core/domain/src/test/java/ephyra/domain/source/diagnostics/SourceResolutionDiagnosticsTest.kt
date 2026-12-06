@@ -2,7 +2,7 @@ package ephyra.domain.source.diagnostics
 
 import ephyra.domain.extension.model.Extension
 import ephyra.domain.extension.service.ExtensionManager
-import ephyra.domain.source.model.StubSource
+import ephyra.domain.source.model.StubSourceInfo
 import ephyra.domain.source.registry.SourceEntryResolution
 import ephyra.domain.source.registry.SourceRegistry
 import ephyra.domain.source.service.SourceManager
@@ -164,7 +164,7 @@ class SourceResolutionDiagnosticsTest {
     @Test
     fun `a stub-held entry is reported as a stub with its name`() = runTest {
         every { sourceManager.getStubSources() } returns
-            listOf(StubSource(id = 101L, lang = "en", name = "MangaDex"))
+            listOf(StubSourceInfo(id = 101L, lang = "en", name = "MangaDex"))
 
         val report = diagnostics().inspectEntry(101L)
 

@@ -2,7 +2,7 @@
 
 import app.cash.turbine.test
 import ephyra.core.common.preference.Preference
-import ephyra.domain.source.model.StubSource
+import ephyra.domain.source.model.StubSourceInfo
 import ephyra.domain.source.service.SourceManager
 import ephyra.domain.source.service.SourcePreferences
 import ephyra.presentation.core.util.system.asHttpSource
@@ -62,7 +62,7 @@ class MigrationConfigViewModelTest {
             .filterIsInstance<LegacySourceGateway>()
             .filter { (it as LegacySourceGateway).delegate is HttpSource }
         override fun getCatalogueSources(): List<SourceGateway> = catalogueSourcesList
-        override fun getStubSources(): List<StubSource> = emptyList()
+        override fun getStubSources(): List<StubSourceInfo> = emptyList()
     }
 
     private class DummyHttpSource(

@@ -5,12 +5,13 @@ import ephyra.app.extension.ExtensionManager
 import ephyra.core.common.i18n.stringResource
 import ephyra.core.common.util.system.logcat
 import ephyra.core.download.DownloadManager
-import ephyra.domain.source.model.StubSource
+import ephyra.domain.source.model.StubSourceInfo
 import ephyra.domain.source.repository.StubSourceRepository
 import ephyra.domain.source.service.SourceManager
 import ephyra.presentation.core.util.system.legacyId
 import ephyra.source.api.LegacySourceGateway
 import ephyra.source.api.SourceGateway
+import ephyra.source.bridge.LegacyStubSource
 import ephyra.source.local.LocalSource
 import eu.kanade.tachiyomi.source.CatalogueSource
 import eu.kanade.tachiyomi.source.online.HttpSource
@@ -50,7 +51,7 @@ internal class AndroidSourceManager(
     // Store the legacy sources; wrap in LegacySourceGateway when exposing
     private val sourcesMapFlow = MutableStateFlow(ConcurrentHashMap<Long, Source>())
 
-    private val stubSourcesMap = ConcurrentHashMap<Long, StubSource>()
+    private val stubSourcesMap = ConcurrentHashMap<Long, LegacyStubSource>()
 
     override val catalogueSourceFlow: Flow<List<SourceGateway>> = sourcesMapFlow.map { map ->
         map.values.map { LegacySourceGateway(it) }
@@ -87,7 +88,7 @@ internal class AndroidSourceManager(
                         extension.sources.forEach {
                             val legacy = it as ephyra.source.api.LegacySourceGateway
                             mutableMap[legacy.delegate.id] = legacy.delegate
-                            registerStubSource(StubSource.from(legacy.delegate))
+                            registerStubSource(LegacyStubSource.from(legacy.delegate))
                         }
                     } catch (e: Throwable) {
                         android.util.Log.e(
@@ -126,7 +127,7 @@ internal class AndroidSourceManager(
                 .collectLatest { sources ->
                     val mutableMap = stubSourcesMap.toMutableMap()
                     sources.forEach {
-                        mutableMap[it.id] = it
+                        mutableMap[it.id] = LegacyStubSource(id = it.id, lang = it.lang, name = it.name)
                     }
                 }
         }
@@ -141,7 +142,7 @@ internal class AndroidSourceManager(
         stubSourcesMap[sourceKey]?.let { return LegacySourceGateway(it) }
 
         if (sourceKey == ephyra.domain.track.interactor.TrackerListImporter.AUTHORITY_SOURCE_ID) {
-            val authorityStub = StubSource(
+            val authorityStub = LegacyStubSource(
                 id = sourceKey,
                 lang = "all",
                 name = context.stringResource(ephyra.app.core.common.R.string.authority_source_name),
@@ -150,7 +151,7 @@ internal class AndroidSourceManager(
             return LegacySourceGateway(authorityStub)
         }
 
-        val fallback = StubSource(id = sourceKey, lang = "", name = "")
+        val fallback = LegacyStubSource(id = sourceKey, lang = "", name = "")
         if (_isInitialized.value) {
             stubSourcesMap[sourceKey] = fallback
         }
@@ -177,30 +178,36 @@ internal class AndroidSourceManager(
             .map { LegacySourceGateway(it) }
     }
 
-    override fun getStubSources(): List<StubSource> {
+    override fun getStubSources(): List<StubSourceInfo> {
         val onlineSourceIds = getOnlineSources().map { (it.legacyId ?: 0L) }
-        return stubSourcesMap.values.filterNot { it.id in onlineSourceIds }
+        return stubSourcesMap.values
+            .filterNot { it.id in onlineSourceIds }
+            .map { StubSourceInfo(id = it.id, lang = it.lang, name = it.name) }
     }
 
-    private fun registerStubSource(source: StubSource) {
+    private fun registerStubSource(source: LegacyStubSource) {
         scope.launch {
             val dbSource = sourceRepository.getStubSource(source.id)
-            if (dbSource == source) return@launch
+            if (dbSource == StubSourceInfo(source.id, source.lang, source.name)) return@launch
             sourceRepository.upsertStubSource(source.id, source.lang, source.name)
             if (dbSource != null) {
-                downloadManagerProvider.get().renameSource(LegacySourceGateway(dbSource), LegacySourceGateway(source))
+                downloadManagerProvider.get().renameSource(
+                    LegacySourceGateway(LegacyStubSource(dbSource.id, dbSource.lang, dbSource.name)),
+                    LegacySourceGateway(source),
+                )
             }
         }
     }
 
-    private suspend fun createStubSource(id: Long): StubSource {
+    private suspend fun createStubSource(id: Long): LegacyStubSource {
         sourceRepository.getStubSource(id)?.let {
-            return it
+            return LegacyStubSource(id = it.id, lang = it.lang, name = it.name)
         }
         extensionManager.getSourceData(id)?.let {
-            registerStubSource(it)
-            return it
+            val stub = LegacyStubSource(id = it.id, lang = it.lang, name = it.name)
+            registerStubSource(stub)
+            return stub
         }
-        return StubSource(id = id, lang = "", name = "")
+        return LegacyStubSource(id = id, lang = "", name = "")
     }
 }

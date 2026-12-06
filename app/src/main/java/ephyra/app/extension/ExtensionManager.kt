@@ -13,7 +13,7 @@ import ephyra.core.common.util.system.logcat
 import ephyra.domain.extension.interactor.TrustExtension
 import ephyra.domain.extension.model.Extension
 import ephyra.domain.extension.model.InstallStep
-import ephyra.domain.source.model.StubSource
+import ephyra.domain.source.model.StubSourceInfo
 import ephyra.domain.source.service.SourcePreferences
 import ephyra.presentation.core.util.system.toast
 import kotlinx.coroutines.CoroutineScope
@@ -133,12 +133,12 @@ class ExtensionManager(
         }
     }
 
-    private var availableExtensionsSourcesData: Map<Long, StubSource> = emptyMap()
+    private var availableExtensionsSourcesData: Map<Long, StubSourceInfo> = emptyMap()
 
     private fun setupAvailableExtensionsSourcesDataMap(extensions: List<Extension.Available>) {
         if (extensions.isEmpty()) return
         availableExtensionsSourcesData = extensions
-            .flatMap { ext -> ext.sources.map { it.toStubSource() } }
+            .flatMap { ext -> ext.sources.map { it.toStubSourceInfo() } }
             .associateBy { it.id }
     }
 

@@ -14,7 +14,6 @@ import ephyra.domain.chapter.service.ChapterCache
 import ephyra.domain.download.service.DownloadManager
 import ephyra.domain.download.service.DownloadPreferences
 import ephyra.domain.manga.model.Manga
-import ephyra.domain.source.model.StubSource
 import ephyra.feature.reader.model.PageByteStoreOwner
 import ephyra.feature.reader.model.ReaderChapter
 import ephyra.presentation.core.util.system.asHttpSource
@@ -193,7 +192,7 @@ class ChapterLoader(
         // Check for stub source
         source.asStubSource()?.let { stubSource ->
             error(
-                context.stringResource(ephyra.app.core.common.R.string.source_not_installed, stubSource.toString()),
+                context.stringResource(ephyra.app.core.common.R.string.source_not_installed, stubSource.name),
             )
         }
 

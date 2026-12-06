@@ -2,10 +2,10 @@ package ephyra.data.source
 
 import ephyra.data.room.daos.MangaDao
 import ephyra.domain.manga.interactor.NetworkToLocalManga
-import ephyra.domain.source.model.StubSource
 import ephyra.domain.source.service.SourceManager
 import ephyra.source.api.LegacySourceGateway
 import ephyra.source.api.SourceGateway
+import ephyra.source.bridge.LegacyStubSource
 import eu.kanade.tachiyomi.source.Source
 import eu.kanade.tachiyomi.source.online.HttpSource
 import io.mockk.every
@@ -60,7 +60,7 @@ class SourceRepositoryImplMappingTest {
 
     @Test
     fun `getSources flags a stub delegate as stub while keeping its id`() = runTest {
-        val delegate = StubSource(id = 7L, lang = "en", name = "Missing")
+        val delegate = LegacyStubSource(id = 7L, lang = "en", name = "Missing")
         val sources = repositoryWith(listOf(LegacySourceGateway(delegate))).getSources().first()
 
         assertEquals(1, sources.size)
@@ -77,7 +77,7 @@ class SourceRepositoryImplMappingTest {
             every { lang } returns "en"
             every { name } returns "Online"
         }
-        val offline = LegacySourceGateway(StubSource(id = 8L, lang = "en", name = "Missing"))
+        val offline = LegacySourceGateway(LegacyStubSource(id = 8L, lang = "en", name = "Missing"))
         val sources = repositoryWith(
             listOf(LegacySourceGateway(onlineDelegate), offline),
         ).getOnlineSources().first()
