@@ -586,4 +586,26 @@ class MangaViewModelTest {
         coVerify { mangaChapterInteractor.bookmarkChapters(any(), false) }
         assertFalse(itemFor(10L).chapter.bookmark)
     }
+
+    @Test
+    fun `BookmarkChapters event reflects the write immediately`() = runTest {
+        val chaptersFlow = MutableStateFlow(testManga to listOf(chapter1, chapter2))
+        coEvery { getMangaAndChapters.subscribe(1L, any()) } returns chaptersFlow
+
+        viewModel.init(1L, false)
+        advanceUntilIdle()
+
+        fun itemFor(id: Long): ChapterList.Item =
+            (viewModel.state.value as MangaViewModel.State.Success)
+                .chapterListItems.filterIsInstance<ChapterList.Item>()
+                .first { it.chapter.id == id }
+
+        viewModel.onEvent(MangaScreenEvent.BookmarkChapters(listOf(chapter1.toUiItem()), true))
+        coVerify { mangaChapterInteractor.bookmarkChapters(any(), true) }
+        assertTrue(itemFor(10L).chapter.bookmark)
+
+        viewModel.onEvent(MangaScreenEvent.BookmarkChapters(listOf(chapter1.toUiItem()), false))
+        coVerify { mangaChapterInteractor.bookmarkChapters(any(), false) }
+        assertFalse(itemFor(10L).chapter.bookmark)
+    }
 }
