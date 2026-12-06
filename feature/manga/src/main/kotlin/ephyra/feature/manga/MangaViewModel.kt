@@ -127,6 +127,35 @@ class MangaViewModel @Inject constructor(
     /** Resolves a UI chapter snapshot back to its domain row for navigation. */
     fun domainChapter(id: Long): Chapter? = domainChapters[id]
 
+    /**
+     * Sets the bookmark flag on the given chapters and reflects it in state immediately.
+     *
+     * The Room flow re-emits after the write, but a fast second toggle can arrive before it
+     * does; without this the row's [ChapterUiItem.bookmark] snapshot is stale and the toggle
+     * keeps sending the same target value (the reported "second press does nothing").
+     */
+    private fun setChaptersBookmark(ids: Set<Long>, bookmarked: Boolean) {
+        if (ids.isEmpty()) return
+        viewModelScope.launch {
+            mangaChapterInteractor.bookmarkChapters(ids.mapNotNull { domainChapters[it] }, bookmarked)
+            domainChapters = domainChapters.mapValues { (id, chapter) ->
+                if (id in ids) chapter.copy(bookmark = bookmarked) else chapter
+            }
+            updateState { state ->
+                val success = state as? State.Success ?: return@updateState state
+                success.copy(
+                    chapterListItems = success.chapterListItems.map { item ->
+                        if (item is ChapterList.Item && item.chapter.id in ids) {
+                            item.copy(chapter = item.chapter.copy(bookmark = bookmarked))
+                        } else {
+                            item
+                        }
+                    },
+                )
+            }
+        }
+    }
+
     init {
         val navMangaId: Long? = savedStateHandle.get<Long>("mangaId")
             ?: savedStateHandle.get<String>("mangaId")?.toLongOrNull()
@@ -396,10 +425,7 @@ class MangaViewModel @Inject constructor(
                     )
                 }
                 LibraryPreferences.ChapterSwipeAction.ToggleBookmark -> {
-                    mangaChapterInteractor.bookmarkChapters(
-                        chapters = listOfNotNull(domainChapters[item.chapter.id]),
-                        bookmarked = !item.chapter.bookmark,
-                    )
+                    setChaptersBookmark(setOf(item.chapter.id), !item.chapter.bookmark)
                 }
                 LibraryPreferences.ChapterSwipeAction.Download -> {
                     when (item.downloadState) {
@@ -601,12 +627,7 @@ class MangaViewModel @Inject constructor(
                 }
             }
             is MangaScreenEvent.BookmarkChapters -> {
-                viewModelScope.launch(ioDispatcher) {
-                    mangaChapterInteractor.bookmarkChapters(
-                        event.chapters.mapNotNull { domainChapters[it.id] },
-                        event.bookmarked,
-                    )
-                }
+                setChaptersBookmark(event.chapters.map { it.id }.toSet(), event.bookmarked)
             }
             is MangaScreenEvent.DeleteChapters -> {
                 deleteChapters(event.chapters.mapNotNull { domainChapters[it.id] })

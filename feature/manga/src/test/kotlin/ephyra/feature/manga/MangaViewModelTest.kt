@@ -37,6 +37,7 @@ import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
@@ -551,5 +552,38 @@ class MangaViewModelTest {
 
         viewModel.onEvent(MangaScreenEvent.MarkPreviousChapterRead(ch1.toUiItem()))
         coVerify(exactly = 0) { mangaChapterInteractor.markChaptersRead(any(), any()) }
+    }
+
+    @Test
+    fun `bookmark swipe toggles off on the second press without waiting for a re-emit`() = runTest {
+        val chaptersFlow = MutableStateFlow(testManga to listOf(chapter1, chapter2))
+        coEvery { getMangaAndChapters.subscribe(1L, any()) } returns chaptersFlow
+
+        viewModel.init(1L, false)
+        advanceUntilIdle()
+
+        fun itemFor(id: Long): ChapterList.Item =
+            (viewModel.state.value as MangaViewModel.State.Success)
+                .chapterListItems.filterIsInstance<ChapterList.Item>()
+                .first { it.chapter.id == id }
+
+        viewModel.onEvent(
+            MangaScreenEvent.ChapterSwipe(
+                itemFor(10L),
+                LibraryPreferences.ChapterSwipeAction.ToggleBookmark,
+            ),
+        )
+        coVerify { mangaChapterInteractor.bookmarkChapters(any(), true) }
+        assertTrue(itemFor(10L).chapter.bookmark)
+
+        // No flow re-emit: the optimistic state update must carry the toggle.
+        viewModel.onEvent(
+            MangaScreenEvent.ChapterSwipe(
+                itemFor(10L),
+                LibraryPreferences.ChapterSwipeAction.ToggleBookmark,
+            ),
+        )
+        coVerify { mangaChapterInteractor.bookmarkChapters(any(), false) }
+        assertFalse(itemFor(10L).chapter.bookmark)
     }
 }
