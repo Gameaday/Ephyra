@@ -16,6 +16,7 @@ import ephyra.domain.download.service.DownloadPreferences
 import ephyra.domain.manga.model.Manga
 import ephyra.feature.reader.model.PageByteStoreOwner
 import ephyra.feature.reader.model.ReaderChapter
+import ephyra.feature.reader.viewer.render.BitmapSliceCache
 import ephyra.presentation.core.util.system.asHttpSource
 import ephyra.presentation.core.util.system.asLocalSource
 import ephyra.presentation.core.util.system.asStubSource
@@ -80,6 +81,13 @@ class ChapterLoader(
         // bytes and forcing a re-read.
         if (chapter.byteStore == null) {
             chapter.byteStore = PageByteStoreOwner(memoryClassMb)
+        }
+        // Attach the chapter's bounded decoded-slice working set on the same way in, for the same
+        // reason: every chapter the reader will show gets one, so no render path can end up decoding
+        // per composition forever. Chapter-scoped, so a previous chapter's pixels cannot survive into
+        // this one; a chapter loaded twice keeps the cache it already had.
+        if (chapter.sliceCache == null) {
+            chapter.sliceCache = BitmapSliceCache(memoryClassMb)
         }
 
         if (chapterIsReady(chapter)) {

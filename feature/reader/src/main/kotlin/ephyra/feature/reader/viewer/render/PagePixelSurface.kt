@@ -25,6 +25,7 @@ import ephyra.domain.reader.media.PageRenderPath
 import ephyra.domain.reader.media.PageSource
 import ephyra.domain.reader.media.PixelRect
 import ephyra.domain.reader.media.SampleSize
+import ephyra.domain.reader.media.SliceCacheKey
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.isActive
 
@@ -75,6 +76,7 @@ fun PagePixelSurface(
     targetWidthPx: Int,
     viewportHeightPx: Int?,
     sizing: SliceSizing,
+    sliceCache: BitmapSliceCache? = null,
     modifier: Modifier = Modifier,
     decodingPlaceholder: (@Composable () -> Unit)? = null,
     fallback: @Composable () -> Unit,
@@ -118,6 +120,7 @@ fun PagePixelSurface(
         bytes = bytes,
         sliceRect = plan.sliceRect,
         slices = slices,
+        sliceCache = sliceCache,
     )
 
     if (decoded == null) {
@@ -185,20 +188,38 @@ private fun rememberDecodedSlices(
     bytes: ByteArray,
     sliceRect: PixelRect,
     slices: List<WebtoonSlicer.SliceRect>,
+    sliceCache: BitmapSliceCache?,
 ): List<Bitmap?>? {
+    val cacheKey = remember(pageKey, targetWidth, sliceKey, sampleSize) {
+        SliceCacheKey(pageKey, targetWidth, sliceKey, sampleSize.inSampleSize)
+    }
+    // Cache-aside: a set decoded by a previous composition of this page survives that composition's
+    // disposal, so a revisit (scroll away and back) reuses it instead of re-decoding. A miss — or no
+    // cache, in tests and previews — falls through to a fresh decode below.
+    val cached = remember(cacheKey, sliceCache) { sliceCache?.get(cacheKey) }
     val decoded by produceState<List<Bitmap?>?>(
-        initialValue = null,
+        initialValue = cached,
         key1 = pageKey,
         key2 = "$targetWidth:$sliceKey:${sampleSize.inSampleSize}",
     ) {
-        value = withIOContext {
-            // produceState's block runs in a coroutine: capture its context once for the
-            // cooperative isActive check (cannot call suspend currentCoroutineContext from inside
-            // the non-suspend isActive lambda).
-            val hostContext = currentCoroutineContext()
-            WebtoonRegionDecoder.decodeSlices(bytes, sliceRect, slices, sampleSize) {
-                hostContext.isActive
+        // produceState's block runs in a coroutine: capture its context once for the cooperative
+        // isActive check (cannot call suspend currentCoroutineContext from inside the non-suspend
+        // isActive lambda). Skip the decode when a cached set already seeded the initial value.
+        if (value == null) {
+            value = withIOContext {
+                val hostContext = currentCoroutineContext()
+                WebtoonRegionDecoder.decodeSlices(bytes, sliceRect, slices, sampleSize) {
+                    hostContext.isActive
+                }
             }
+        }
+    }
+    // Retain the decoded set for the next composition. Bounded: a set larger than the whole budget
+    // is refused (never admitted to evict the working set) and simply re-decoded next time.
+    LaunchedEffect(decoded, cacheKey, sliceCache) {
+        val value = decoded
+        if (value != null && sliceCache != null) {
+            sliceCache.put(cacheKey, value)
         }
     }
     return decoded

@@ -498,6 +498,7 @@ fun ZoomableMangaPage(
                                     targetWidthPx = containerWidth.toInt().coerceAtLeast(1),
                                     viewportHeightPx = containerHeight.toInt().coerceAtLeast(1),
                                     sizing = SliceSizing.INTRINSIC,
+                                    sliceCache = page.chapter.sliceCache,
                                     modifier = imageItemModifier,
                                     // The fallback's single oversized bitmap is exactly what this
                                     // avoids, so show a spinner while the first decode runs.

@@ -3,6 +3,7 @@ package ephyra.feature.reader.model
 import ephyra.core.common.util.system.logcat
 import ephyra.domain.chapter.model.Chapter
 import ephyra.feature.reader.loader.PageLoader
+import ephyra.feature.reader.viewer.render.BitmapSliceCache
 import kotlinx.coroutines.flow.MutableStateFlow
 
 class ReaderChapter(var chapter: Chapter) {
@@ -44,6 +45,19 @@ class ReaderChapter(var chapter: Chapter) {
     var byteStore: PageByteStoreOwner? = null
 
     /**
+     * The chapter's bounded decoded-slice working set, or null before the reader supplies one.
+     *
+     * Chapter-scoped like [byteStore] so [releaseSliceCache] is the whole teardown: no stale
+     * chapter's decoded pixels survive into the next one, and disposal cannot leave a cache alive.
+     * Null until the loader constructs it (it needs the heap class) and null in tests and previews,
+     * where [PagePixelSurface] falls back to decoding per composition exactly as before.
+     *
+     * The byte store bounds the *encoded* array; this bounds the *decoded* `Bitmap`s that region
+     * slicing produces — the allocation that actually exhausts the heap on a long strip.
+     */
+    var sliceCache: BitmapSliceCache? = null
+
+    /**
      * Caches [bytes] for [page] through this chapter's store, if one exists.
      *
      * Returns the same array either way, so a call site reads exactly as before. What changes is
@@ -61,6 +75,11 @@ class ReaderChapter(var chapter: Chapter) {
     /** Drops the chapter's retained bytes and every pin. Called on disposal. */
     fun releaseByteStore() {
         byteStore?.clear()
+    }
+
+    /** Drops the chapter's retained decoded slices. Called on disposal, before the page list goes. */
+    fun releaseSliceCache() {
+        sliceCache?.clear()
     }
 
     var requestedPage: Int = 0
@@ -87,6 +106,10 @@ class ReaderChapter(var chapter: Chapter) {
             // own reference while the page list is still reachable. Dropping the store afterwards
             // would leave the arrays alive on the pages with nothing left to explain them.
             releaseByteStore()
+            // Drop the decoded-slice working set alongside the encoded bytes: both are chapter-scoped
+            // caches, and both must be released before the page list drops so no allocation outlives
+            // the chapter that owns it.
+            releaseSliceCache()
             // Drop every heavy page payload (bytes + merges + measured dims) before
             // dropping the page list so all allocations become unreachable for the next
             // GC; ART reclaims the pixel buffers, so no explicit recycling is required

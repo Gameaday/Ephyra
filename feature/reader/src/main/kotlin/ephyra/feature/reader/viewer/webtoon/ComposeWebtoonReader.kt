@@ -826,6 +826,7 @@ private fun WebtoonPageItem(
                         targetWidthPx = targetWidthPx.toInt(),
                         viewportHeightPx = viewportHeightPx?.toInt(),
                         sizing = SliceSizing.FILL_PARENT,
+                        sliceCache = page.chapter.sliceCache,
                         fallback = {
                             SingleWebtoonImage(
                                 page = page,
