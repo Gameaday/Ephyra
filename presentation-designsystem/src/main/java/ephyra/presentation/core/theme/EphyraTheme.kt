@@ -109,12 +109,20 @@ private fun getThemeColorScheme(
  * Glassmorphic themes (Ephyra) use reduced alpha on surface and container
  * colors to create a frosted-glass layering effect. Themes with alpha = 1.0
  * (Nagare, Atolla, defaults) pass through unchanged.
+ *
+ * Every surface role that can back a piece of UI is covered, including
+ * [ColorScheme.surfaceBright] and [ColorScheme.surfaceDim]. Those two back
+ * elevated surfaces (menus, dialogs, elevated cards); leaving them opaque while
+ * `surface`/`surfaceContainer*` are translucent made the glass theme render
+ * those surfaces as solid panels — the one place the frosted effect broke.
  */
-private fun ColorScheme.applyBrandedAlpha(config: BrandedThemeConfig): ColorScheme {
+internal fun ColorScheme.applyBrandedAlpha(config: BrandedThemeConfig): ColorScheme {
     if (config.surfaceAlpha >= 1.0f && config.containerAlpha >= 1.0f) return this
     return copy(
         surface = surface.copy(alpha = config.surfaceAlpha),
         surfaceVariant = surfaceVariant.copy(alpha = config.surfaceAlpha),
+        surfaceBright = surfaceBright.copy(alpha = config.containerAlpha),
+        surfaceDim = surfaceDim.copy(alpha = config.containerAlpha),
         surfaceContainerLowest = surfaceContainerLowest.copy(alpha = config.containerAlpha),
         surfaceContainerLow = surfaceContainerLow.copy(alpha = config.containerAlpha),
         surfaceContainer = surfaceContainer.copy(alpha = config.containerAlpha),

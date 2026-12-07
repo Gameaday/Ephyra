@@ -24,4 +24,7 @@ dependencies {
     api(libs.materialKolor)
 
     debugImplementation(compose.ui.tooling)
+
+    testImplementation(libs.bundles.test)
+    testRuntimeOnly(libs.junit.platform.launcher)
 }
