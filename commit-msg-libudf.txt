@@ -1,9 +1,0 @@
-refactor(library): the selection updater is pure - lastSelectionCategory joins the state
-
-lastSelectionCategory was a mutable ViewModel var read and written inside
-updateState blocks, so the "updater" was not a pure function of the previous
-state (strict UDF). It is now a field on State; clear/toggle/range/select-all/
-invert read and write it through the state copy.
-
-Behaviour-preserving: the full :feature:library:testDebugUnitTest suite
-(selection, range, invert, select-all) is green.

@@ -1,6 +1,0 @@
-test(manga): cover the multi-select bookmark event path
-
-The BookmarkChapters event routes through setChaptersBookmark like the
-swipe, but only the swipe was covered. Add a test that fires the event
-twice and asserts the snapshot flips both ways without a re-emit, so the
-optimistic update is guarded on both entry points.
