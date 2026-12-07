@@ -56,10 +56,7 @@ class UnifiedSearchEngine @Inject constructor(
             source.search(SourceSearchRequest(query = query)).itemsOrThrow()
         }
 
-        val seenUrls = HashSet<String>(items.size)
-        val domainMangas = items.mapNotNullTo(ArrayList(items.size)) { item ->
-            if (seenUrls.add(item.url)) item.toDomainManga() else null
-        }
+        val domainMangas = dedupeByUrl(items).map { item -> item.toDomainManga() }
         val titles = networkToLocalManga(domainMangas)
         if (titles.isNotEmpty()) {
             return titles
