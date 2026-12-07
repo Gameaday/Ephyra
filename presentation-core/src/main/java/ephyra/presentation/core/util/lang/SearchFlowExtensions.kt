@@ -20,10 +20,6 @@ import kotlinx.coroutines.flow.map
  */
 const val SEARCH_DEBOUNCE_MILLIS = 300L
 
-/** @deprecated Use [SEARCH_DEBOUNCE_MILLIS]; kept so existing call sites keep compiling. */
-@Deprecated("Use SEARCH_DEBOUNCE_MILLIS", ReplaceWith("SEARCH_DEBOUNCE_MILLIS"))
-const val DEFAULT_SEARCH_DEBOUNCE_MILLIS = SEARCH_DEBOUNCE_MILLIS
-
 /**
  * Reactive search operator — the debounced, distinct-until-changed, flatMapLatest
  * pattern repeated across Library, History, Updates, and Browse search.

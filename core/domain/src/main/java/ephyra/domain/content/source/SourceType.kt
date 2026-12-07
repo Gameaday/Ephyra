@@ -22,9 +22,6 @@ enum class SourceType {
     ;
 
     companion object {
-        @Deprecated("Use REMOTE_EXTENSION instead", ReplaceWith("SourceType.REMOTE_EXTENSION"))
-        val LEGACY_EXTENSION: SourceType get() = REMOTE_EXTENSION
-
         fun fromString(value: String?): SourceType = when (value?.trim()?.uppercase()) {
             // HEURISTIC is folded into REMOTE_EXTENSION rather than dropped: an install that profiled
             // a site would otherwise fall through to the default and change behaviour with no error.
