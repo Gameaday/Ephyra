@@ -22,7 +22,14 @@ on:
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
-  cancel-in-progress: true
+  # Cancel superseded *pull request* runs, but never a run on `main`: a push to
+  # main starts a run that must finish so its verdict is attributable to that
+  # commit. Cancelling it when the next commit lands is how a real failure gets
+  # reported as "cancelled" instead of "failed" -- the exact ambiguity this
+  # removes. A main run is also the one that writes the shared build cache the
+  # next main commit restores, so letting it finish is what makes caching pay off
+  # across commits that land minutes apart.
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 permissions:
   contents: write
@@ -52,7 +59,10 @@ jobs:
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
         with:
-          cache-read-only: ${{ github.event_name == 'pull_request' }}
+          # Write the cache on pushes and on same-repo PRs (so repeat pushes to a
+          # branch reuse its own outputs); stay read-only on fork PRs so untrusted
+          # code cannot poison the shared cache.
+          cache-read-only: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name != github.repository }}
           gradle-home-cache-cleanup: true
 
       - name: Apply code format fixes
@@ -172,7 +182,7 @@ jobs:
           fi
           echo "All ${#TABS[@]} HomeScreen tabs correctly reference AppReadySignal."
 
-  # Build and test.
+  # Build and test, sharded across parallel runners.
   #
   # Deliberately does NOT `needs: quality`. That dependency meant a formatting
   # failure in the lint job marked this job `skipped`, so the entire unit-test
@@ -182,21 +192,43 @@ jobs:
   # tests are independent signals and are allowed to fail independently; a lint
   # failure must never decide whether the tests are executed.
   #
-  # The cost is real and accepted: a pull request with a lint failure still spends
-  # the runner minutes to compile and run the suite. Paying that is what buys the
-  # guarantee that a red test suite is visible rather than inferred.
+  # Sharded because the single job ran all 30 modules' unit tests under one
+  # `--max-workers=2` (the cap that keeps aggregate worker memory within the
+  # 16 GB runner) and was the long pole of a 30+ min run. Each shard now runs on
+  # its own 16 GB runner, so `--max-workers=2` is *per shard*: peak memory is
+  # unchanged, but four shards run concurrently and wall-clock falls to roughly
+  # the slowest shard (`:app`, the Robolectric/Compose suite with `forkEvery=1`).
+  # `fail-fast: false` so one red shard does not cancel the others -- every shard
+  # reports its own verdict. `WorkflowShardCoverageTest` keeps the module list
+  # honest: a module with tests but no shard fails the suite.
   build:
-    name: Build & Test App
+    name: Build & Test App (${{ matrix.shard }})
     runs-on: 'ubuntu-24.04'
+    # Bounds a hung job without risking a spurious timeout on the heaviest shard
+    # (`:app`, 99 test files with `forkEvery=1`). The original job had no cap.
+    timeout-minutes: 45
     env:
       GOOGLE_SERVICES_JSON: ${{ secrets.GOOGLE_SERVICES_JSON }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - shard: core
+            modules: ":core:archive :core:common :core:data :core:domain :core:download :source-api :source-bridge :source-local :presentation-core :presentation-designsystem"
+          - shard: features
+            modules: ":feature:browse :feature:category :feature:download :feature:history :feature:library :feature:manga :feature:migration :feature:more :feature:player :feature:settings :feature:stats :feature:updates :feature:webview"
+          - shard: reader
+            modules: ":feature:reader"
+          - shard: app
+            modules: ":app"
 
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
+      # One shard owns the dependency review so a PR does not pay for it four times.
       - name: Dependency Review
-        if: github.event_name == 'pull_request'
+        if: matrix.shard == 'core' && github.event_name == 'pull_request'
         uses: actions/dependency-review-action@bbc44d14a204704ccc493733616cd1e93a0321ec # v5.0.1
 
       - name: Set up JDK
@@ -208,25 +240,16 @@ jobs:
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
         with:
-          # Enable build cache for faster builds
-          cache-read-only: ${{ github.event_name == 'pull_request' }}
-          # Enable Gradle build cache
+          # Write the cache on pushes and same-repo PRs so consecutive main
+          # commits (which now always finish) restore each other's outputs and
+          # only changed modules re-run. Read-only on fork PRs keeps untrusted
+          # branch code out of the shared cache.
+          cache-read-only: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name != github.repository }}
           gradle-home-cache-cleanup: true
 
       - name: Restore google-services.json
         if: ${{ env.GOOGLE_SERVICES_JSON != '' }}
         run: echo "$GOOGLE_SERVICES_JSON" | base64 --decode > app/google-services.json
-
-      # Lint/architecture checks (spotless + architecture fitness) are a separate,
-      # independent job. They are not re-run here: duplicating the gate would make
-      # two authorities for the same rule, which is the redundancy `ci.yml` was
-      # deleted for.
-      - name: Build app
-        if: github.event_name != 'pull_request'
-        run: |
-          FLAGS="-Penable-updater"
-          [ -f app/google-services.json ] && FLAGS="$FLAGS -Pinclude-telemetry"
-          ./gradlew assembleRelease $FLAGS
 
       - name: Run unit tests
         id: unit_tests
@@ -236,8 +259,16 @@ jobs:
         # 'junit-vintage' failed to discover tests". Halving concurrency keeps peak worker memory
         # within the runner. This is aggregate pressure, not a per-worker limit: locally the whole
         # :feature:reader suite (all Robolectric/Compose tests) passes at a 512m heap, so the fix is
-        # to stop workers from overlapping, not to grow any one heap.
-        run: ./gradlew testDebugUnitTest --max-workers=2
+        # to stop workers from overlapping, not to grow any one heap. Sharding makes this per-shard:
+        # each runner only ever holds one shard's workers, so the cap is unchanged but four shards
+        # proceed at once.
+        run: |
+          echo "Running unit tests for shard: ${{ matrix.shard }}"
+          # One Gradle invocation for the whole shard (shared configuration + compile).
+          # `gradlew` and `testDebugUnitTest` stay on one line deliberately: WorkflowRedundancyTest
+          # detects the unit-test workflow with `gradlew[^\n]*testDebugUnitTest`, so splitting them
+          # across lines would make that gate see zero test workflows and fail.
+          ./gradlew $(for m in ${{ matrix.modules }}; do printf '%s:testDebugUnitTest ' "$m"; done) --max-workers=2 --build-cache
 
       # A red gate that names nothing is worse than no gate: it cannot be triaged without
       # authentication, so the failure gets re-run and re-guessed. This writes the failing tests
@@ -303,16 +334,14 @@ jobs:
           echo "=== OOM kills (best effort) ==="
           { sudo dmesg 2>/dev/null || dmesg 2>/dev/null || true; } | grep -iE 'killed process|out of memory|oom' | tail -20 || true
 
-      - name: Compile connected instrumentation APK
-        run: ./gradlew :app:assembleDebugAndroidTest --no-daemon
-
       # Was scoped to :app only, so a failure in any of the other 24 modules uploaded nothing at
       # all and the run reported zero artifacts -- which is how a red gate became undiagnosable.
+      # The shard suffix keeps four concurrent shards from colliding on one artifact name.
       - name: Upload test report
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: test-report-${{ github.sha }}
+          name: test-report-${{ github.sha }}-${{ matrix.shard }}
           if-no-files-found: warn
           # `**` not `*`: a single `*` does not cross a path separator, so this never matched
           # nested modules such as `core/data`.
@@ -320,15 +349,60 @@ jobs:
             **/build/reports/tests/testDebugUnitTest
             **/build/test-results/testDebugUnitTest
 
+  # Package the release APK. Split out of the test job so the `app` shard stays
+  # focused on tests and the APK build runs in parallel with the shards instead
+  # of after them. Gated to non-PR events (assembleRelease was always guarded
+  # that way) and `needs: build` so an APK is only produced from a commit whose
+  # tests are green -- the same guarantee the single job gave, preserved.
+  package:
+    name: Package Release APK
+    if: github.event_name != 'pull_request'
+    needs: build
+    runs-on: 'ubuntu-24.04'
+    timeout-minutes: 30
+    env:
+      GOOGLE_SERVICES_JSON: ${{ secrets.GOOGLE_SERVICES_JSON }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Set up JDK
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          java-version: 21
+          distribution: temurin
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
+        with:
+          # Main writes the cache the shards just populated; reuse it here.
+          cache-read-only: false
+          gradle-home-cache-cleanup: true
+
+      - name: Restore google-services.json
+        if: ${{ env.GOOGLE_SERVICES_JSON != '' }}
+        run: echo "$GOOGLE_SERVICES_JSON" | base64 --decode > app/google-services.json
+
+      - name: Build app
+        run: |
+          FLAGS="-Penable-updater"
+          [ -f app/google-services.json ] && FLAGS="$FLAGS -Pinclude-telemetry"
+          ./gradlew assembleRelease $FLAGS
+
+      # Compile-only: the connected instrumentation never runs in CI (B-050, the
+      # API 35 emulator does not boot on GitHub runners). Kept on the main path so
+      # the E3/TST-002 compile evidence still happens, and off the PR path where
+      # it was pure cost -- nothing consumed the APK a PR produced.
+      - name: Compile connected instrumentation APK
+        run: ./gradlew :app:assembleDebugAndroidTest --no-daemon
+
       - name: Upload APK
-        if: github.event_name != 'pull_request'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: arm64-v8a-${{ github.sha }}
           path: app/build/outputs/apk/release/app-arm64-v8a-release-unsigned.apk
 
       - name: Upload mapping
-        if: github.event_name != 'pull_request'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: mapping-${{ github.sha }}
