@@ -84,7 +84,7 @@
     },
     {
       "id": "search-result-merger",
-      "path": "feature/browse/src/main/kotlin/ephyra/feature/browse/source/globalsearch/SearchResultMerger.kt",
+      "path": "core/domain/src/main/java/ephyra/domain/manga/interactor/SearchResultMerger.kt",
       "classification": "target",
       "decision": "Generalize to normalized content and deterministic ranking."
     },

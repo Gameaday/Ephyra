@@ -26,12 +26,12 @@ class SearchArchitectureTest {
     }
 
     @Test
-    fun `search merger must stay pure JVM`() {
-        // The merger/cache are the testable core of search dedup; they must not
-        // import Android framework classes so they keep running on plain JUnit.
+    fun `search cache must stay pure JVM`() {
+        // The cache is the testable core of the search working set; it must not import
+        // Android framework classes so it keeps running on plain JUnit. (The merger moved
+        // to :core:domain, where the domain-purity gate enforces the same rule.)
         noClasses()
-            .that().haveSimpleName("SearchResultMerger")
-            .or().haveSimpleName("GlobalSearchCache")
+            .that().haveSimpleName("GlobalSearchCache")
             .should().dependOnClassesThat().resideInAPackage("android..")
             .check(classes)
     }

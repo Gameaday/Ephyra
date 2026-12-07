@@ -1,5 +1,6 @@
-package ephyra.feature.browse.source.globalsearch
+package ephyra.domain.manga.interactor
 
+import ephyra.domain.manga.model.Manga
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
@@ -9,6 +10,10 @@ import org.junit.jupiter.api.Test
  * returned by different catalogues must collapse into a single merged row.
  */
 class SearchResultMergerTest {
+
+    /** Minimal [Manga] factory, inlined so the test is self-contained in :core:domain. */
+    private fun manga(id: Long, source: Long, title: String): Manga =
+        Manga.create().copy(id = id, source = source, title = title, url = "/$id")
 
     @Test
     fun `empty input produces empty output`() {

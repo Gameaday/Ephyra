@@ -10,7 +10,9 @@ import ephyra.core.common.extension.runExtensionCall
 import ephyra.core.common.preference.toggle
 import ephyra.domain.extension.service.ExtensionManager
 import ephyra.domain.manga.interactor.GetManga
+import ephyra.domain.manga.interactor.MergedSearchResult
 import ephyra.domain.manga.interactor.NetworkToLocalManga
+import ephyra.domain.manga.interactor.SearchResultMerger
 import ephyra.domain.manga.interactor.SmartSourceSearchEngine
 import ephyra.domain.manga.interactor.UnifiedSearchEngine
 import ephyra.domain.manga.model.Manga

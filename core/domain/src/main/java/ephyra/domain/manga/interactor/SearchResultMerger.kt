@@ -1,6 +1,5 @@
-package ephyra.feature.browse.source.globalsearch
+package ephyra.domain.manga.interactor
 
-import ephyra.domain.manga.interactor.TitleNormalizer
 import ephyra.domain.manga.model.Manga
 
 /**
@@ -16,6 +15,11 @@ import ephyra.domain.manga.model.Manga
  *  - near-identical titles ([TitleNormalizer.isFuzzyMatch], Jaro-Winkler >= [FUZZY_THRESHOLD]).
  *
  * Pure JVM logic: fully unit-testable, no Android or network dependencies.
+ *
+ * Lives in the domain layer (not a feature) so dedup/ranking is a shared, source-neutral
+ * policy that both the legacy search path and the target `GlobalSearchCoordinator` can use —
+ * the R-004 "move dedup/ranking into pure domain" step. Generalizing the value type from
+ * [Manga] to a normalized content item is the remaining R-004 work.
  */
 object SearchResultMerger {
 
