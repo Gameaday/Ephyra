@@ -15,14 +15,22 @@ class SearchResultMergerTest {
     private fun manga(id: Long, source: Long, title: String): Manga =
         Manga.create().copy(id = id, source = source, title = title, url = "/$id")
 
+    /** Merge with the same extractors the production call site uses. */
+    private fun merge(results: List<Manga>): List<MergedResult<Manga>> =
+        SearchResultMerger.merge(
+            results,
+            keyOf = { TitleNormalizer.forEquality(it.title) },
+            sourceOf = { it.source },
+        )
+
     @Test
     fun `empty input produces empty output`() {
-        assertTrue(SearchResultMerger.merge(emptyList()).isEmpty())
+        assertTrue(merge(emptyList()).isEmpty())
     }
 
     @Test
     fun `single result passes through untouched`() {
-        val merged = SearchResultMerger.merge(listOf(manga(id = 1, source = 10, title = "Berserk")))
+        val merged = merge(listOf(manga(id = 1, source = 10, title = "Berserk")))
         assertEquals(1, merged.size)
         assertEquals(listOf(10L), merged.single().sourceIds)
     }
@@ -33,7 +41,7 @@ class SearchResultMergerTest {
             manga(id = 1, source = 10, title = "Berserk"),
             manga(id = 2, source = 20, title = "Berserk"),
         )
-        val merged = SearchResultMerger.merge(results)
+        val merged = merge(results)
         assertEquals(1, merged.size)
         assertEquals(setOf(10L, 20L), merged.single().sourceIds.toSet())
     }
@@ -44,7 +52,7 @@ class SearchResultMergerTest {
             manga(id = 1, source = 10, title = "Attack on Titan!"),
             manga(id = 2, source = 20, title = "attack_on_titan"),
         )
-        val merged = SearchResultMerger.merge(results)
+        val merged = merge(results)
         assertEquals(1, merged.size, "punctuation/case variants should merge: $merged")
     }
 
@@ -54,7 +62,7 @@ class SearchResultMergerTest {
             manga(id = 1, source = 10, title = "Berserk"),
             manga(id = 2, source = 20, title = "Vagabond"),
         )
-        val merged = SearchResultMerger.merge(results)
+        val merged = merge(results)
         assertEquals(2, merged.size)
         assertTrue(merged.all { it.sourceIds.size == 1 })
     }
@@ -67,7 +75,7 @@ class SearchResultMergerTest {
             manga(id = 1, source = 10, title = "One Piece"),
             manga(id = 2, source = 10, title = "One Piece"),
         )
-        val merged = SearchResultMerger.merge(results)
+        val merged = merge(results)
         assertEquals(2, merged.size)
     }
 
@@ -80,8 +88,8 @@ class SearchResultMergerTest {
             manga(id = 4, source = 40, title = "Berserk"),
             manga(id = 5, source = 50, title = "Berserk"),
         )
-        val merged = SearchResultMerger.merge(results)
-        assertEquals("Berserk", merged.first().manga.title)
+        val merged = merge(results)
+        assertEquals("Berserk", merged.first().item.title)
         assertEquals(3, merged.first().sourceIds.size)
     }
 
@@ -92,7 +100,7 @@ class SearchResultMergerTest {
             manga(id = 1, source = 10, title = "Alice"),
             manga(id = 2, source = 20, title = "Alicia"),
         )
-        val merged = SearchResultMerger.merge(results)
+        val merged = merge(results)
         assertEquals(2, merged.size)
     }
 }

@@ -7,19 +7,18 @@ import ephyra.domain.manga.model.Manga
  *
  * Multiple catalogues frequently expose the same series (a Mihon APK extension and an
  * Ephyra JS profile for the same site, or aggregators). [merge] collapses entries that
- * refer to the same work into a single [MergedSearchResult] so users see one row with
+ * refer to the same work into a single [MergedResult] so users see one row with
  * a "merged from N sources" badge instead of near-duplicate rows.
  *
  * Matching is deliberately conservative:
  *  - exact match on [TitleNormalizer.forEquality] (aggressive normalization), or
  *  - near-identical titles ([TitleNormalizer.isFuzzyMatch], Jaro-Winkler >= [FUZZY_THRESHOLD]).
  *
- * Pure JVM logic: fully unit-testable, no Android or network dependencies.
+ * The algorithm is **generic** over the item type ([keyOf] / [sourceOf] supply the two facts
+ * it needs), so it is not tied to [Manga] — the R-004 "generalize" step. [MergedSearchResult]
+ * is the [Manga] specialization the legacy search path uses.
  *
- * Lives in the domain layer (not a feature) so dedup/ranking is a shared, source-neutral
- * policy that both the legacy search path and the target `GlobalSearchCoordinator` can use —
- * the R-004 "move dedup/ranking into pure domain" step. Generalizing the value type from
- * [Manga] to a normalized content item is the remaining R-004 work.
+ * Pure JVM logic: fully unit-testable, no Android or network dependencies.
  */
 object SearchResultMerger {
 
@@ -31,48 +30,66 @@ object SearchResultMerger {
      *
      * Entries matched to more sources sort first (highest confidence), preserving
      * first-seen order otherwise so the UI stays stable between searches.
+     *
+     * [keyOf] is the normalized-title key (empty means "never fuzzy-merge"); [sourceOf] is the
+     * source identity used to keep same-source duplicates distinct.
      */
-    fun merge(results: List<Manga>): List<MergedSearchResult> {
-        if (results.size <= 1) return results.map { MergedSearchResult(it, mutableListOf(it.source)) }
+    fun <T> merge(
+        results: List<T>,
+        keyOf: (T) -> String,
+        sourceOf: (T) -> Long,
+    ): List<MergedResult<T>> {
+        if (results.size <= 1) {
+            return results.map { MergedResult(it, listOf(sourceOf(it)), keyOf(it)) }
+        }
 
-        val merged = ArrayList<MergedSearchResult>(results.size)
-        for (manga in results) {
-            val key = TitleNormalizer.forEquality(manga.title)
+        val merged = ArrayList<Builder<T>>(results.size)
+        for (item in results) {
+            val key = keyOf(item)
+            val source = sourceOf(item)
             if (key.isEmpty()) {
-                merged.add(MergedSearchResult(manga, mutableListOf(manga.source)))
+                merged.add(Builder(item, mutableListOf(source), key))
                 continue
             }
             val existing = merged.firstOrNull { candidate ->
-                candidate.manga.source != manga.source &&
+                sourceOf(candidate.item) != source &&
                     (
-                        candidate.normalizedKey == key ||
-                            TitleNormalizer.isFuzzyMatch(candidate.normalizedKey, key, FUZZY_THRESHOLD)
+                        candidate.key == key ||
+                            TitleNormalizer.isFuzzyMatch(candidate.key, key, FUZZY_THRESHOLD)
                         )
             }
             if (existing != null) {
-                existing.sourceIds.add(manga.source)
+                existing.sourceIds.add(source)
             } else {
-                merged.add(MergedSearchResult(manga, mutableListOf(manga.source), key))
+                merged.add(Builder(item, mutableListOf(source), key))
             }
         }
         return merged.sortedWith(
-            compareByDescending<MergedSearchResult> { it.sourceIds.size }
-                .thenBy {
-                    results.indexOfFirst { m ->
-                        m === it.manga ||
-                            (m.id == it.manga.id && m.source == it.manga.source)
-                    }
-                },
-        )
+            compareByDescending<Builder<T>> { it.sourceIds.size }
+                .thenBy { builder -> results.indexOfFirst { candidate -> candidate === builder.item } },
+        ).map { MergedResult(it.item, it.sourceIds.toList(), it.key) }
     }
+
+    /** Mutable accumulator used only inside [merge]; converted to an immutable [MergedResult]. */
+    private class Builder<T>(
+        val item: T,
+        val sourceIds: MutableList<Long>,
+        val key: String,
+    )
 }
 
 /**
- * A single search row: the representative manga plus the IDs of every source whose
+ * A single search row: the representative item plus the IDs of every source whose
  * result was merged into it. `sourceIds.size > 1` enables the "merged" badge in the UI.
+ *
+ * Immutable: [sourceIds] is a `List`, not a mutable one, so a merged row cannot be
+ * mutated after construction (UDF-friendly value type).
  */
-data class MergedSearchResult(
-    val manga: Manga,
-    val sourceIds: MutableList<Long>,
-    val normalizedKey: String = TitleNormalizer.forEquality(manga.title),
+data class MergedResult<T>(
+    val item: T,
+    val sourceIds: List<Long>,
+    val normalizedKey: String,
 )
+
+/** The [Manga] specialization the legacy search path uses. */
+typealias MergedSearchResult = MergedResult<Manga>

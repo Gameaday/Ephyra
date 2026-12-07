@@ -14,6 +14,7 @@ import ephyra.domain.manga.interactor.MergedSearchResult
 import ephyra.domain.manga.interactor.NetworkToLocalManga
 import ephyra.domain.manga.interactor.SearchResultMerger
 import ephyra.domain.manga.interactor.SmartSourceSearchEngine
+import ephyra.domain.manga.interactor.TitleNormalizer
 import ephyra.domain.manga.interactor.UnifiedSearchEngine
 import ephyra.domain.manga.model.Manga
 import ephyra.domain.manga.model.toDomainManga
@@ -298,6 +299,8 @@ abstract class SearchViewModel(
         val mergedResults: List<MergedSearchResult> by lazy {
             SearchResultMerger.merge(
                 items.values.filterIsInstance<SearchItemResult.Success>().flatMap { it.result },
+                keyOf = { TitleNormalizer.forEquality(it.title) },
+                sourceOf = { it.source },
             )
         }
     }
