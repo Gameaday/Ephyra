@@ -79,6 +79,30 @@ class MangaChapterInteractorTest {
         override suspend fun getPageList(chapter: SChapter): List<Page> = emptyList()
     }
 
+    /** Records the flags the interactor passes so a test can pin the details-only call. */
+    private class Recording16HttpSource : HttpSource() {
+        var lastFetchDetails: Boolean? = null
+        var lastFetchChapters: Boolean? = null
+
+        override val baseUrl: String = "https://recording.source"
+        override val name: String = "Recording Source"
+        override val lang: String = "en"
+        override val supportsLatest: Boolean = true
+
+        override suspend fun getMangaUpdate(
+            manga: SManga,
+            chapters: List<SChapter>,
+            fetchDetails: Boolean,
+            fetchChapters: Boolean,
+        ): SMangaUpdate {
+            lastFetchDetails = fetchDetails
+            lastFetchChapters = fetchChapters
+            return SMangaUpdate(manga, chapters)
+        }
+
+        override suspend fun getPageList(chapter: SChapter): List<Page> = emptyList()
+    }
+
     private val fake16SourceGateway = LegacySourceGateway(Fake16HttpSource())
 
     private class FailingHttpSource : HttpSource() {
@@ -174,5 +198,30 @@ class MangaChapterInteractorTest {
                 )
             }
         }
+    }
+
+    @Test
+    fun `syncChaptersWithSource requests details only and leaves chapters to sync`() = runTest {
+        val manga = Manga.create().copy(id = 1L, url = "/series/1", title = "Original")
+        val recording = Recording16HttpSource()
+        val source = LegacySourceGateway(recording)
+        coEvery {
+            syncChaptersWithSource.await(
+                gateway = any(),
+                manga = any(),
+                manualFetch = any(),
+                fetchWindow = any(),
+            )
+        } returns emptyList()
+
+        interactor.syncChaptersWithSource(
+            chapters = emptyList(),
+            manga = manga,
+            source = source,
+            manualFetch = false,
+        )
+
+        assertEquals(true, recording.lastFetchDetails)
+        assertEquals(false, recording.lastFetchChapters)
     }
 }

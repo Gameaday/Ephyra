@@ -11,6 +11,10 @@
 #
 # CI still runs the full `./gradlew spotlessCheck`; run it yourself for a complete sweep.
 #
+# The scoped run is --offline (deps are cached after the first build) with a 240s timeout
+# that fails open, so a slow/hung lint never blocks a commit indefinitely; CI is the
+# authoritative gate. On a real lint violation it prints the fix command and blocks.
+#
 # Install once with: scripts/setup-hooks.ps1  (sets git core.hooksPath to scripts/hooks)
 # Bypass in emergencies with: git commit --no-verify
 
@@ -82,7 +86,43 @@ for project in $projects; do
 done
 
 echo "==> spotlessCheck (pre-commit), scoped to:$projects"
-# Word-splitting is intended here: $tasks is a list of separate Gradle task arguments.
-# shellcheck disable=SC2086
-./gradlew $tasks --console=plain -q
-echo "==> spotlessCheck passed."
+
+if [ ! -f ./gradlew ]; then
+    echo "==> warning: ./gradlew not found; skipping lint (CI will verify)." >&2
+    exit 0
+fi
+
+# --offline: dependencies are already resolved after the first build, so skipping
+#   network resolution removes the multi-second stall (and the resolution errors on a
+#   flaky/offline network) that made the hook feel hung.
+# --daemon: reuse the warm daemon instead of paying JVM startup on every commit.
+# --console=plain (no -q): stream task progress so the hook visibly advances instead of
+#   sitting silent through Gradle configuration.
+status=0
+if command -v timeout >/dev/null 2>&1; then
+    # Word-splitting is intended here: $tasks is a list of separate Gradle task arguments.
+    # timeout must wrap the binary directly (it cannot exec a shell function).
+    # shellcheck disable=SC2086
+    timeout 240 ./gradlew $tasks --offline --daemon --console=plain || status=$?
+else
+    # shellcheck disable=SC2086
+    ./gradlew $tasks --offline --daemon --console=plain || status=$?
+fi
+
+if [ "$status" -eq 0 ]; then
+    echo "==> spotlessCheck passed."
+    exit 0
+fi
+
+# A hung/very slow lint (or a missing offline cache on a fresh clone) must not block the
+# commit forever; CI runs the authoritative full `spotlessCheck`. Fail open on timeout.
+if [ "$status" -eq 124 ]; then
+    echo "==> warning: spotlessCheck timed out after 240s; allowing commit (CI will verify)." >&2
+    exit 0
+fi
+
+echo "" >&2
+echo "==> spotlessCheck FAILED (exit $status)." >&2
+echo "==> Fix formatting, then re-stage:  ./gradlew spotlessApply" >&2
+echo "==> Bypass this once in an emergency:  git commit --no-verify" >&2
+exit 1

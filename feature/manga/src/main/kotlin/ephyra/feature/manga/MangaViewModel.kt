@@ -212,7 +212,11 @@ class MangaViewModel @Inject constructor(
         if (isFromSource) {
             viewModelScope.launch(ioDispatcher) {
                 sourceManager.isInitialized.first { it }
-                val manga = getManga.await(mangaId) ?: return@launch
+                // Reuse the manga already delivered by the subscribe flow when it has
+                // emitted; fall back to a one-shot read so behaviour is unchanged if it has not.
+                val manga = (state.value as? State.Success)?.manga
+                    ?: getManga.await(mangaId)
+                    ?: return@launch
                 val src = sourceManager.getOrStub(manga.source)
                 runCatching {
                     mangaChapterInteractor.syncChaptersWithSource(
