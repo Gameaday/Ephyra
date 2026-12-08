@@ -109,7 +109,9 @@ class MangaChapterInteractor @Inject constructor(
         val sManga = manga.toSManga()
         val sChapters = chapters.map { it.toSChapter() }
         val update = runCatching {
-            // Use the legacy source for the extension call
+            // Use the legacy source for the extension call. Fetch details only: the chapter
+            // list is fetched once by syncChaptersWithSource.await below (via getUnits), so
+            // also requesting chapters here would hit the source twice for the same list.
             val legacySource = source.asLegacySource()
                 ?: throw IllegalStateException("Cannot sync chapters with non-legacy source")
             runExtensionCall(sourceName = legacySource.name) {
@@ -117,7 +119,7 @@ class MangaChapterInteractor @Inject constructor(
                     manga = sManga,
                     chapters = sChapters,
                     fetchDetails = true,
-                    fetchChapters = true,
+                    fetchChapters = false,
                 )
             }
         }.onSuccess { updateResult ->
