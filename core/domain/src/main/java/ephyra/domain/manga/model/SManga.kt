@@ -17,6 +17,10 @@ fun SourceContentItem.toDomainManga(): Manga {
         updateStrategy =
         metadata["updateStrategy"]?.let { UpdateStrategy.valueOf(it) } ?: UpdateStrategy.ONLY_FETCH_ONCE,
         initialized = metadata["initialized"]?.toBoolean() ?: false,
-        source = sourceId.toLongOrNull() ?: -1L,
+        // `SourceId` is a stable string ("legacy:123" for extension sources), not the
+        // legacy numeric space the domain's `source` field still uses. Parsing the raw
+        // value as a number gave every gateway result source -1, so global-search hits
+        // resolved to a missing source and could not load details/chapters/covers on open.
+        source = sourceId.removePrefix("legacy:").toLongOrNull() ?: -1L,
     )
 }

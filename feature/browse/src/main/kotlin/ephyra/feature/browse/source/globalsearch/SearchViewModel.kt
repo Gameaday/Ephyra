@@ -44,7 +44,12 @@ import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Semaphore
+import kotlinx.coroutines.sync.withPermit
 import kotlinx.coroutines.withContext
+
+/** Upper bound on concurrent per-source network searches during a global-search fan-out. */
+private const val MAX_CONCURRENT_SOURCE_SEARCHES = 5
 
 abstract class SearchViewModel(
     initialState: State = State(),
@@ -207,22 +212,26 @@ abstract class SearchViewModel(
         if (!needsNetwork) return
 
         searchJob = viewModelScope.launch(ioDispatcher) {
+            // Bound the fan-out so a search across many enabled sources does not fire
+            // every source's network call at once (anti-block / API-abuse guard). The
+            // per-source results still stream in as each completes.
+            val semaphore = Semaphore(MAX_CONCURRENT_SOURCE_SEARCHES)
             sources.map { source ->
                 async {
-                    if (state.value.items[source] !is SearchItemResult.Loading) {
-                        return@async
-                    }
+                    semaphore.withPermit {
+                        if (state.value.items[source] is SearchItemResult.Loading) {
+                            try {
+                                val titles = searchSource(source, query)
 
-                    try {
-                        val titles = searchSource(source, query)
-
-                        if (isActive) {
-                            updateItem(source, SearchItemResult.Success(titles))
-                        }
-                    } catch (e: Throwable) {
-                        if (e is kotlinx.coroutines.CancellationException) throw e
-                        if (isActive) {
-                            updateItem(source, SearchItemResult.Error(e))
+                                if (isActive) {
+                                    updateItem(source, SearchItemResult.Success(titles))
+                                }
+                            } catch (e: Throwable) {
+                                if (e is kotlinx.coroutines.CancellationException) throw e
+                                if (isActive) {
+                                    updateItem(source, SearchItemResult.Error(e))
+                                }
+                            }
                         }
                     }
                 }
