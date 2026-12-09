@@ -1,5 +1,21 @@
 pluginManagement {
     repositories {
+        // AndroidX/AGP artifacts are published ONLY to Google's Maven repository, never
+        // to Maven Central. Route them exclusively to google() so they never touch
+        // Central at all: on 2026-12-09 a 429 from repo.maven.apache.org failed
+        // :source-api's resolution of androidx.activity:activity:1.7.0 - an artifact
+        // Central does not even host - because the Central mirror cannot serve it and
+        // mavenCentral() sat before google() in the lookup order.
+        exclusiveContent {
+            forRepository {
+                google()
+            }
+            filter {
+                includeGroupByRegex("androidx\\..*")
+                includeGroupByRegex("com\\.android\\..*")
+                includeGroupByRegex("com\\.google\\.android\\..*")
+            }
+        }
         // Mirror-first dependency resolution: Google's mirror of Maven Central is
         // tried before the real repositories, keeping Maven Central's rate limiting of
         // GitHub Actions' shared runner IPs (HTTP 429) out of the failure path. The
