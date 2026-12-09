@@ -8,6 +8,10 @@ pluginManagement {
         }
     }
     repositories {
+        // Mirror-first: see dependencyResolutionManagement below.
+        maven("https://maven-central.storage-download.googleapis.com/maven2") {
+            name = "GoogleMavenCentralMirror"
+        }
         gradlePluginPortal()
         google()
         mavenCentral()
@@ -32,20 +36,17 @@ dependencyResolutionManagement {
     }
     repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
     repositories {
-        // Maven Central rate-limits GitHub Actions' shared runner IPs: two Build & Test runs on
-        // 2026-11-30 lost the Robolectric nativeruntime jar to a 429 from repo.maven.apache.org
-        // and the unit-test job died on dependency resolution, twice in a row. Route the
-        // Robolectric artifacts through Google's mirror of Maven Central so the flaky host is
-        // out of the path for the dependency that actually breaks CI.
-        exclusiveContent {
-            forRepository {
-                maven("https://maven-central.storage-download.googleapis.com/maven2") {
-                    name = "GoogleMavenCentralMirror"
-                }
-            }
-            filter {
-                includeGroup("org.robolectric")
-            }
+        // Mirror-first resolution: Google's mirror of Maven Central is tried BEFORE the
+        // real repositories, so Maven Central's rate limiting of GitHub Actions' shared
+        // runner IPs (HTTP 429) is out of the failure path; the real repositories remain
+        // as fallbacks for anything the mirror misses (freshly published artifacts can
+        // lag the mirror briefly). History: 2026-11-30 lost the Robolectric
+        // nativeruntime-dist-compat jar to a 429 twice (then fixed with an
+        // org.robolectric-only exclusive route, subsumed by this change), and the
+        // 2026-12-09 nightly died in :buildSrc buildscript resolution on Kotlin 2.4.21
+        // POMs, a path project-level routing never covered.
+        maven("https://maven-central.storage-download.googleapis.com/maven2") {
+            name = "GoogleMavenCentralMirror"
         }
         mavenCentral()
         google()
