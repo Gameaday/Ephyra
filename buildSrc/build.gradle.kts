@@ -11,6 +11,10 @@ dependencies {
 }
 
 repositories {
+    // Mirror-first with real fallbacks - rationale in settings.gradle.kts.
+        maven("https://maven-central.storage-download.googleapis.com/maven2") {
+            name = "GoogleMavenCentralMirror"
+        }
     gradlePluginPortal()
     mavenCentral()
     google()
