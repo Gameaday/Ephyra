@@ -84,7 +84,7 @@ private fun ColumnScope.FilterPage(
     ViewModel: LibrarySettingsViewModel,
 ) {
     val appInfo = ViewModel.appInfo
-    val state by ViewModel.state.collectAsStateWithLifecycle()
+    val state by ViewModel.settingsState.collectAsStateWithLifecycle()
 
     TriStateItem(
         label = stringResource(ephyra.app.core.common.R.string.label_downloaded),
@@ -245,7 +245,7 @@ private val displayModes = listOf(
 private fun ColumnScope.DisplayPage(
     ViewModel: LibrarySettingsViewModel,
 ) {
-    val state by ViewModel.state.collectAsStateWithLifecycle()
+    val state by ViewModel.settingsState.collectAsStateWithLifecycle()
     SettingsChipRow(ephyra.app.core.common.R.string.action_display_mode) {
         displayModes.map { (titleRes, mode) ->
             FilterChip(

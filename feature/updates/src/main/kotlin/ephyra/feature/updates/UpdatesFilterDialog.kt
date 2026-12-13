@@ -51,7 +51,7 @@ fun UpdatesFilterDialog(
 private fun ColumnScope.FilterSheet(
     viewModel: UpdatesSettingsViewModel,
 ) {
-    val state by viewModel.state.collectAsStateWithLifecycle()
+    val state by viewModel.settingsState.collectAsStateWithLifecycle()
     TriStateItem(
         label = stringResource(ephyra.app.core.common.R.string.label_downloaded),
         state = state.filterDownloaded,

@@ -31,7 +31,7 @@ class UpdatesSettingsViewModel @Inject constructor(
             filterExcludedScanlators = preferences.filterExcludedScanlators().getSync(),
         ),
     )
-    val state: StateFlow<UpdatesSettingsState> = _state.asStateFlow()
+    val settingsState: StateFlow<UpdatesSettingsState> = _state.asStateFlow()
 
     init {
         preferences.filterDownloaded().changes()

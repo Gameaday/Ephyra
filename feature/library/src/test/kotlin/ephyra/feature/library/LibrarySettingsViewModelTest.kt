@@ -72,7 +72,7 @@ class LibrarySettingsViewModelTest {
     fun `initial state has empty trackers`() = runTest {
         val viewModel = createViewModel()
 
-        viewModel.state.test {
+        viewModel.settingsState.test {
             assertEquals(emptyList<Tracker>(), awaitItem().loggedInTrackers)
         }
     }
@@ -86,7 +86,7 @@ class LibrarySettingsViewModelTest {
 
         val viewModel = createViewModel()
 
-        viewModel.state.test {
+        viewModel.settingsState.test {
             assertEquals(emptyList<Tracker>(), awaitItem().loggedInTrackers)
 
             loggedInTrackersFlow.value = listOf(fakeTracker)

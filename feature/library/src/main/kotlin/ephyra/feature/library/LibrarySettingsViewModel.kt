@@ -76,7 +76,7 @@ class LibrarySettingsViewModel @Inject constructor(
             loggedInTrackers = persistentListOf(),
         ),
     )
-    val state: StateFlow<LibrarySettingsState> = _state.asStateFlow()
+    val settingsState: StateFlow<LibrarySettingsState> = _state.asStateFlow()
 
     init {
         libPreferences.filterDownloaded().changes()

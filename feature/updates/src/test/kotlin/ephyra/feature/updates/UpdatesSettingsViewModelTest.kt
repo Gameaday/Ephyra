@@ -42,7 +42,7 @@ class UpdatesSettingsViewModelTest {
     @Test
     fun `initial state is UpdatesSettingsState`() = runTest {
         val viewModel = UpdatesSettingsViewModel(updatesPreferences)
-        assertTrue(viewModel.state.value is UpdatesSettingsState)
+        assertTrue(viewModel.settingsState.value is UpdatesSettingsState)
     }
 
     @Test
