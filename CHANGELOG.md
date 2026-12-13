@@ -7,6 +7,8 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 ---
 
 ## [Unreleased]
+### ⚙️ Settings — in-reader settings sheet is state-down, event-up (UDF part 2, slice A.2) (2026-12-13)
+- **The reader's settings sheet no longer exposes writable preferences to its pages.** `ReaderSettingsViewModel` now exposes an immutable `ReaderSettingsState` (38 preferences) as a `StateFlow` plus a `ReaderSettingsEvent` set; `ReadingModePage`, `GeneralPage`, and `ColorFilterPage` render state and dispatch events, and the ViewModel persists every write. The sheet's `ReaderSettingsViewModel` is `remember`ed so its per-preference collectors launch once per sheet (not per recomposition). Per-series reading mode/orientation stay on the existing callbacks (manga state, not preferences). Completes the reader-settings UDF sweep (slice A + A.2).
 
 ### ⚙️ Settings — reader settings are state-down, event-up (UDF part 2, slice A) (2026-12-13)
 - **The reader settings screen no longer hands writable `Preference` handles to the UI.** `SettingsReaderViewModel` now exposes an immutable `ReaderSettingsState` (all 41 reader preferences) as a `StateFlow` and a `ReaderSettingsEvent` set; the screen renders state and dispatches events, and every write is persisted in the ViewModel. Two additive, state-down item types (`BasicSwitchPreference`, and a generic `BasicListPreference<T>`) carry the value down and the write up without a `PreferenceData`, so the shared `settings-ui` DSL is otherwise untouched. The in-reader `ReaderSettingsViewModel` sheet (its own pages + per-series reading-mode flow) is the remaining slice A.2.
