@@ -39,7 +39,7 @@ fun unifiedSearchTab(
             GlobalSearchContent(
                 items = state.filteredItems,
                 contentPadding = contentPadding,
-                getManga = { viewModel.getManga(it) },
+                resolveManga = { manga -> state.resultMangaUpdates[mangaUpdateKey(manga)] ?: manga },
                 onClickSource = {
                     navController.navigate(Screen.BrowseSource(it.descriptor.legacyId ?: 0L, state.searchQuery))
                 },

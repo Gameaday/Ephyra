@@ -7,11 +7,15 @@ import ephyra.domain.library.model.LibraryManga
 import ephyra.domain.manga.interactor.GetLibraryManga
 import ephyra.domain.manga.interactor.GetManga
 import ephyra.domain.manga.interactor.NetworkToLocalManga
+import ephyra.domain.manga.model.Manga
 import ephyra.domain.source.model.StubSourceInfo
 import ephyra.domain.source.service.SourceManager
 import ephyra.domain.source.service.SourcePreferences
+import ephyra.source.api.LegacySourceGateway
 import ephyra.source.api.SourceGateway
+import eu.kanade.tachiyomi.source.CatalogueSource
 import io.mockk.every
+import io.mockk.coEvery
 import io.mockk.mockk
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -161,6 +165,31 @@ class GlobalSearchViewModelTest {
             assertEquals(1, matches.size)
             assertEquals("Berserk", matches.first().title)
         }
+    }
+
+    @Test
+    fun `a result manga present in the library is published into resultMangaUpdates`() = runTest {
+        val result = Manga.create().copy(id = 0L, source = 7L, url = "/series/1", title = "Series")
+        val stored = result.copy(id = 99L, favorite = true)
+        every { getManga.subscribe("/series/1", 7L) } returns flowOf(stored)
+        coEvery { unifiedSearchEngine.searchSource(any(), any()) } returns listOf(result)
+        every { searchCache.get(any()) } returns null
+
+        // Relaxed + explicit identity answers: the gateway descriptor reads more than id/name.
+        fakeSourceManager.catalogueSourceList = listOf(
+            LegacySourceGateway(
+                mockk(relaxed = true) {
+                    every { id } returns 7L
+                    every { name } returns "Fake"
+                    every { lang } returns "en"
+                },
+            ),
+        )
+
+        viewModel.onEvent(SearchScreenEvent.UpdateSearchQuery("Series"))
+        viewModel.onEvent(SearchScreenEvent.Search)
+
+        assertEquals(stored, viewModel.state.value.resultMangaUpdates[7L to "/series/1"])
     }
 
     private class FakeSourceManager : SourceManager {

@@ -31,7 +31,7 @@ fun MigrateSearchScreen(
         navigateUp = { navController.popBackStack() },
         onChangeSearchQuery = { viewModel.onEvent(SearchScreenEvent.UpdateSearchQuery(it)) },
         onSearch = { viewModel.onEvent(SearchScreenEvent.Search) },
-        getManga = { viewModel.getManga(it) },
+        resolveManga = { manga -> state.resultMangaUpdates[mangaUpdateKey(manga)] ?: manga },
         onChangeSearchFilter = { viewModel.onEvent(SearchScreenEvent.SetSourceFilter(it)) },
         onToggleResults = { viewModel.onEvent(SearchScreenEvent.ToggleFilterResults) },
         onClickSource = {

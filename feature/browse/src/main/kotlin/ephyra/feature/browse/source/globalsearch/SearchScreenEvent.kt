@@ -6,9 +6,9 @@ import ephyra.domain.manga.model.Manga
  * All user intents for screens backed by [SearchViewModel].
  * [SearchViewModel.onEvent] is the sole external mutation entry-point.
  *
- * Value-returning / reactive accessors remain public:
- *   • `getManga()` — `@Composable` Compose State subscription
+ * Value-returning accessors remain public:
  *   • `getEnabledSources()` — override-able list accessor
+ * Stored-result snapshots live in `State.resultMangaUpdates` — state-down, no composable accessors.
  */
 sealed interface SearchScreenEvent {
     data class UpdateSearchQuery(val query: String?) : SearchScreenEvent
