@@ -6,12 +6,14 @@ import ephyra.app.data.backup.create.BackupCreateJob
 import ephyra.app.data.backup.restore.BackupRestoreJob
 import ephyra.app.data.library.LibraryUpdateJob
 import ephyra.app.data.library.MetadataUpdateJob
+import ephyra.app.data.work.ChapterPrefetchWorker
 import ephyra.domain.backup.service.BackupScheduler
 import ephyra.domain.backup.service.RestoreScheduler
 import ephyra.domain.category.model.Category
 import ephyra.domain.library.service.LibraryPreferences
 import ephyra.domain.library.service.LibraryUpdateScheduler
 import ephyra.domain.library.service.MetadataUpdateScheduler
+import ephyra.domain.reader.service.ChapterPrefetchScheduler
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -23,7 +25,8 @@ class WorkSchedulerImpl(
     BackupScheduler,
     RestoreScheduler,
     LibraryUpdateScheduler,
-    MetadataUpdateScheduler {
+    MetadataUpdateScheduler,
+    ChapterPrefetchScheduler {
 
     // ── BackupScheduler ────────────────────────────────────────────────────
     override fun setupBackupTask(interval: Int) {
@@ -65,5 +68,20 @@ class WorkSchedulerImpl(
     // ── MetadataUpdateScheduler ────────────────────────────────────────────
     override fun startMetadataUpdateNow(): Boolean {
         return MetadataUpdateJob.startNow(context)
+    }
+
+    // ── ChapterPrefetchScheduler ───────────────────────────────────────────
+    override fun scheduleAdjacent(
+        sourceId: Long,
+        chapterUrl: String,
+        chapterName: String,
+        chapterScanlator: String?,
+        limit: Int,
+    ) {
+        ChapterPrefetchWorker.enqueue(context, sourceId, chapterUrl, chapterName, chapterScanlator, limit)
+    }
+
+    override fun cancel() {
+        ChapterPrefetchWorker.cancel(context)
     }
 }

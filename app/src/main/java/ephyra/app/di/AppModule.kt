@@ -1549,6 +1549,12 @@ object AppModule {
 
     @Provides
     @Singleton
+    fun provideChapterPrefetchScheduler(
+        workScheduler: ephyra.app.data.scheduler.WorkSchedulerImpl,
+    ): ephyra.domain.reader.service.ChapterPrefetchScheduler = workScheduler
+
+    @Provides
+    @Singleton
     fun provideAppInfo(): ephyra.presentation.core.ui.AppInfo {
         return object : ephyra.presentation.core.ui.AppInfo {
             override val isDebug: Boolean = ephyra.app.BuildConfig.DEBUG

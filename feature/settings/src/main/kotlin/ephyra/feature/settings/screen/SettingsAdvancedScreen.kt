@@ -1,7 +1,5 @@
 package ephyra.feature.settings.screen
 
-import android.annotation.SuppressLint
-import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.provider.Settings
 import android.webkit.WebStorage
@@ -22,7 +20,6 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.navigation.NavController
 import ephyra.core.common.util.lang.launchNonCancellable
 import ephyra.core.common.util.system.logcat
-import ephyra.core.common.util.system.powerManager
 import ephyra.core.common.util.system.setDefaultSettings
 import ephyra.core.download.DownloadCache
 import ephyra.domain.base.BasePreferences
@@ -119,7 +116,6 @@ object SettingsAdvancedScreen : SearchableSettings {
                     context.startActivity(intent)
                 },
             ),
-            getBackgroundActivityGroup(),
             getDataGroup(downloadCache = viewModel.downloadCache, navController = navController),
             getNetworkGroup(
                 networkPreferences = networkPreferences,
@@ -134,43 +130,6 @@ object SettingsAdvancedScreen : SearchableSettings {
                 appInfo = appInfo,
                 basePreferences = basePreferences,
                 trustExtension = viewModel.trustExtension,
-            ),
-        )
-    }
-
-    @Composable
-    private fun getBackgroundActivityGroup(): Preference.PreferenceGroup {
-        val context = LocalContext.current
-
-        return Preference.PreferenceGroup(
-            title = stringResource(ephyra.app.core.common.R.string.label_background_activity),
-            preferenceItems = persistentListOf(
-                Preference.PreferenceItem.TextPreference(
-                    title = stringResource(ephyra.app.core.common.R.string.pref_disable_battery_optimization),
-                    subtitle = stringResource(
-                        ephyra.app.core.common.R.string.pref_disable_battery_optimization_summary,
-                    ),
-                    onClick = {
-                        val packageName: String = context.packageName
-                        if (!context.powerManager.isIgnoringBatteryOptimizations(packageName)) {
-                            try {
-                                @SuppressLint("BatteryLife")
-                                val intent = Intent().apply {
-                                    action = Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS
-                                    data = "package:$packageName".toUri()
-                                    addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                                }
-                                context.startActivity(intent)
-                            } catch (e: ActivityNotFoundException) {
-                                context.toast(
-                                    ephyra.app.core.common.R.string.battery_optimization_setting_activity_not_found,
-                                )
-                            }
-                        } else {
-                            context.toast(ephyra.app.core.common.R.string.battery_optimization_disabled)
-                        }
-                    },
-                ),
             ),
         )
     }

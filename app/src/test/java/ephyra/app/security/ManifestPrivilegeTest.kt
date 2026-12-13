@@ -99,11 +99,6 @@ class ManifestPrivilegeTest {
         )
 
         val DECLARED_PRIVILEGES = mapOf(
-            "android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" to Justification(
-                reason = "Legacy chapter prefetch and decode are interrupted under Doze, so the app " +
-                    "asks to be exempted to let an in-flight fetch finish.",
-                removalCondition = "Move prefetch onto WorkManager constraints, then drop the exemption.",
-            ),
             "android.permission.REQUEST_INSTALL_PACKAGES" to Justification(
                 reason = "Self-update of a sideloaded build, which is how nightly channel updates ship.",
                 removalCondition = "Replace with an in-app store update path and remove sideloading.",

@@ -1,11 +1,7 @@
 package ephyra.feature.more.onboarding
 
 import android.Manifest
-import android.annotation.SuppressLint
-import android.content.Intent
 import android.content.pm.PackageManager
-import android.os.PowerManager
-import android.provider.Settings
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Column
@@ -30,8 +26,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
-import androidx.core.content.getSystemService
-import androidx.core.net.toUri
 import androidx.lifecycle.DefaultLifecycleObserver
 import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.compose.LocalLifecycleOwner
@@ -47,7 +41,6 @@ internal class PermissionStep(
 ) : OnboardingStep {
 
     private var notificationGranted by mutableStateOf(false)
-    private var batteryGranted by mutableStateOf(false)
 
     override val isComplete: Boolean = true
 
@@ -65,8 +58,6 @@ internal class PermissionStep(
                     notificationGranted =
                         context.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) ==
                         PackageManager.PERMISSION_GRANTED
-                    batteryGranted = context.getSystemService<PowerManager>()!!
-                        .isIgnoringBatteryOptimizations(context.packageName)
                 }
             }
             lifecycleOwner.lifecycle.addObserver(observer)
@@ -100,21 +91,6 @@ internal class PermissionStep(
                 ),
                 granted = notificationGranted,
                 onButtonClick = { permissionRequester.launch(Manifest.permission.POST_NOTIFICATIONS) },
-            )
-
-            PermissionCheckbox(
-                title = stringResource(ephyra.app.core.common.R.string.onboarding_permission_ignore_battery_opts),
-                subtitle = stringResource(
-                    ephyra.app.core.common.R.string.onboarding_permission_ignore_battery_opts_description,
-                ),
-                granted = batteryGranted,
-                onButtonClick = {
-                    @SuppressLint("BatteryLife")
-                    val intent = Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS).apply {
-                        data = "package:${context.packageName}".toUri()
-                    }
-                    context.startActivity(intent)
-                },
             )
 
             if (!telemetryIncluded) return@Column

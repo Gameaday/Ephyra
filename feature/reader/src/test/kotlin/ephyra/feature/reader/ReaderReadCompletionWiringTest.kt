@@ -18,6 +18,7 @@ import ephyra.domain.manga.interactor.GetManga
 import ephyra.domain.manga.interactor.SetMangaViewerFlags
 import ephyra.domain.manga.interactor.UpdateManga
 import ephyra.domain.manga.service.CoverCache
+import ephyra.domain.reader.service.ChapterPrefetchScheduler
 import ephyra.domain.reader.service.ReaderPreferences
 import ephyra.domain.source.interactor.GetIncognitoState
 import ephyra.domain.source.service.SourceManager
@@ -99,6 +100,7 @@ class ReaderReadCompletionWiringTest {
     private val localCoverManager: LocalCoverManager = mockk(relaxed = true)
     private val updateManga: UpdateManga = mockk(relaxed = true)
     private val chapterCache: ChapterCache = mockk(relaxed = true)
+    private val chapterPrefetchScheduler: ChapterPrefetchScheduler = mockk(relaxed = true)
 
     private val defaultReadingModePref: Preference<Int> = mockk(relaxed = true)
     private val defaultOrientationPref: Preference<Int> = mockk(relaxed = true)
@@ -197,6 +199,7 @@ class ReaderReadCompletionWiringTest {
         localCoverManager = localCoverManager,
         updateManga = updateManga,
         chapterCache = chapterCache,
+        chapterPrefetchScheduler = chapterPrefetchScheduler,
         ioDispatcher = testDispatcher,
     )
 

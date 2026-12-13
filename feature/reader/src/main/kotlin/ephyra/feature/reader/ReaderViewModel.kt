@@ -42,6 +42,7 @@ import ephyra.domain.manga.service.CoverCache
 import ephyra.domain.reader.model.ReaderOrientation
 import ephyra.domain.reader.model.ReadingMode
 import ephyra.domain.reader.policy.ChapterCompletionPolicy
+import ephyra.domain.reader.service.ChapterPrefetchScheduler
 import ephyra.domain.reader.service.ReaderPreferences
 import ephyra.domain.source.diagnostics.SourceResolutionDiagnostics
 import ephyra.domain.source.interactor.GetIncognitoState
@@ -129,6 +130,7 @@ class ReaderViewModel @Inject constructor(
     private val localCoverManager: LocalCoverManager,
     private val updateManga: UpdateManga,
     private val chapterCache: ChapterCache,
+    private val chapterPrefetchScheduler: ChapterPrefetchScheduler,
     // Injectable so a test can drive this on its own scheduler. `launchIO`/`withIOContext` are
     // `Dispatchers.IO`, a real thread pool that `Dispatchers.setMain` and `advanceUntilIdle()`
     // cannot reach. Production is unchanged: `@IoDispatcher` binds `Dispatchers.IO`.
@@ -463,6 +465,8 @@ class ReaderViewModel @Inject constructor(
         // persist-and-release hand-off; the effects it emits are acknowledged by [sessionEffects]
         // while the history persistence below owns the actual write in this step.
         readerSession.closeChapter()
+        // The durable adjacent-chapter prefetch is session-scoped; stop it on close.
+        chapterPrefetchScheduler.cancel()
         // Persist the final chapter's history (read-at time + session duration) before exiting,
         // as [updateHistory] is otherwise only invoked when switching chapters.
         viewModelScope.launchNonCancellable {
@@ -679,6 +683,17 @@ class ReaderViewModel @Inject constructor(
 
     override fun startAdjacentImagePreload(chapter: ReaderChapter, pages: Int) {
         chapter.pageLoader?.preloadFirstPages(pages)
+        // Durable, constraint-gated warm of the adjacent chapter's first pages so the
+        // speculative prefetch survives Doze without the battery-optimization exemption.
+        manga?.source?.let { sourceId ->
+            chapterPrefetchScheduler.scheduleAdjacent(
+                sourceId = sourceId,
+                chapterUrl = chapter.chapter.url,
+                chapterName = chapter.chapter.name,
+                chapterScanlator = chapter.chapter.scanlator,
+                limit = pages,
+            )
+        }
     }
 
     override fun requestViewerReload() {

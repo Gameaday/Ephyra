@@ -25,6 +25,7 @@ import ephyra.domain.backup.service.BackupPreferences
 import ephyra.domain.chapter.interactor.FilterChaptersForDownload
 import ephyra.domain.chapter.interactor.GetChaptersByMangaId
 import ephyra.domain.chapter.interactor.SyncChaptersWithSource
+import ephyra.domain.chapter.service.ChapterCache
 import ephyra.domain.download.service.DownloadPreferences
 import ephyra.domain.library.service.LibraryPreferences
 import ephyra.domain.manga.interactor.FetchInterval
@@ -67,6 +68,7 @@ interface WorkerFactoryEntryPoint {
     fun fetchInterval(): FetchInterval
     fun filterChaptersForDownload(): FilterChaptersForDownload
     fun getChaptersByMangaId(): GetChaptersByMangaId
+    fun chapterCache(): ChapterCache
     fun refreshCanonicalMetadata(): RefreshCanonicalMetadata
     fun libraryUpdateNotifier(): LibraryUpdateNotifier
     fun libraryPreferences(): LibraryPreferences
@@ -152,6 +154,12 @@ class AppWorkerFactory : WorkerFactory() {
                 appContext,
                 workerParameters,
                 entryPoint.getUpdates(),
+            )
+            ChapterPrefetchWorker::class.java.name -> ChapterPrefetchWorker(
+                appContext,
+                workerParameters,
+                entryPoint.sourceManager(),
+                entryPoint.chapterCache(),
             )
             ephyra.app.extension.ExtensionUpdateWorker::class.java.name -> ephyra.app.extension.ExtensionUpdateWorker(
                 appContext,
