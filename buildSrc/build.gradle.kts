@@ -1,3 +1,30 @@
+buildscript {
+    repositories {
+        // Precompiled script plugins (ephyra.android.application.gradle.kts and friends)
+        // resolve their plugins {} dependencies from this buildscript classpath, which is
+        // governed by neither settings pluginManagement nor the project repositories block:
+        // the 2026-12-13 reader-shard CI run died here on a 429 from repo.maven.apache.org
+        // while fetching com.android:zipflinger 9.4.1 (an AGP transitive) after the lookup
+        // walked plugins.gradle.org -> Central. Route this path like every other one.
+        exclusiveContent {
+            forRepository {
+                google()
+            }
+            filter {
+                includeGroupByRegex("androidx\\..*")
+                includeGroupByRegex("com\\.android\\..*")
+                includeGroupByRegex("com\\.google\\.android\\..*")
+            }
+        }
+        // Mirror-first with real fallbacks - rationale in settings.gradle.kts.
+        maven("https://maven-central.storage-download.googleapis.com/maven2") {
+            name = "GoogleMavenCentralMirror"
+        }
+        gradlePluginPortal()
+        mavenCentral()
+    }
+}
+
 plugins {
     `kotlin-dsl`
 }
