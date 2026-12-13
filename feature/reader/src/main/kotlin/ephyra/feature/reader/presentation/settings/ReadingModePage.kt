@@ -168,6 +168,27 @@ private fun ColumnScope.PagerViewerSettings(ViewModel: ReaderSettingsViewModel) 
         checked = state.smartCombinePaged,
         onClick = { onEvent(ReaderSettingsEvent.SetSmartCombinePaged(!state.smartCombinePaged)) },
     )
+
+    // Per-series smart-merge stub bounds (fractions of the anchor page height). Only meaningful
+    // while smart combine is on; the floor is inclusive, the ceiling exclusive.
+    if (state.smartCombinePaged) {
+        SliderItem(
+            value = state.smartMergeMinHeightPercent,
+            valueRange = 0..30,
+            label = stringResource(ephyra.app.core.common.R.string.pref_smart_merge_min_height),
+            valueString = "${state.smartMergeMinHeightPercent}%",
+            onChange = { onEvent(ReaderSettingsEvent.SetSmartMergeMinHeight(it)) },
+            pillColor = MaterialTheme.colorScheme.surfaceContainerHighest,
+        )
+        SliderItem(
+            value = state.smartMergeMaxHeightPercent,
+            valueRange = 5..30,
+            label = stringResource(ephyra.app.core.common.R.string.pref_smart_merge_max_height),
+            valueString = "${state.smartMergeMaxHeightPercent}%",
+            onChange = { onEvent(ReaderSettingsEvent.SetSmartMergeMaxHeight(it)) },
+            pillColor = MaterialTheme.colorScheme.surfaceContainerHighest,
+        )
+    }
 }
 
 @Composable

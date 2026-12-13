@@ -363,6 +363,9 @@ fun ZoomableMangaPage(
                         page.resource.mergedBitmap,
                         page.resource.cachedBytes,
                         page.status,
+                        // Subscribe to the render version so a background smart-merge write
+                        // invalidates this page in place instead of waiting for a navigation.
+                        page.resource.renderVersion.value,
                     ) {
                         val resolved = page.resource.mergedBitmap ?: page.resource.cachedBytes ?: withIOContext {
                             try {

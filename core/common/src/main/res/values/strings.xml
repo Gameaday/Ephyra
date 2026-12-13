@@ -486,6 +486,8 @@
     <string name="pref_smart_page_combine">Smart page combine</string>
     <string name="pref_smart_page_combine_summary">Combine small stub pages with the previous page
     </string>
+    <string name="pref_smart_merge_min_height">Stub minimum height</string>
+    <string name="pref_smart_merge_max_height">Stub maximum height</string>
     <string name="pref_double_tap_zoom">Double tap to zoom</string>
     <string name="pref_cutout_short">Show content in cutout area</string>
     <string name="pref_page_transitions">Animate page transitions</string>

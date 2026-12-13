@@ -81,6 +81,8 @@ class ReaderSettingsViewModel(
             colorFilterMode = preferences.colorFilterMode().getSync(),
             grayscale = preferences.grayscale().getSync(),
             invertedColors = preferences.invertedColors().getSync(),
+            smartMergeMinHeightPercent = (preferences.smartMergeMinHeightFraction(null) * 100).toInt(),
+            smartMergeMaxHeightPercent = (preferences.smartMergeMaxHeightFraction(null) * 100).toInt(),
         ),
     )
     val state: StateFlow<ReaderSettingsState> = _state.asStateFlow()
@@ -162,6 +164,16 @@ class ReaderSettingsViewModel(
             .onEach { _state.update { s -> s.copy(grayscale = it) } }.launchIn(scope)
         preferences.invertedColors().changes()
             .onEach { _state.update { s -> s.copy(invertedColors = it) } }.launchIn(scope)
+        // The smart-merge stub bounds are per-series: re-read them whenever the current manga resolves.
+        mangaFlow.onEach { manga ->
+            val mangaId = manga?.id
+            _state.update { s ->
+                s.copy(
+                    smartMergeMinHeightPercent = (preferences.smartMergeMinHeightFraction(mangaId) * 100).toInt(),
+                    smartMergeMaxHeightPercent = (preferences.smartMergeMaxHeightFraction(mangaId) * 100).toInt(),
+                )
+            }
+        }.launchIn(scope)
     }
 
     fun onEvent(event: ReaderSettingsEvent) {
@@ -210,6 +222,12 @@ class ReaderSettingsViewModel(
             is ReaderSettingsEvent.SetColorFilterMode -> preferences.colorFilterMode().set(event.value)
             is ReaderSettingsEvent.SetGrayscale -> preferences.grayscale().set(event.value)
             is ReaderSettingsEvent.SetInvertedColors -> preferences.invertedColors().set(event.value)
+            is ReaderSettingsEvent.SetSmartMergeMinHeight -> {
+                preferences.setSmartMergeMinHeightFraction(mangaFlow.value?.id, event.percent / 100f)
+            }
+            is ReaderSettingsEvent.SetSmartMergeMaxHeight -> {
+                preferences.setSmartMergeMaxHeightFraction(mangaFlow.value?.id, event.percent / 100f)
+            }
         }
     }
 }
@@ -254,6 +272,8 @@ data class ReaderSettingsState(
     val colorFilterMode: Int,
     val grayscale: Boolean,
     val invertedColors: Boolean,
+    val smartMergeMinHeightPercent: Int,
+    val smartMergeMaxHeightPercent: Int,
 )
 
 /** Events that mutate reader preferences; handled by [ReaderSettingsViewModel.onEvent]. */
@@ -296,4 +316,6 @@ sealed interface ReaderSettingsEvent {
     data class SetColorFilterMode(val value: Int) : ReaderSettingsEvent
     data class SetGrayscale(val value: Boolean) : ReaderSettingsEvent
     data class SetInvertedColors(val value: Boolean) : ReaderSettingsEvent
+    data class SetSmartMergeMinHeight(val percent: Int) : ReaderSettingsEvent
+    data class SetSmartMergeMaxHeight(val percent: Int) : ReaderSettingsEvent
 }

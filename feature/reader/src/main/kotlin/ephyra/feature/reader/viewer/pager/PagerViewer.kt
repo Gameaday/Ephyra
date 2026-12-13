@@ -525,6 +525,7 @@ abstract class PagerViewer(
                                 nextPage.resource.mergedBitmap = mergedBitmap
                                 nextPage.resource.width = mergedBitmap.width
                                 nextPage.resource.height = mergedBitmap.height
+                                nextPage.resource.bumpRenderVersion()
                                 activity.runOnUiThread {
                                     onPageAbsorb(nextPage, page)
                                 }
@@ -602,6 +603,7 @@ abstract class PagerViewer(
                         page.resource.mergedBitmap = mergedBitmap
                         page.resource.width = mergedBitmap.width
                         page.resource.height = mergedBitmap.height
+                        page.resource.bumpRenderVersion()
                         absorbedAny = true
 
                         activity.runOnUiThread {

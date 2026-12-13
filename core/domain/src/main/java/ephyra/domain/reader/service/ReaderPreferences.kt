@@ -101,6 +101,12 @@ class ReaderPreferences(
         return preferenceStore.getFloat(key, SmartMergePolicy.DEFAULT_MIN_HEIGHT_FRACTION).getSync()
     }
 
+    /** Sets the per-series (or default, when [mangaId] is null) stub floor, inclusive. */
+    fun setSmartMergeMinHeightFraction(mangaId: Long?, value: Float) {
+        val key = mangaId?.let { "smart_merge_min_height_$it" } ?: "smart_merge_min_height_default"
+        preferenceStore.getFloat(key, SmartMergePolicy.DEFAULT_MIN_HEIGHT_FRACTION).set(value)
+    }
+
     /**
      * Per-series stub ceiling for smart merge (exclusive). The default is
      * [SmartMergePolicy.DEFAULT_MAX_HEIGHT_FRACTION]: a page at or above 30 % of the reference
@@ -110,6 +116,12 @@ class ReaderPreferences(
     fun smartMergeMaxHeightFraction(mangaId: Long? = null): Float {
         val key = mangaId?.let { "smart_merge_max_height_$it" } ?: "smart_merge_max_height_default"
         return preferenceStore.getFloat(key, SmartMergePolicy.DEFAULT_MAX_HEIGHT_FRACTION).getSync()
+    }
+
+    /** Sets the per-series (or default, when [mangaId] is null) stub ceiling, exclusive. */
+    fun setSmartMergeMaxHeightFraction(mangaId: Long?, value: Float) {
+        val key = mangaId?.let { "smart_merge_max_height_$it" } ?: "smart_merge_max_height_default"
+        preferenceStore.getFloat(key, SmartMergePolicy.DEFAULT_MAX_HEIGHT_FRACTION).set(value)
     }
     // endregion
 

@@ -551,6 +551,9 @@ private fun WebtoonPageItem(
         // discarded (scroll off & back). `page.status` is collected from statusFlow and is
         // stable per transition, so this only triggers the cheap null-gated re-check.
         status,
+        // Subscribe to the render version so a background smart-merge write invalidates this
+        // page in place instead of waiting for a navigation.
+        page.resource.renderVersion.value,
     ) {
         if (value == null) {
             val bytes = page.resource.cachedBytes ?: withIOContext {

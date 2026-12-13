@@ -1,6 +1,9 @@
 package ephyra.feature.reader.model
 
 import android.graphics.Bitmap
+import androidx.compose.runtime.MutableState
+import androidx.compose.runtime.State
+import androidx.compose.runtime.mutableStateOf
 import java.io.InputStream
 
 /**
@@ -25,6 +28,22 @@ import java.io.InputStream
  * job, and the render path reads from Main.
  */
 class PageResource {
+
+    private val _renderVersion: MutableState<Int> = mutableStateOf(0)
+
+    /**
+     * Bumped whenever a field the render path reads ([mergedBitmap], [width], [height]) changes.
+     *
+     * The render composables read this state so a background smart-merge write invalidates the
+     * page in place, instead of the merged bitmap only appearing after a navigation recomposes it
+     * (owner report: an absorbed stub's merge is not visible until you leave and return).
+     */
+    val renderVersion: State<Int> = _renderVersion
+
+    /** Call after mutating [mergedBitmap]/[width]/[height] off the composition thread. */
+    fun bumpRenderVersion() {
+        _renderVersion.value = _renderVersion.value + 1
+    }
 
     /**
      * Byte source of the page image: a fresh‑open lambda over the disk cache, an archive entry, a
@@ -86,6 +105,7 @@ class PageResource {
     /** Drops the cached merge so the next render triggers a fresh one. */
     fun clearMergedBitmap() {
         mergedBitmap = null
+        bumpRenderVersion()
     }
 
     /**
@@ -97,5 +117,6 @@ class PageResource {
         clearMergedBitmap()
         width = 0
         height = 0
+        bumpRenderVersion()
     }
 }
