@@ -90,7 +90,6 @@ import com.mikepenz.markdown.utils.getUnescapedTextInNode
 import ephyra.core.common.util.system.openInBrowser
 import ephyra.domain.manga.model.CanonicalId
 import ephyra.domain.manga.model.LockedField
-import ephyra.domain.manga.model.SourceStatus
 import ephyra.feature.manga.MangaUiItem
 import ephyra.presentation.core.R
 import ephyra.presentation.core.components.AuthorityBrandColors
@@ -638,9 +637,9 @@ private fun ColumnScope.MangaContentInfo(
                         tint = MaterialTheme.colorScheme.error,
                     )
                 }
-                val sourceNameColor = when (SourceStatus.fromValue(sourceStatus)) {
-                    SourceStatus.DEAD -> MaterialTheme.colorScheme.error
-                    SourceStatus.DEGRADED -> MaterialTheme.colorScheme.tertiary
+                val sourceNameColor = when (SourceHealth.fromValue(sourceStatus)) {
+                    SourceHealth.DEAD -> MaterialTheme.colorScheme.error
+                    SourceHealth.DEGRADED -> MaterialTheme.colorScheme.tertiary
                     else -> LocalContentColor.current
                 }
                 Text(
