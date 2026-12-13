@@ -434,7 +434,7 @@ class MangaViewModel @Inject constructor(
                 }
                 LibraryPreferences.ChapterSwipeAction.Download -> {
                     when (item.downloadState) {
-                        Download.State.DOWNLOADED -> {
+                        ChapterDownloadState.DOWNLOADED -> {
                             // Deleting downloaded chapters is destructive; route through the
                             // confirmation dialog instead of deleting immediately.
                             onEvent(
@@ -443,13 +443,13 @@ class MangaViewModel @Inject constructor(
                                 ),
                             )
                         }
-                        Download.State.NOT_DOWNLOADED, Download.State.ERROR -> {
+                        ChapterDownloadState.NOT_DOWNLOADED, ChapterDownloadState.ERROR -> {
                             mangaChapterInteractor.downloadChapters(
                                 chapters = listOfNotNull(domainChapters[item.chapter.id]),
                                 manga = success.manga,
                             )
                         }
-                        Download.State.QUEUE, Download.State.DOWNLOADING -> {}
+                        ChapterDownloadState.QUEUE, ChapterDownloadState.DOWNLOADING -> {}
                     }
                 }
                 LibraryPreferences.ChapterSwipeAction.Disabled -> {}
@@ -743,7 +743,7 @@ class MangaViewModel @Inject constructor(
                 DownloadAction.UNREAD_CHAPTERS -> downloadNextChapters(items, success.manga, null)
                 DownloadAction.BOOKMARKED_CHAPTERS -> {
                     val chapters = items
-                        .filter { it.chapter.bookmark && it.downloadState == Download.State.NOT_DOWNLOADED }
+                        .filter { it.chapter.bookmark && it.downloadState == ChapterDownloadState.NOT_DOWNLOADED }
                         .mapNotNull { domainChapters[it.chapter.id] }
                     mangaChapterInteractor.downloadChapters(chapters, success.manga)
                 }
@@ -771,7 +771,7 @@ class MangaViewModel @Inject constructor(
         count: Int?,
     ) {
         val chapters = items
-            .filter { !it.chapter.read && it.downloadState == Download.State.NOT_DOWNLOADED }
+            .filter { !it.chapter.read && it.downloadState == ChapterDownloadState.NOT_DOWNLOADED }
             .let { if (count == null) it else it.take(count) }
             .mapNotNull { domainChapters[it.chapter.id] }
         mangaChapterInteractor.downloadChapters(chapters, manga)
@@ -859,19 +859,21 @@ class MangaViewModel @Inject constructor(
             val download = queue.find { it.chapter.id == chapter.id }
             ChapterList.Item(
                 chapter = chapter.toUiItem(),
-                downloadState = download?.status ?: if (
-                    downloadManager.isChapterDownloaded(
-                        chapter.name,
-                        chapter.scanlator,
-                        chapter.url,
-                        manga.title,
-                        manga.source,
-                    )
-                ) {
-                    Download.State.DOWNLOADED
-                } else {
-                    Download.State.NOT_DOWNLOADED
-                },
+                downloadState = (
+                    download?.status ?: if (
+                        downloadManager.isChapterDownloaded(
+                            chapter.name,
+                            chapter.scanlator,
+                            chapter.url,
+                            manga.title,
+                            manga.source,
+                        )
+                    ) {
+                        Download.State.DOWNLOADED
+                    } else {
+                        Download.State.NOT_DOWNLOADED
+                    }
+                    ).toUiState(),
                 downloadProgress = download?.progress ?: 0,
                 selected = chapter.id in selectedIds,
             )
@@ -1015,7 +1017,7 @@ sealed class ChapterList {
     @Immutable
     data class Item(
         val chapter: ChapterUiItem,
-        val downloadState: Download.State = Download.State.NOT_DOWNLOADED,
+        val downloadState: ChapterDownloadState = ChapterDownloadState.NOT_DOWNLOADED,
         val downloadProgress: Int = 0,
         val selected: Boolean = false,
     ) : ChapterList() {

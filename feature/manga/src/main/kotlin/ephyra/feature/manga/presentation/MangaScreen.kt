@@ -51,9 +51,9 @@ import androidx.compose.ui.util.fastAny
 import androidx.compose.ui.util.fastMap
 import ephyra.domain.chapter.model.Chapter
 import ephyra.domain.chapter.service.missingChaptersCount
-import ephyra.domain.download.model.Download
 import ephyra.domain.library.service.LibraryPreferences
 import ephyra.domain.manga.model.Manga
+import ephyra.feature.manga.ChapterDownloadState
 import ephyra.feature.manga.ChapterList
 import ephyra.feature.manga.ChapterUiItem
 import ephyra.feature.manga.MangaUiItem
@@ -791,12 +791,12 @@ private fun SharedMangaBottomActionMenu(
         onDownloadClicked = {
             onDownloadChapter!!(selected.toList(), ChapterDownloadAction.START)
         }.takeIf {
-            onDownloadChapter != null && selected.fastAny { it.downloadState != Download.State.DOWNLOADED }
+            onDownloadChapter != null && selected.fastAny { it.downloadState != ChapterDownloadState.DOWNLOADED }
         },
         onDeleteClicked = {
             onMultiDeleteClicked(selected.fastMap { it.chapter })
         }.takeIf {
-            selected.fastAny { it.downloadState == Download.State.DOWNLOADED }
+            selected.fastAny { it.downloadState == ChapterDownloadState.DOWNLOADED }
         },
     )
 }

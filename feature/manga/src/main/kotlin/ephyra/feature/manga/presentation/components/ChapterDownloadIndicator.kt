@@ -31,7 +31,7 @@ import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
-import ephyra.domain.download.model.Download
+import ephyra.feature.manga.ChapterDownloadState
 import ephyra.presentation.core.R
 import ephyra.presentation.core.components.DropdownMenu
 import ephyra.presentation.core.components.material.IconButtonTokens
@@ -48,19 +48,19 @@ enum class ChapterDownloadAction {
 @Composable
 fun ChapterDownloadIndicator(
     enabled: Boolean,
-    downloadStateProvider: () -> Download.State,
+    downloadStateProvider: () -> ChapterDownloadState,
     downloadProgressProvider: () -> Int,
     onClick: (ChapterDownloadAction) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     when (val downloadState = downloadStateProvider()) {
-        Download.State.NOT_DOWNLOADED -> NotDownloadedIndicator(
+        ChapterDownloadState.NOT_DOWNLOADED -> NotDownloadedIndicator(
             enabled = enabled,
             modifier = modifier,
             onClick = onClick,
         )
 
-        Download.State.QUEUE, Download.State.DOWNLOADING -> DownloadingIndicator(
+        ChapterDownloadState.QUEUE, ChapterDownloadState.DOWNLOADING -> DownloadingIndicator(
             enabled = enabled,
             modifier = modifier,
             downloadState = downloadState,
@@ -68,13 +68,13 @@ fun ChapterDownloadIndicator(
             onClick = onClick,
         )
 
-        Download.State.DOWNLOADED -> DownloadedIndicator(
+        ChapterDownloadState.DOWNLOADED -> DownloadedIndicator(
             enabled = enabled,
             modifier = modifier,
             onClick = onClick,
         )
 
-        Download.State.ERROR -> ErrorIndicator(
+        ChapterDownloadState.ERROR -> ErrorIndicator(
             enabled = enabled,
             modifier = modifier,
             onClick = onClick,
@@ -112,7 +112,7 @@ private fun NotDownloadedIndicator(
 @Composable
 private fun DownloadingIndicator(
     enabled: Boolean,
-    downloadState: Download.State,
+    downloadState: ChapterDownloadState,
     downloadProgressProvider: () -> Int,
     onClick: (ChapterDownloadAction) -> Unit,
     modifier: Modifier = Modifier,
@@ -132,8 +132,8 @@ private fun DownloadingIndicator(
         val arrowColor: Color
         val strokeColor = MaterialTheme.colorScheme.onSurfaceVariant
         val downloadProgress = downloadProgressProvider()
-        val indeterminate = downloadState == Download.State.QUEUE ||
-            (downloadState == Download.State.DOWNLOADING && downloadProgress == 0)
+        val indeterminate = downloadState == ChapterDownloadState.QUEUE ||
+            (downloadState == ChapterDownloadState.DOWNLOADING && downloadProgress == 0)
         if (indeterminate) {
             arrowColor = strokeColor
             CircularProgressIndicator(

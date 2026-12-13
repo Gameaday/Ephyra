@@ -36,8 +36,8 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import ephyra.domain.download.model.Download
 import ephyra.domain.library.service.LibraryPreferences
+import ephyra.feature.manga.ChapterDownloadState
 import ephyra.presentation.core.components.material.DISABLED_ALPHA
 import ephyra.presentation.core.components.material.SECONDARY_ALPHA
 import ephyra.presentation.core.i18n.stringResource
@@ -54,7 +54,7 @@ fun MangaChapterListItem(
     bookmark: Boolean,
     selected: Boolean,
     downloadIndicatorEnabled: Boolean,
-    downloadStateProvider: () -> Download.State,
+    downloadStateProvider: () -> ChapterDownloadState,
     downloadProgressProvider: () -> Int,
     chapterSwipeStartAction: LibraryPreferences.ChapterSwipeAction,
     chapterSwipeEndAction: LibraryPreferences.ChapterSwipeAction,
@@ -187,7 +187,7 @@ private fun getSwipeAction(
     action: LibraryPreferences.ChapterSwipeAction,
     read: Boolean,
     bookmark: Boolean,
-    downloadState: Download.State,
+    downloadState: ChapterDownloadState,
     background: Color,
     onSwipe: () -> Unit,
 ): me.saket.swipe.SwipeAction? {
@@ -208,9 +208,9 @@ private fun getSwipeAction(
 
         LibraryPreferences.ChapterSwipeAction.Download -> swipeAction(
             icon = when (downloadState) {
-                Download.State.NOT_DOWNLOADED, Download.State.ERROR -> Icons.Outlined.Download
-                Download.State.QUEUE, Download.State.DOWNLOADING -> Icons.Outlined.FileDownloadOff
-                Download.State.DOWNLOADED -> Icons.Outlined.Delete
+                ChapterDownloadState.NOT_DOWNLOADED, ChapterDownloadState.ERROR -> Icons.Outlined.Download
+                ChapterDownloadState.QUEUE, ChapterDownloadState.DOWNLOADING -> Icons.Outlined.FileDownloadOff
+                ChapterDownloadState.DOWNLOADED -> Icons.Outlined.Delete
             },
             background = background,
             onSwipe = onSwipe,
