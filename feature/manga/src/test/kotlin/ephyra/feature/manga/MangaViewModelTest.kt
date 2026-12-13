@@ -751,6 +751,30 @@ class MangaViewModelTest {
         viewModel.init(1L, false)
         advanceUntilIdle()
 
+        @Test
+        fun `edit events map to the matching MangaUpdate`() = runTest {
+            viewModel.init(1L, false)
+            advanceUntilIdle()
+
+            viewModel.onEvent(MangaScreenEvent.EditAuthor("Author"))
+            viewModel.onEvent(MangaScreenEvent.EditStatus(2L))
+            viewModel.onEvent(MangaScreenEvent.EditGenres(listOf("Action")))
+            viewModel.onEvent(MangaScreenEvent.ToggleLockedField(4L))
+            viewModel.onEvent(MangaScreenEvent.SetLockedFields(7L))
+            viewModel.onEvent(MangaScreenEvent.SetMetadataSource(9L, "https://m"))
+            advanceUntilIdle()
+
+            coVerify { mangaInfoInteractor.updateManga(MangaUpdate(id = 1L, author = "Author")) }
+            coVerify { mangaInfoInteractor.updateManga(MangaUpdate(id = 1L, status = 2L)) }
+            coVerify { mangaInfoInteractor.updateManga(MangaUpdate(id = 1L, genre = listOf("Action"))) }
+            coVerify { mangaInfoInteractor.updateManga(MangaUpdate(id = 1L, lockedFields = 4L)) }
+            coVerify { mangaInfoInteractor.updateManga(MangaUpdate(id = 1L, lockedFields = 7L)) }
+            coVerify {
+                mangaInfoInteractor.updateManga(
+                    MangaUpdate(id = 1L, metadataSource = 9L, metadataUrl = "https://m"),
+                )
+            }
+        }
         viewModel.onEvent(MangaScreenEvent.DeleteChapters(listOf(chapter1.toUiItem())))
         verify { mangaChapterInteractor.deleteChapters(listOf(chapter1), testManga, testSource) }
     }
