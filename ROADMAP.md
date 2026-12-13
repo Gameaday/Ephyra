@@ -142,3 +142,26 @@ switch — re-running the five‑way `combine` and re‑showing the spinner.
 on inspection alone: the assertion encodes the owner's two defect reports, and `popUpTo(0)`
 may be behaving as intended for a reason not visible from the source. Confirm on a device
 whether the back stack is actually empty on return to a tab root before touching it.
+## Combiner / roadmap follow-ups (this cycle)
+
+- **#1 Merged stub not repainting until navigate-away/back — FIXED (`1ba64f83a`).** Root cause:
+  `PageResource.mergedBitmap/width/height` were plain `@Volatile var`s read directly in composition,
+  so the background merge scan's write never invalidated the page. Added a Compose-observable
+  `renderVersion` (`mutableStateOf`) bumped on every payload mutation (both `PagerViewer` merge write
+  sites + `clearMergedBitmap`/`clearLoadedImage`) and read in the pager (`ZoomableMangaPage`) and
+  webtoon (`ComposeWebtoonReader`) render paths. Falsifying test `PageResourceRenderVersionTest`.
+  The identity-only item key (`ReaderPagerItemKeyStabilityTest`) is preserved — no key change.
+- **#2 Per-series smart-merge stub bounds — DONE (`1ba64f83a`).** `ReaderPreferences` already keyed
+  the floor/ceiling per manga but had no setter. Added `setSmartMergeMin/MaxHeightFraction` and two
+  per-series sliders in the reader settings sheet (shown while smart page combine is on), wired
+  state-down/event-up through `ReaderSettingsViewModel`.
+- **#3 Redundant-call audit — NO SAFE CHANGE.** `MangaViewModel.init()` runs `getManga.subscribe`
+  (creates `State.Loading → Success`) and `getMangaAndChapters.subscribe` (enriches an existing
+  `Success`; it cannot create it). The one-shot `getManga.await` in the `isFromSource` path already
+  reuses the subscribe flow's manga. Removing `getManga.subscribe` would leave the screen in
+  `Loading` until chapters arrive — a first-paint behaviour change — so it is load-bearing, not
+  redundant. Left as-is.
+- **#4 Deferred work — DESIGN NOTE.** The deferred items reduce to (a) the stub-bounds UI, now done
+  in #2, and (b) a WorkManager-backed prefetch to drop the battery-optimization manifest privileges.
+  (b) is the largest item and is deferred to its own cycle; the source ABI is already standard
+  (Mihon 0.21.1), so no source change is needed.
