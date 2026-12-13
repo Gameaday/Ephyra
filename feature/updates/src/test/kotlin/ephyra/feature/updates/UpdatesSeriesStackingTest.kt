@@ -1,9 +1,9 @@
 package ephyra.feature.updates
 
 import ephyra.core.common.util.lang.toLocalDate
-import ephyra.domain.download.model.Download
 import ephyra.domain.manga.model.MangaCover
 import ephyra.domain.updates.model.UpdatesWithRelations
+import ephyra.feature.manga.ChapterDownloadState
 import kotlinx.collections.immutable.toPersistentList
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
@@ -183,7 +183,7 @@ class UpdatesSeriesStackingTest {
                     lastModified = 0L,
                 ),
             ),
-            downloadStateProvider = { Download.State.NOT_DOWNLOADED },
+            downloadStateProvider = { ChapterDownloadState.NOT_DOWNLOADED },
             downloadProgressProvider = { 0 },
         )
 }

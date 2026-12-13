@@ -27,7 +27,9 @@ import ephyra.domain.source.service.SourceManager
 import ephyra.domain.updates.interactor.GetUpdates
 import ephyra.domain.updates.model.UpdatesWithRelations
 import ephyra.domain.updates.service.UpdatesPreferences
+import ephyra.feature.manga.ChapterDownloadState
 import ephyra.feature.manga.presentation.components.ChapterDownloadAction
+import ephyra.feature.manga.toUiState
 import ephyra.presentation.core.udf.BaseUdfViewModel
 import kotlinx.collections.immutable.PersistentList
 import kotlinx.collections.immutable.mutate
@@ -159,7 +161,7 @@ class UpdatesViewModel @Inject constructor(
 
         val filterFnDownloaded: (UpdatesItem) -> Boolean = {
             applyFilter(filterDownloaded) {
-                it.downloadStateProvider() == Download.State.DOWNLOADED
+                it.downloadStateProvider() == ChapterDownloadState.DOWNLOADED
             }
         }
 
@@ -191,11 +193,13 @@ class UpdatesViewModel @Inject constructor(
                 update.mangaTitle,
                 update.sourceId,
             )
-            val downloadState = when {
-                activeDownload != null -> activeDownload.status
-                downloaded -> Download.State.DOWNLOADED
-                else -> Download.State.NOT_DOWNLOADED
-            }
+            val downloadState = (
+                when {
+                    activeDownload != null -> activeDownload.status
+                    downloaded -> Download.State.DOWNLOADED
+                    else -> Download.State.NOT_DOWNLOADED
+                }
+                ).toUiState()
             UpdatesItem(
                 update = update,
                 downloadStateProvider = { downloadState },
@@ -275,7 +279,7 @@ class UpdatesViewModel @Inject constructor(
 
                 val item = list[modifiedIndex]
                 list[modifiedIndex] = item.copy(
-                    downloadStateProvider = { download.status },
+                    downloadStateProvider = { download.status.toUiState() },
                     downloadProgressProvider = { download.progress },
                 )
             }
@@ -289,7 +293,7 @@ class UpdatesViewModel @Inject constructor(
             when (action) {
                 ChapterDownloadAction.START -> {
                     downloadChapters(items)
-                    if (items.any { it.downloadStateProvider() == Download.State.ERROR }) {
+                    if (items.any { it.downloadStateProvider() == ChapterDownloadState.ERROR }) {
                         downloadManager.startDownloads()
                     }
                 }
@@ -615,7 +619,7 @@ private fun TriState.toBooleanOrNull(): Boolean? {
 @Immutable
 data class UpdatesItem(
     val update: UpdatesWithRelations,
-    val downloadStateProvider: () -> Download.State,
+    val downloadStateProvider: () -> ChapterDownloadState,
     val downloadProgressProvider: () -> Int,
     val selected: Boolean = false,
 )

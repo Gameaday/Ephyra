@@ -37,8 +37,8 @@ import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import ephyra.domain.download.model.Download
 import ephyra.domain.updates.model.UpdatesWithRelations
+import ephyra.feature.manga.ChapterDownloadState
 import ephyra.feature.manga.presentation.components.ChapterDownloadAction
 import ephyra.feature.manga.presentation.components.ChapterDownloadIndicator
 import ephyra.feature.manga.presentation.components.DotSeparatorText
@@ -256,7 +256,7 @@ private fun UpdatesUiItem(
     onClickCover: (() -> Unit)?,
     onDownloadChapter: ((ChapterDownloadAction) -> Unit)?,
     // Download Indicator
-    downloadStateProvider: () -> Download.State,
+    downloadStateProvider: () -> ChapterDownloadState,
     downloadProgressProvider: () -> Int,
     modifier: Modifier = Modifier,
 ) {
