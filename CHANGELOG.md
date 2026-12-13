@@ -11,7 +11,6 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 ### 🔎 Search — search-result snapshots now flow through state instead of composable accessors (2026-12-13)
 - **Global and migrate search render live library snapshots with no composable members on the ViewModel.** The `getManga` `@Composable` accessor on `SearchViewModel` is gone: stored snapshots for the current result set are collected into `State.resultMangaUpdates` (keyed by source id and url) and flow down through state, while the screens resolve display copies via `mangaUpdateKey`. An ArchUnit rule (`ARC-004`) now forbids `@Composable` members on ViewModels.
 
-
 ### 🧪 Testing: manga interactor logic covered by unit tests (2026-12-13)
 - **The manga info and track interactors now have direct unit coverage.** `MangaInfoInteractorTest` pins the authority-refresh gate, favorite and fetch-interval persistence results, the Jellyfin push of the stored manga, update-strategy mapping, and scanlator and category delegation. `MangaTrackInteractorTest` pins legacy-gateway binding, auto-track state mirroring, chapter tracking, track listing and refresh, and matcher delegation.
 
