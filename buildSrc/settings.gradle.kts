@@ -6,11 +6,12 @@ pluginManagement {
         // :source-api's resolution of androidx.activity:activity:1.7.0 - an artifact
         // Central does not even host - because the Central mirror cannot serve it and
         // mavenCentral() sat before google() in the lookup order.
-        exclusiveContent {
-            forRepository {
-                google()
-            }
-            filter {
+        // Content filters rather than exclusiveContent: Gradle 9 forbids declaring
+        // buildscript.repositories (buildSrc needs one, see its build.gradle.kts) while
+        // settings pluginManagement holds exclusive repository content. Semantics kept:
+        // Google-hosted groups resolve from google() only; everything else is mirror-first.
+        google {
+            content {
                 includeGroupByRegex("androidx\\..*")
                 includeGroupByRegex("com\\.android\\..*")
                 includeGroupByRegex("com\\.google\\.android\\..*")
@@ -27,10 +28,27 @@ pluginManagement {
         // the root settings.gradle.kts routing never covered.
         maven("https://maven-central.storage-download.googleapis.com/maven2") {
             name = "GoogleMavenCentralMirror"
+            content {
+                excludeGroupByRegex("androidx\\..*")
+                excludeGroupByRegex("com\\.android\\..*")
+                excludeGroupByRegex("com\\.google\\.android\\..*")
+            }
         }
-        gradlePluginPortal()
+        gradlePluginPortal {
+            content {
+                excludeGroupByRegex("androidx\\..*")
+                excludeGroupByRegex("com\\.android\\..*")
+                excludeGroupByRegex("com\\.google\\.android\\..*")
+            }
+        }
         google()
-        mavenCentral()
+        mavenCentral {
+            content {
+                excludeGroupByRegex("androidx\\..*")
+                excludeGroupByRegex("com\\.android\\..*")
+                excludeGroupByRegex("com\\.google\\.android\\..*")
+            }
+        }
     }
 }
 

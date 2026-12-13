@@ -9,16 +9,17 @@ pluginManagement {
     }
     repositories {
         // AndroidX/AGP artifacts are published ONLY to Google's Maven repository, never
-        // to Maven Central. Route them exclusively to google() so they never touch
-        // Central at all: on 2026-12-09 a 429 from repo.maven.apache.org failed
-        // :source-api's resolution of androidx.activity:activity:1.7.0 - an artifact
-        // Central does not even host - because the Central mirror cannot serve it and
-        // mavenCentral() sat before google() in the lookup order.
-        exclusiveContent {
-            forRepository {
-                google()
-            }
-            filter {
+        // to Maven Central. Content filters keep them on google() alone so they never
+        // touch a rate-limited repository: on 2026-12-09 a 429 from repo.maven.apache.org
+        // failed :source-api's resolution of androidx.activity:activity:1.7.0 - an
+        // artifact Central does not even host - because the Central mirror cannot serve
+        // it and mavenCentral() sat before google() in the lookup order.
+        // Content filters rather than exclusiveContent: Gradle 9 forbids declaring
+        // buildscript.repositories (buildSrc needs one, see its build.gradle.kts) while
+        // settings pluginManagement holds exclusive repository content. dependency-
+        // ResolutionManagement keeps its exclusiveContent, which has no such conflict.
+        google {
+            content {
                 includeGroupByRegex("androidx\\..*")
                 includeGroupByRegex("com\\.android\\..*")
                 includeGroupByRegex("com\\.google\\.android\\..*")
@@ -27,10 +28,27 @@ pluginManagement {
         // Mirror-first: see dependencyResolutionManagement below.
         maven("https://maven-central.storage-download.googleapis.com/maven2") {
             name = "GoogleMavenCentralMirror"
+            content {
+                excludeGroupByRegex("androidx\\..*")
+                excludeGroupByRegex("com\\.android\\..*")
+                excludeGroupByRegex("com\\.google\\.android\\..*")
+            }
         }
-        gradlePluginPortal()
+        gradlePluginPortal {
+            content {
+                excludeGroupByRegex("androidx\\..*")
+                excludeGroupByRegex("com\\.android\\..*")
+                excludeGroupByRegex("com\\.google\\.android\\..*")
+            }
+        }
         google()
-        mavenCentral()
+        mavenCentral {
+            content {
+                excludeGroupByRegex("androidx\\..*")
+                excludeGroupByRegex("com\\.android\\..*")
+                excludeGroupByRegex("com\\.google\\.android\\..*")
+            }
+        }
         maven(url = "https://www.jitpack.io")
     }
 }
