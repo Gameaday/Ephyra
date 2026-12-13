@@ -80,7 +80,7 @@ class GlobalSearchComponentsUiTest {
             GlobalSearchContent(
                 items = emptyMap(),
                 contentPadding = PaddingValues(0.dp),
-                getManga = { mutableStateOf(it) },
+                resolveManga = { it },
                 onClickSource = {},
                 onClickItem = {},
                 onLongClickItem = {},
@@ -96,7 +96,7 @@ class GlobalSearchComponentsUiTest {
             GlobalSearchContent(
                 items = emptyMap(),
                 contentPadding = PaddingValues(0.dp),
-                getManga = { mutableStateOf(it) },
+                resolveManga = { it },
                 onClickSource = {},
                 onClickItem = {},
                 onLongClickItem = {},
@@ -116,7 +116,7 @@ class GlobalSearchComponentsUiTest {
             GlobalSearchContent(
                 items = emptyMap(),
                 contentPadding = PaddingValues(0.dp),
-                getManga = { mutableStateOf(it) },
+                resolveManga = { it },
                 onClickSource = {},
                 onClickItem = {},
                 onLongClickItem = {},
