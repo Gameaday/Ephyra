@@ -161,7 +161,12 @@ whether the back stack is actually empty on return to a tab root before touching
   reuses the subscribe flow's manga. Removing `getManga.subscribe` would leave the screen in
   `Loading` until chapters arrive — a first-paint behaviour change — so it is load-bearing, not
   redundant. Left as-is.
-- **#4 Deferred work — DESIGN NOTE.** The deferred items reduce to (a) the stub-bounds UI, now done
-  in #2, and (b) a WorkManager-backed prefetch to drop the battery-optimization manifest privileges.
-  (b) is the largest item and is deferred to its own cycle; the source ABI is already standard
-  (Mihon 0.21.1), so no source change is needed.
+- **#4 Deferred work — DONE (`b9647b899`).** Reduced to (a) the stub-bounds UI (done in #2) and
+  (b) a WorkManager-backed prefetch to drop the battery-optimization manifest privileges. (b) is now
+  implemented (Option B): a new `ChapterPrefetchWorker` warms the shared `ChapterCache` for the
+  adjacent chapter's first-N pages under CONNECTED + battery-not-low constraints, reached through a
+  `ChapterPrefetchScheduler` domain seam (so `feature:reader` never depends on `app`) and cancelled on
+  reader close. `REQUEST_IGNORE_BATTERY_OPTIMIZATIONS` is removed from the manifest and its
+  `ManifestPrivilegeTest` declaration is deleted; the settings/onboarding surfaces no longer offer the
+  exemption. Verified: `:app:compileDebugKotlin` + `:core:domain:compileDebugKotlin` BUILD SUCCESSFUL;
+  app unit tests are CI-gated. The source ABI is already standard (Mihon 0.21.1).
