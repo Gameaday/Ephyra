@@ -1,7 +1,6 @@
 package ephyra.feature.browse.presentation
 
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -80,7 +79,7 @@ class GlobalSearchComponentsUiTest {
             GlobalSearchContent(
                 items = emptyMap(),
                 contentPadding = PaddingValues(0.dp),
-                getManga = { mutableStateOf(it) },
+                resolveManga = { it },
                 onClickSource = {},
                 onClickItem = {},
                 onLongClickItem = {},
@@ -96,7 +95,7 @@ class GlobalSearchComponentsUiTest {
             GlobalSearchContent(
                 items = emptyMap(),
                 contentPadding = PaddingValues(0.dp),
-                getManga = { mutableStateOf(it) },
+                resolveManga = { it },
                 onClickSource = {},
                 onClickItem = {},
                 onLongClickItem = {},
@@ -116,7 +115,7 @@ class GlobalSearchComponentsUiTest {
             GlobalSearchContent(
                 items = emptyMap(),
                 contentPadding = PaddingValues(0.dp),
-                getManga = { mutableStateOf(it) },
+                resolveManga = { it },
                 onClickSource = {},
                 onClickItem = {},
                 onLongClickItem = {},

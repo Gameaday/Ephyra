@@ -365,6 +365,28 @@ class ArchitectureTest {
     }
 
     /**
+     * Strict UDF Rule — No Composable Members on ViewModels:
+     * A `@Composable` ViewModel member makes the ViewModel part of the composition: the
+     * subscription machinery (`produceState`) lives in the class instead of state flowing
+     * down. Stored snapshots belong in the state (e.g. `State.resultMangaUpdates`); the UI
+     * derives presentation from state snapshots.
+     */
+    @Test
+    fun `viewmodels must not declare composable members`() {
+        val classes = ClassFileImporter().importPackages(
+            "ephyra.app",
+            "ephyra.feature",
+            "ephyra.presentation",
+        )
+
+        val rule = noMethods()
+            .that().areDeclaredInClassesThat().areAssignableTo("androidx.lifecycle.ViewModel")
+            .should().beAnnotatedWith("androidx.compose.runtime.Composable")
+
+        rule.check(classes)
+    }
+
+    /**
      * Strict UDF Rule — No Public Setters on ViewModels:
      * A public `set…` method on a ViewModel is a UI-writable mutation channel that bypasses
      * `onEvent` — including the compiler-generated setter of a public `var` property. All

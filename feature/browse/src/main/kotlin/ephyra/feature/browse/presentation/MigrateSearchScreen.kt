@@ -1,7 +1,6 @@
 package ephyra.feature.browse.presentation
 
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.State
 import ephyra.domain.manga.model.Manga
 import ephyra.feature.browse.presentation.components.GlobalSearchToolbar
 import ephyra.feature.browse.source.globalsearch.SearchViewModel
@@ -18,7 +17,7 @@ fun MigrateSearchScreen(
     onSearch: (String) -> Unit,
     onChangeSearchFilter: (SourceFilter) -> Unit,
     onToggleResults: () -> Unit,
-    getManga: @Composable (Manga) -> State<Manga>,
+    resolveManga: (Manga) -> Manga,
     onClickSource: (SourceGateway) -> Unit,
     onClickItem: (Manga) -> Unit,
     onLongClickItem: (Manga) -> Unit,
@@ -45,7 +44,7 @@ fun MigrateSearchScreen(
             fromSourceId = fromSourceId,
             items = state.filteredItems,
             contentPadding = paddingValues,
-            getManga = getManga,
+            resolveManga = resolveManga,
             onClickSource = onClickSource,
             onClickItem = onClickItem,
             onLongClickItem = onLongClickItem,

@@ -9,6 +9,7 @@ import androidx.navigation.NavController
 import ephyra.feature.browse.presentation.MigrateSearchScreen
 import ephyra.feature.browse.source.globalsearch.SearchScreenEvent
 import ephyra.feature.browse.source.globalsearch.SearchViewModel
+import ephyra.feature.browse.source.globalsearch.mangaUpdateKey
 import ephyra.feature.migration.dialog.MigrateMangaDialog
 import ephyra.presentation.core.ui.navigation.LocalNavController
 import ephyra.presentation.core.ui.navigation.Screen
@@ -31,7 +32,7 @@ fun MigrateSearchScreen(
         navigateUp = { navController.popBackStack() },
         onChangeSearchQuery = { viewModel.onEvent(SearchScreenEvent.UpdateSearchQuery(it)) },
         onSearch = { viewModel.onEvent(SearchScreenEvent.Search) },
-        getManga = { viewModel.getManga(it) },
+        resolveManga = { manga -> state.resultMangaUpdates[mangaUpdateKey(manga)] ?: manga },
         onChangeSearchFilter = { viewModel.onEvent(SearchScreenEvent.SetSourceFilter(it)) },
         onToggleResults = { viewModel.onEvent(SearchScreenEvent.ToggleFilterResults) },
         onClickSource = {

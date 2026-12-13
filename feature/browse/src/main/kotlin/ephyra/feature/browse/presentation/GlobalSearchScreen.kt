@@ -11,7 +11,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SuggestionChip
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.State
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
@@ -40,7 +39,7 @@ fun GlobalSearchScreen(
     onSearch: (String) -> Unit,
     onChangeSearchFilter: (SourceFilter) -> Unit,
     onToggleResults: () -> Unit,
-    getManga: @Composable (Manga) -> State<Manga>,
+    resolveManga: (Manga) -> Manga,
     onClickSource: (SourceGateway) -> Unit,
     onClickItem: (Manga) -> Unit,
     onLongClickItem: (Manga) -> Unit,
@@ -69,7 +68,7 @@ fun GlobalSearchScreen(
         GlobalSearchContent(
             items = state.filteredItems,
             contentPadding = paddingValues,
-            getManga = getManga,
+            resolveManga = resolveManga,
             onClickSource = onClickSource,
             onClickItem = onClickItem,
             onLongClickItem = onLongClickItem,
@@ -134,7 +133,7 @@ internal fun GlobalSearchMergedBanner(mergedCount: Int) {
 internal fun GlobalSearchContent(
     items: Map<SourceGateway, SearchItemResult>,
     contentPadding: PaddingValues,
-    getManga: @Composable (Manga) -> State<Manga>,
+    resolveManga: (Manga) -> Manga,
     onClickSource: (SourceGateway) -> Unit,
     onClickItem: (Manga) -> Unit,
     onLongClickItem: (Manga) -> Unit,
@@ -180,7 +179,7 @@ internal fun GlobalSearchContent(
                 )
                 GlobalSearchCardRow(
                     titles = libraryResults,
-                    getManga = getManga,
+                    resolveManga = resolveManga,
                     onClick = onClickItem,
                     onLongClick = onLongClickItem,
                 )
@@ -215,7 +214,7 @@ internal fun GlobalSearchContent(
                         is SearchItemResult.Success -> {
                             GlobalSearchCardRow(
                                 titles = result.result,
-                                getManga = getManga,
+                                resolveManga = resolveManga,
                                 onClick = onClickItem,
                                 onLongClick = onLongClickItem,
                             )

@@ -10,8 +10,6 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.State
-import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import ephyra.domain.manga.model.Manga
@@ -25,7 +23,7 @@ import ephyra.presentation.core.i18n.stringResource
 @Composable
 fun GlobalSearchCardRow(
     titles: List<Manga>,
-    getManga: @Composable (Manga) -> State<Manga>,
+    resolveManga: (Manga) -> Manga,
     onClick: (Manga) -> Unit,
     onLongClick: (Manga) -> Unit,
 ) {
@@ -39,7 +37,7 @@ fun GlobalSearchCardRow(
         horizontalArrangement = Arrangement.spacedBy(MaterialTheme.padding.extraSmall),
     ) {
         items(titles, key = { it.id }, contentType = { "manga" }) {
-            val title by getManga(it)
+            val title = resolveManga(it)
             MangaItem(
                 title = title.title,
                 cover = title.asMangaCover(),

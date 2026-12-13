@@ -50,9 +50,14 @@ class UnifiedSearchEngine @Inject constructor(
         source: SourceGateway,
         query: String,
         extraSearchParams: String? = null,
-        dispatcher: CoroutineDispatcher = defaultDispatcher,
+        dispatcher: CoroutineDispatcher? = null,
     ): List<Manga> {
-        val items = withContext(dispatcher) {
+        // The dispatcher default must not dereference instance state: a Kotlin default-arg
+        // expression runs on the receiver, and on a test mock that receiver has no
+        // initialized fields, so reading defaultDispatcher there would NPE before any
+        // stubbed answer is consulted. Resolve the fallback in the body instead.
+        val effectiveDispatcher = dispatcher ?: defaultDispatcher
+        val items = withContext(effectiveDispatcher) {
             source.search(SourceSearchRequest(query = query)).itemsOrThrow()
         }
 

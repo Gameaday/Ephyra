@@ -1,8 +1,6 @@
 package ephyra.feature.browse.source.globalsearch
 
-import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
-import androidx.compose.runtime.produceState
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import ephyra.core.common.di.IoDispatcher
@@ -40,7 +38,6 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.collectLatest
-import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
@@ -70,6 +67,10 @@ abstract class SearchViewModel(
 
     private var searchJob: Job? = null
 
+    // Live DB snapshots for the current result set, keyed by (source id, url). The UI reads them
+    // through state (state-down/events-up); there is no composable accessor to subscribe through.
+    private val mangaUpdateJobs = HashMap<Pair<Long, String>, Job>()
+
     private val enabledLanguages = sourcePreferences.enabledLanguages().getSync()
 
     private val disabledSourceIds = sourcePreferences.disabledSources().getSync()
@@ -97,17 +98,6 @@ abstract class SearchViewModel(
             sourcePreferences.globalSearchFilterState().changes().collectLatest { filterState ->
                 updateState { it.copy(onlyShowHasResults = filterState) }
             }
-        }
-    }
-
-    @Composable
-    fun getManga(initialManga: Manga): androidx.compose.runtime.State<Manga> {
-        return produceState(initialValue = initialManga) {
-            getManga.subscribe(initialManga.url, initialManga.source)
-                .filterNotNull()
-                .collectLatest { manga ->
-                    value = manga
-                }
         }
     }
 
@@ -255,6 +245,42 @@ abstract class SearchViewModel(
                     .toPersistentMap(),
             )
         }
+        reconcileMangaUpdates(items)
+    }
+
+    /**
+     * Keeps one DB collector per current result manga so stored snapshots (library copies)
+     * land in [State.resultMangaUpdates]; collectors for dropped results are cancelled.
+     */
+    private fun reconcileMangaUpdates(items: PersistentMap<SourceGateway, SearchItemResult>) {
+        val wanted = HashSet<Pair<Long, String>>()
+        items.values.forEach { result ->
+            if (result !is SearchItemResult.Success) return@forEach
+            result.result.forEach { manga ->
+                val key = manga.source to manga.url
+                wanted.add(key)
+                if (key !in mangaUpdateJobs) {
+                    mangaUpdateJobs[key] = viewModelScope.launch(ioDispatcher) {
+                        getManga.subscribe(key.second, key.first).collect { stored ->
+                            if (stored != null) {
+                                updateState { state ->
+                                    state.copy(resultMangaUpdates = state.resultMangaUpdates.put(key, stored))
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        val stale = mangaUpdateJobs.keys.filterNot { it in wanted }
+        if (stale.isNotEmpty()) {
+            stale.forEach { key -> mangaUpdateJobs.remove(key)?.cancel() }
+            updateState { state ->
+                state.copy(
+                    resultMangaUpdates = state.resultMangaUpdates.mutate { map -> stale.forEach(map::remove) },
+                )
+            }
+        }
     }
 
     private fun updateItem(source: SourceGateway, result: SearchItemResult) {
@@ -289,6 +315,8 @@ abstract class SearchViewModel(
         val sourceFilter: SourceFilter = SourceFilter.All,
         val onlyShowHasResults: Boolean = false,
         val items: PersistentMap<SourceGateway, SearchItemResult> = persistentMapOf(),
+        // Live library snapshots for the result set, keyed by (source id, url).
+        val resultMangaUpdates: PersistentMap<Pair<Long, String>, Manga> = persistentMapOf(),
         val dialog: Dialog? = null,
     ) {
         val progress: Int = items.count { it.value !is SearchItemResult.Loading }
@@ -320,6 +348,9 @@ abstract class SearchViewModel(
         data class Migrate(val target: Manga, val current: Manga) : Dialog
     }
 }
+
+/** Identity of a search-result manga's stored snapshot: the library copy it may gain. */
+fun mangaUpdateKey(manga: Manga): Pair<Long, String> = manga.source to manga.url
 
 enum class SourceFilter {
     All,
