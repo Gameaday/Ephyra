@@ -1,6 +1,5 @@
 package ephyra.feature.updates
 
-import app.cash.turbine.test
 import ephyra.core.common.preference.Preference
 import ephyra.core.common.preference.TriState
 import ephyra.domain.updates.service.UpdatesPreferences
@@ -15,7 +14,7 @@ import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import org.junit.jupiter.api.AfterEach
-import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 
@@ -41,11 +40,9 @@ class UpdatesSettingsViewModelTest {
     }
 
     @Test
-    fun `initial state is State object`() = runTest {
+    fun `initial state is UpdatesSettingsState`() = runTest {
         val viewModel = UpdatesSettingsViewModel(updatesPreferences)
-        viewModel.state.test {
-            assertEquals(UpdatesSettingsViewModel.State, awaitItem())
-        }
+        assertTrue(viewModel.state.value is UpdatesSettingsState)
     }
 
     @Test
@@ -53,7 +50,7 @@ class UpdatesSettingsViewModelTest {
         coEvery { filterDownloadedPref.get() } returns TriState.DISABLED
         val viewModel = UpdatesSettingsViewModel(updatesPreferences)
 
-        viewModel.onEvent(UpdatesSettingsScreenEvent.ToggleFilter(UpdatesPreferences::filterDownloaded))
+        viewModel.onEvent(UpdatesSettingsScreenEvent.ToggleFilter(UpdatesFilter.DOWNLOADED))
 
         coVerify { filterDownloadedPref.set(TriState.ENABLED_IS) }
     }

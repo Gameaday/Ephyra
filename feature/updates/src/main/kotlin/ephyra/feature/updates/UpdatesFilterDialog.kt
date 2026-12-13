@@ -17,14 +17,13 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import ephyra.domain.updates.service.UpdatesPreferences
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import ephyra.presentation.core.components.SettingsItemsPaddings
 import ephyra.presentation.core.components.TabbedDialog
 import ephyra.presentation.core.components.TabbedDialogPaddings
 import ephyra.presentation.core.components.TriStateItem
 import ephyra.presentation.core.components.material.padding
 import ephyra.presentation.core.i18n.stringResource
-import ephyra.presentation.designsystem.util.collectAsState
 import kotlinx.collections.immutable.persistentListOf
 
 @Composable
@@ -52,41 +51,32 @@ fun UpdatesFilterDialog(
 private fun ColumnScope.FilterSheet(
     viewModel: UpdatesSettingsViewModel,
 ) {
-    val filterDownloaded by viewModel.updatesPreferences.filterDownloaded().collectAsState()
+    val state by viewModel.state.collectAsStateWithLifecycle()
     TriStateItem(
         label = stringResource(ephyra.app.core.common.R.string.label_downloaded),
-        state = filterDownloaded,
-        onClick = {
-            viewModel.onEvent(UpdatesSettingsScreenEvent.ToggleFilter(UpdatesPreferences::filterDownloaded))
-        },
+        state = state.filterDownloaded,
+        onClick = { viewModel.onEvent(UpdatesSettingsScreenEvent.ToggleFilter(UpdatesFilter.DOWNLOADED)) },
     )
 
-    val filterUnread by viewModel.updatesPreferences.filterUnread().collectAsState()
     TriStateItem(
         label = stringResource(ephyra.app.core.common.R.string.action_filter_unread),
-        state = filterUnread,
-        onClick = { viewModel.onEvent(UpdatesSettingsScreenEvent.ToggleFilter(UpdatesPreferences::filterUnread)) },
+        state = state.filterUnread,
+        onClick = { viewModel.onEvent(UpdatesSettingsScreenEvent.ToggleFilter(UpdatesFilter.UNREAD)) },
     )
 
-    val filterStarted by viewModel.updatesPreferences.filterStarted().collectAsState()
     TriStateItem(
         label = stringResource(ephyra.app.core.common.R.string.label_started),
-        state = filterStarted,
-        onClick = { viewModel.onEvent(UpdatesSettingsScreenEvent.ToggleFilter(UpdatesPreferences::filterStarted)) },
+        state = state.filterStarted,
+        onClick = { viewModel.onEvent(UpdatesSettingsScreenEvent.ToggleFilter(UpdatesFilter.STARTED)) },
     )
 
-    val filterBookmarked by viewModel.updatesPreferences.filterBookmarked().collectAsState()
     TriStateItem(
         label = stringResource(ephyra.app.core.common.R.string.action_filter_bookmarked),
-        state = filterBookmarked,
-        onClick = {
-            viewModel.onEvent(UpdatesSettingsScreenEvent.ToggleFilter(UpdatesPreferences::filterBookmarked))
-        },
+        state = state.filterBookmarked,
+        onClick = { viewModel.onEvent(UpdatesSettingsScreenEvent.ToggleFilter(UpdatesFilter.BOOKMARKED)) },
     )
 
     HorizontalDivider(modifier = Modifier.padding(MaterialTheme.padding.small))
-
-    val filterExcludedScanlators by viewModel.updatesPreferences.filterExcludedScanlators().collectAsState()
 
     Row(
         modifier = Modifier
@@ -103,7 +93,7 @@ private fun ColumnScope.FilterSheet(
         )
 
         Switch(
-            checked = filterExcludedScanlators,
+            checked = state.filterExcludedScanlators,
             onCheckedChange = { viewModel.onEvent(UpdatesSettingsScreenEvent.ToggleExcludedScanlators) },
         )
     }

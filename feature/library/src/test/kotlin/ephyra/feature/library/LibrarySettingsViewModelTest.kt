@@ -101,7 +101,7 @@ class LibrarySettingsViewModelTest {
         coEvery { filterDownloadedPref.get() } returns TriState.DISABLED
         val viewModel = createViewModel()
 
-        viewModel.onEvent(LibrarySettingsScreenEvent.ToggleFilter(LibraryPreferences::filterDownloaded))
+        viewModel.onEvent(LibrarySettingsScreenEvent.ToggleFilter(LibraryFilter.DOWNLOADED))
 
         coVerify { filterDownloadedPref.set(TriState.ENABLED_IS) }
     }

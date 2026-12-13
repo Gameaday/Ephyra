@@ -23,6 +23,8 @@ import ephyra.domain.library.model.LibraryDisplayMode
 import ephyra.domain.library.model.LibrarySort
 import ephyra.domain.library.model.sort
 import ephyra.domain.library.service.LibraryPreferences
+import ephyra.feature.library.LibraryBadge
+import ephyra.feature.library.LibraryFilter
 import ephyra.feature.library.LibrarySettingsScreenEvent
 import ephyra.feature.library.LibrarySettingsViewModel
 import ephyra.presentation.core.components.BaseSortItem
@@ -36,7 +38,6 @@ import ephyra.presentation.core.components.TabbedDialogPaddings
 import ephyra.presentation.core.components.TriStateItem
 import ephyra.presentation.core.i18n.stringResource
 import ephyra.presentation.core.ui.AppInfo
-import ephyra.presentation.designsystem.util.collectAsState
 import kotlinx.collections.immutable.persistentListOf
 
 @Composable
@@ -83,102 +84,81 @@ private fun ColumnScope.FilterPage(
     ViewModel: LibrarySettingsViewModel,
 ) {
     val appInfo = ViewModel.appInfo
-    val filterDownloaded by ViewModel.libraryPreferences.filterDownloaded().collectAsState()
-    val downloadedOnly by ViewModel.preferences.downloadedOnly().collectAsState()
-    val autoUpdateMangaRestrictions by ViewModel.libraryPreferences.autoUpdateMangaRestrictions()
-        .collectAsState()
+    val state by ViewModel.state.collectAsStateWithLifecycle()
 
     TriStateItem(
         label = stringResource(ephyra.app.core.common.R.string.label_downloaded),
-        state = if (downloadedOnly) {
-            TriState.ENABLED_IS
-        } else {
-            filterDownloaded
-        },
-        enabled = !downloadedOnly,
+        state = if (state.downloadedOnly) TriState.ENABLED_IS else state.filterDownloaded,
+        enabled = !state.downloadedOnly,
         onClick = {
-            ViewModel.onEvent(LibrarySettingsScreenEvent.ToggleFilter(LibraryPreferences::filterDownloaded))
+            ViewModel.onEvent(LibrarySettingsScreenEvent.ToggleFilter(LibraryFilter.DOWNLOADED))
         },
     )
-    val filterUnread by ViewModel.libraryPreferences.filterUnread().collectAsState()
     TriStateItem(
         label = stringResource(ephyra.app.core.common.R.string.action_filter_unread),
-        state = filterUnread,
-        onClick = { ViewModel.onEvent(LibrarySettingsScreenEvent.ToggleFilter(LibraryPreferences::filterUnread)) },
+        state = state.filterUnread,
+        onClick = { ViewModel.onEvent(LibrarySettingsScreenEvent.ToggleFilter(LibraryFilter.UNREAD)) },
     )
-    val filterStarted by ViewModel.libraryPreferences.filterStarted().collectAsState()
     TriStateItem(
         label = stringResource(ephyra.app.core.common.R.string.label_started),
-        state = filterStarted,
-        onClick = { ViewModel.onEvent(LibrarySettingsScreenEvent.ToggleFilter(LibraryPreferences::filterStarted)) },
+        state = state.filterStarted,
+        onClick = { ViewModel.onEvent(LibrarySettingsScreenEvent.ToggleFilter(LibraryFilter.STARTED)) },
     )
-    val filterBookmarked by ViewModel.libraryPreferences.filterBookmarked().collectAsState()
     TriStateItem(
         label = stringResource(ephyra.app.core.common.R.string.action_filter_bookmarked),
-        state = filterBookmarked,
-        onClick = {
-            ViewModel.onEvent(LibrarySettingsScreenEvent.ToggleFilter(LibraryPreferences::filterBookmarked))
-        },
+        state = state.filterBookmarked,
+        onClick = { ViewModel.onEvent(LibrarySettingsScreenEvent.ToggleFilter(LibraryFilter.BOOKMARKED)) },
     )
-    val filterCompleted by ViewModel.libraryPreferences.filterCompleted().collectAsState()
     TriStateItem(
         label = stringResource(ephyra.app.core.common.R.string.completed),
-        state = filterCompleted,
-        onClick = { ViewModel.onEvent(LibrarySettingsScreenEvent.ToggleFilter(LibraryPreferences::filterCompleted)) },
+        state = state.filterCompleted,
+        onClick = { ViewModel.onEvent(LibrarySettingsScreenEvent.ToggleFilter(LibraryFilter.COMPLETED)) },
     )
-    val filterSourceHealthDead by ViewModel.libraryPreferences.filterSourceHealthDead().collectAsState()
     TriStateItem(
         label = stringResource(ephyra.app.core.common.R.string.action_filter_source_health_dead),
-        state = filterSourceHealthDead,
+        state = state.filterSourceHealthDead,
         onClick = {
-            ViewModel.onEvent(LibrarySettingsScreenEvent.ToggleFilter(LibraryPreferences::filterSourceHealthDead))
+            ViewModel.onEvent(LibrarySettingsScreenEvent.ToggleFilter(LibraryFilter.SOURCE_HEALTH_DEAD))
         },
     )
-    val filterContentTypeManga by ViewModel.libraryPreferences.filterContentTypeManga().collectAsState()
     TriStateItem(
         label = stringResource(ephyra.app.core.common.R.string.action_filter_content_type_manga),
-        state = filterContentTypeManga,
+        state = state.filterContentTypeManga,
         onClick = {
-            ViewModel.onEvent(LibrarySettingsScreenEvent.ToggleFilter(LibraryPreferences::filterContentTypeManga))
+            ViewModel.onEvent(LibrarySettingsScreenEvent.ToggleFilter(LibraryFilter.CONTENT_TYPE_MANGA))
         },
     )
     // TODO: re-enable when custom intervals are ready for stable
-    if ((!appInfo.isRelease) && LibraryPreferences.MANGA_OUTSIDE_RELEASE_PERIOD in autoUpdateMangaRestrictions) {
-        val filterIntervalCustom by ViewModel.libraryPreferences.filterIntervalCustom().collectAsState()
+    if ((!appInfo.isRelease) && LibraryPreferences.MANGA_OUTSIDE_RELEASE_PERIOD in state.autoUpdateMangaRestrictions) {
         TriStateItem(
             label = stringResource(ephyra.app.core.common.R.string.action_filter_interval_custom),
-            state = filterIntervalCustom,
+            state = state.filterIntervalCustom,
             onClick = {
-                ViewModel.onEvent(LibrarySettingsScreenEvent.ToggleFilter(LibraryPreferences::filterIntervalCustom))
+                ViewModel.onEvent(LibrarySettingsScreenEvent.ToggleFilter(LibraryFilter.INTERVAL_CUSTOM))
             },
         )
     }
 
-    val trackers by ViewModel.trackersFlow.collectAsStateWithLifecycle()
-    when (trackers.size) {
+    when (state.loggedInTrackers.size) {
         0 -> {
             // No trackers
         }
 
         1 -> {
-            val service = trackers[0]
-            val filterTracker by ViewModel.libraryPreferences.filterTracking(service.id.toInt())
-                .collectAsState()
+            val service = state.loggedInTrackers[0]
             TriStateItem(
                 label = stringResource(ephyra.app.core.common.R.string.action_filter_tracked),
-                state = filterTracker,
+                state = state.filterTracking[service.id.toInt()] ?: TriState.DISABLED,
                 onClick = { ViewModel.onEvent(LibrarySettingsScreenEvent.ToggleTracker(service.id.toInt())) },
             )
         }
 
         else -> {
             HeadingItem(ephyra.app.core.common.R.string.action_filter_tracked)
-            trackers.map { service ->
-                val filterTracker by ViewModel.libraryPreferences.filterTracking(service.id.toInt())
-                    .collectAsState()
+            state.loggedInTrackers.map { service ->
                 TriStateItem(
                     label = service.name,
-                    state = filterTracker,
+                    state = state.filterTracking[service.id.toInt()] ?: TriState.DISABLED,
                     onClick = { ViewModel.onEvent(LibrarySettingsScreenEvent.ToggleTracker(service.id.toInt())) },
                 )
             }
@@ -265,28 +245,21 @@ private val displayModes = listOf(
 private fun ColumnScope.DisplayPage(
     ViewModel: LibrarySettingsViewModel,
 ) {
-    val displayMode by ViewModel.libraryPreferences.displayMode().collectAsState()
+    val state by ViewModel.state.collectAsStateWithLifecycle()
     SettingsChipRow(ephyra.app.core.common.R.string.action_display_mode) {
         displayModes.map { (titleRes, mode) ->
             FilterChip(
-                selected = displayMode == mode,
+                selected = state.displayMode == mode,
                 onClick = { ViewModel.onEvent(LibrarySettingsScreenEvent.SetDisplayMode(mode)) },
                 label = { Text(stringResource(titleRes)) },
             )
         }
     }
 
-    if (displayMode != LibraryDisplayMode.List) {
+    if (state.displayMode != LibraryDisplayMode.List) {
         val configuration = LocalConfiguration.current
-        val columnPreference = remember {
-            if (configuration.orientation == Configuration.ORIENTATION_LANDSCAPE) {
-                ViewModel.libraryPreferences.landscapeColumns()
-            } else {
-                ViewModel.libraryPreferences.portraitColumns()
-            }
-        }
-
-        val columns by columnPreference.collectAsState()
+        val isLandscape = configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
+        val columns = if (isLandscape) state.landscapeColumns else state.portraitColumns
         SliderItem(
             value = columns,
             valueRange = 0..10,
@@ -296,7 +269,7 @@ private fun ColumnScope.DisplayPage(
             } else {
                 stringResource(ephyra.app.core.common.R.string.label_auto)
             },
-            onChange = columnPreference::set,
+            onChange = { ViewModel.onEvent(LibrarySettingsScreenEvent.SetColumns(it, isLandscape)) },
             pillColor = MaterialTheme.colorScheme.surfaceContainerHighest,
         )
     }
@@ -304,32 +277,39 @@ private fun ColumnScope.DisplayPage(
     HeadingItem(ephyra.app.core.common.R.string.overlay_header)
     CheckboxItem(
         label = stringResource(ephyra.app.core.common.R.string.action_display_download_badge),
-        pref = ViewModel.libraryPreferences.downloadBadge(),
+        checked = state.downloadBadge,
+        onClick = { ViewModel.onEvent(LibrarySettingsScreenEvent.ToggleBadge(LibraryBadge.DOWNLOAD)) },
     )
     CheckboxItem(
         label = stringResource(ephyra.app.core.common.R.string.action_display_unread_badge),
-        pref = ViewModel.libraryPreferences.unreadBadge(),
+        checked = state.unreadBadge,
+        onClick = { ViewModel.onEvent(LibrarySettingsScreenEvent.ToggleBadge(LibraryBadge.UNREAD)) },
     )
     CheckboxItem(
         label = stringResource(ephyra.app.core.common.R.string.action_display_local_badge),
-        pref = ViewModel.libraryPreferences.localBadge(),
+        checked = state.localBadge,
+        onClick = { ViewModel.onEvent(LibrarySettingsScreenEvent.ToggleBadge(LibraryBadge.LOCAL)) },
     )
     CheckboxItem(
         label = stringResource(ephyra.app.core.common.R.string.action_display_language_badge),
-        pref = ViewModel.libraryPreferences.languageBadge(),
+        checked = state.languageBadge,
+        onClick = { ViewModel.onEvent(LibrarySettingsScreenEvent.ToggleBadge(LibraryBadge.LANGUAGE)) },
     )
     CheckboxItem(
         label = stringResource(ephyra.app.core.common.R.string.action_display_show_continue_reading_button),
-        pref = ViewModel.libraryPreferences.showContinueReadingButton(),
+        checked = state.showContinueReadingButton,
+        onClick = { ViewModel.onEvent(LibrarySettingsScreenEvent.ToggleBadge(LibraryBadge.CONTINUE_READING)) },
     )
 
     HeadingItem(ephyra.app.core.common.R.string.tabs_header)
     CheckboxItem(
         label = stringResource(ephyra.app.core.common.R.string.action_display_show_tabs),
-        pref = ViewModel.libraryPreferences.categoryTabs(),
+        checked = state.categoryTabs,
+        onClick = { ViewModel.onEvent(LibrarySettingsScreenEvent.ToggleBadge(LibraryBadge.CATEGORY_TABS)) },
     )
     CheckboxItem(
         label = stringResource(ephyra.app.core.common.R.string.action_display_show_number_of_items),
-        pref = ViewModel.libraryPreferences.categoryNumberOfItems(),
+        checked = state.categoryNumberOfItems,
+        onClick = { ViewModel.onEvent(LibrarySettingsScreenEvent.ToggleBadge(LibraryBadge.CATEGORY_ITEM_COUNT)) },
     )
 }
