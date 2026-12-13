@@ -8,6 +8,9 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## [Unreleased]
 
+### ⚙️ Settings — reader settings are state-down, event-up (UDF part 2, slice A) (2026-12-13)
+- **The reader settings screen no longer hands writable `Preference` handles to the UI.** `SettingsReaderViewModel` now exposes an immutable `ReaderSettingsState` (all 41 reader preferences) as a `StateFlow` and a `ReaderSettingsEvent` set; the screen renders state and dispatches events, and every write is persisted in the ViewModel. Two additive, state-down item types (`BasicSwitchPreference`, and a generic `BasicListPreference<T>`) carry the value down and the write up without a `PreferenceData`, so the shared `settings-ui` DSL is otherwise untouched. The in-reader `ReaderSettingsViewModel` sheet (its own pages + per-series reading-mode flow) is the remaining slice A.2.
+
 ### 🔎 Search — search-result snapshots now flow through state instead of composable accessors (2026-12-13)
 - **Global and migrate search render live library snapshots with no composable members on the ViewModel.** The `getManga` `@Composable` accessor on `SearchViewModel` is gone: stored snapshots for the current result set are collected into `State.resultMangaUpdates` (keyed by source id and url) and flow down through state, while the screens resolve display copies via `mangaUpdateKey`. An ArchUnit rule (`ARC-004`) now forbids `@Composable` members on ViewModels.
 
