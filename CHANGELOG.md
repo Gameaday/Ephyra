@@ -7,6 +7,8 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 ---
 
 ## [Unreleased]
+### ⚙️ Settings — library & updates filter dialogs are state-down, event-up (UDF part 2, slice C) (2026-12-13)
+- **The library and updates settings dialogs no longer read or write preferences directly.** `LibrarySettingsViewModel` exposes an immutable `LibrarySettingsState` (filters, badges, columns, display mode, per-tracker filters) as a `StateFlow`; `UpdatesSettingsViewModel` exposes an `UpdatesSettingsState`. The dialogs render state and dispatch typed events — the old lambda events (`ToggleFilter(LibraryPreferences::filterX)`) that handed a writable preference accessor to the ViewModel are replaced by sealed `LibraryFilter`/`LibraryBadge`/`UpdatesFilter` enums. `StatsViewModel` was already compliant. Completes the UDF part 2 sweep (slices A, A.2, B, C).
 ### ⚙️ Settings — in-reader settings sheet is state-down, event-up (UDF part 2, slice A.2) (2026-12-13)
 - **The reader's settings sheet no longer exposes writable preferences to its pages.** `ReaderSettingsViewModel` now exposes an immutable `ReaderSettingsState` (38 preferences) as a `StateFlow` plus a `ReaderSettingsEvent` set; `ReadingModePage`, `GeneralPage`, and `ColorFilterPage` render state and dispatch events, and the ViewModel persists every write. The sheet's `ReaderSettingsViewModel` is `remember`ed so its per-preference collectors launch once per sheet (not per recomposition). Per-series reading mode/orientation stay on the existing callbacks (manga state, not preferences). Completes the reader-settings UDF sweep (slice A + A.2).
 
