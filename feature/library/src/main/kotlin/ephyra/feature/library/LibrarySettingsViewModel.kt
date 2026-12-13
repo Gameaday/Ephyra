@@ -50,7 +50,7 @@ class LibrarySettingsViewModel @Inject constructor(
             initialValue = emptyList(),
         )
 
-    private val _state = MutableStateFlow(
+    private val _settingsState = MutableStateFlow(
         LibrarySettingsState(
             filterDownloaded = libPreferences.filterDownloaded().getSync(),
             filterUnread = libPreferences.filterUnread().getSync(),
@@ -76,57 +76,57 @@ class LibrarySettingsViewModel @Inject constructor(
             loggedInTrackers = persistentListOf(),
         ),
     )
-    val settingsState: StateFlow<LibrarySettingsState> = _state.asStateFlow()
+    val settingsState: StateFlow<LibrarySettingsState> = _settingsState.asStateFlow()
 
     init {
         libPreferences.filterDownloaded().changes()
-            .onEach { _state.update { s -> s.copy(filterDownloaded = it) } }.launchIn(viewModelScope)
+            .onEach { _settingsState.update { s -> s.copy(filterDownloaded = it) } }.launchIn(viewModelScope)
         libPreferences.filterUnread().changes()
-            .onEach { _state.update { s -> s.copy(filterUnread = it) } }.launchIn(viewModelScope)
+            .onEach { _settingsState.update { s -> s.copy(filterUnread = it) } }.launchIn(viewModelScope)
         libPreferences.filterStarted().changes()
-            .onEach { s -> _state.update { st -> st.copy(filterStarted = s) } }.launchIn(viewModelScope)
+            .onEach { s -> _settingsState.update { st -> st.copy(filterStarted = s) } }.launchIn(viewModelScope)
         libPreferences.filterBookmarked().changes()
-            .onEach { _state.update { s -> s.copy(filterBookmarked = it) } }.launchIn(viewModelScope)
+            .onEach { _settingsState.update { s -> s.copy(filterBookmarked = it) } }.launchIn(viewModelScope)
         libPreferences.filterCompleted().changes()
-            .onEach { _state.update { s -> s.copy(filterCompleted = it) } }.launchIn(viewModelScope)
+            .onEach { _settingsState.update { s -> s.copy(filterCompleted = it) } }.launchIn(viewModelScope)
         libPreferences.filterSourceHealthDead().changes()
-            .onEach { _state.update { s -> s.copy(filterSourceHealthDead = it) } }.launchIn(viewModelScope)
+            .onEach { _settingsState.update { s -> s.copy(filterSourceHealthDead = it) } }.launchIn(viewModelScope)
         libPreferences.filterContentTypeManga().changes()
-            .onEach { _state.update { s -> s.copy(filterContentTypeManga = it) } }.launchIn(viewModelScope)
+            .onEach { _settingsState.update { s -> s.copy(filterContentTypeManga = it) } }.launchIn(viewModelScope)
         libPreferences.filterIntervalCustom().changes()
-            .onEach { _state.update { s -> s.copy(filterIntervalCustom = it) } }.launchIn(viewModelScope)
+            .onEach { _settingsState.update { s -> s.copy(filterIntervalCustom = it) } }.launchIn(viewModelScope)
         basePreferences.downloadedOnly().changes()
-            .onEach { _state.update { s -> s.copy(downloadedOnly = it) } }.launchIn(viewModelScope)
+            .onEach { _settingsState.update { s -> s.copy(downloadedOnly = it) } }.launchIn(viewModelScope)
         libPreferences.autoUpdateMangaRestrictions().changes()
-            .onEach { _state.update { s -> s.copy(autoUpdateMangaRestrictions = it) } }.launchIn(viewModelScope)
+            .onEach { _settingsState.update { s -> s.copy(autoUpdateMangaRestrictions = it) } }.launchIn(viewModelScope)
         libPreferences.displayMode().changes()
-            .onEach { _state.update { s -> s.copy(displayMode = it) } }.launchIn(viewModelScope)
+            .onEach { _settingsState.update { s -> s.copy(displayMode = it) } }.launchIn(viewModelScope)
         libPreferences.portraitColumns().changes()
-            .onEach { _state.update { s -> s.copy(portraitColumns = it) } }.launchIn(viewModelScope)
+            .onEach { _settingsState.update { s -> s.copy(portraitColumns = it) } }.launchIn(viewModelScope)
         libPreferences.landscapeColumns().changes()
-            .onEach { _state.update { s -> s.copy(landscapeColumns = it) } }.launchIn(viewModelScope)
+            .onEach { _settingsState.update { s -> s.copy(landscapeColumns = it) } }.launchIn(viewModelScope)
         libPreferences.downloadBadge().changes()
-            .onEach { _state.update { s -> s.copy(downloadBadge = it) } }.launchIn(viewModelScope)
+            .onEach { _settingsState.update { s -> s.copy(downloadBadge = it) } }.launchIn(viewModelScope)
         libPreferences.unreadBadge().changes()
-            .onEach { _state.update { s -> s.copy(unreadBadge = it) } }.launchIn(viewModelScope)
+            .onEach { _settingsState.update { s -> s.copy(unreadBadge = it) } }.launchIn(viewModelScope)
         libPreferences.localBadge().changes()
-            .onEach { _state.update { s -> s.copy(localBadge = it) } }.launchIn(viewModelScope)
+            .onEach { _settingsState.update { s -> s.copy(localBadge = it) } }.launchIn(viewModelScope)
         libPreferences.languageBadge().changes()
-            .onEach { _state.update { s -> s.copy(languageBadge = it) } }.launchIn(viewModelScope)
+            .onEach { _settingsState.update { s -> s.copy(languageBadge = it) } }.launchIn(viewModelScope)
         libPreferences.showContinueReadingButton().changes()
-            .onEach { _state.update { s -> s.copy(showContinueReadingButton = it) } }.launchIn(viewModelScope)
+            .onEach { _settingsState.update { s -> s.copy(showContinueReadingButton = it) } }.launchIn(viewModelScope)
         libPreferences.categoryTabs().changes()
-            .onEach { _state.update { s -> s.copy(categoryTabs = it) } }.launchIn(viewModelScope)
+            .onEach { _settingsState.update { s -> s.copy(categoryTabs = it) } }.launchIn(viewModelScope)
         libPreferences.categoryNumberOfItems().changes()
-            .onEach { _state.update { s -> s.copy(categoryNumberOfItems = it) } }.launchIn(viewModelScope)
+            .onEach { _settingsState.update { s -> s.copy(categoryNumberOfItems = it) } }.launchIn(viewModelScope)
         // Per-tracker filters are dynamic: rebind a collector for each logged-in tracker.
         trackerManager.loggedInTrackersFlow().distinctUntilChanged()
             .onEach { trackers ->
-                _state.update { s -> s.copy(loggedInTrackers = trackers.toPersistentList()) }
+                _settingsState.update { s -> s.copy(loggedInTrackers = trackers.toPersistentList()) }
                 trackers.forEach { tracker ->
                     libPreferences.filterTracking(tracker.id.toInt()).changes()
                         .onEach { value ->
-                            _state.update { s ->
+                            _settingsState.update { s ->
                                 s.copy(
                                     filterTracking =
                                     s.filterTracking + (tracker.id.toInt() to value),

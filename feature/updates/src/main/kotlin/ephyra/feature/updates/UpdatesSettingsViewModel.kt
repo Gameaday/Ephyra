@@ -22,7 +22,7 @@ class UpdatesSettingsViewModel @Inject constructor(
     private val preferences: UpdatesPreferences,
 ) : BaseUdfViewModel<UpdatesSettingsViewModel.State, UpdatesSettingsScreenEvent, Nothing>(State) {
 
-    private val _state = MutableStateFlow(
+    private val _settingsState = MutableStateFlow(
         UpdatesSettingsState(
             filterDownloaded = preferences.filterDownloaded().getSync(),
             filterUnread = preferences.filterUnread().getSync(),
@@ -31,19 +31,19 @@ class UpdatesSettingsViewModel @Inject constructor(
             filterExcludedScanlators = preferences.filterExcludedScanlators().getSync(),
         ),
     )
-    val settingsState: StateFlow<UpdatesSettingsState> = _state.asStateFlow()
+    val settingsState: StateFlow<UpdatesSettingsState> = _settingsState.asStateFlow()
 
     init {
         preferences.filterDownloaded().changes()
-            .onEach { _state.update { s -> s.copy(filterDownloaded = it) } }.launchIn(viewModelScope)
+            .onEach { _settingsState.update { s -> s.copy(filterDownloaded = it) } }.launchIn(viewModelScope)
         preferences.filterUnread().changes()
-            .onEach { _state.update { s -> s.copy(filterUnread = it) } }.launchIn(viewModelScope)
+            .onEach { _settingsState.update { s -> s.copy(filterUnread = it) } }.launchIn(viewModelScope)
         preferences.filterStarted().changes()
-            .onEach { _state.update { s -> s.copy(filterStarted = it) } }.launchIn(viewModelScope)
+            .onEach { _settingsState.update { s -> s.copy(filterStarted = it) } }.launchIn(viewModelScope)
         preferences.filterBookmarked().changes()
-            .onEach { _state.update { s -> s.copy(filterBookmarked = it) } }.launchIn(viewModelScope)
+            .onEach { _settingsState.update { s -> s.copy(filterBookmarked = it) } }.launchIn(viewModelScope)
         preferences.filterExcludedScanlators().changes()
-            .onEach { _state.update { s -> s.copy(filterExcludedScanlators = it) } }.launchIn(viewModelScope)
+            .onEach { _settingsState.update { s -> s.copy(filterExcludedScanlators = it) } }.launchIn(viewModelScope)
     }
 
     override fun onEvent(event: UpdatesSettingsScreenEvent) {

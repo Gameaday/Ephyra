@@ -30,8 +30,22 @@ class UpdatesSettingsViewModelTest {
     @BeforeEach
     fun setUp() {
         Dispatchers.setMain(testDispatcher)
+        // The ViewModel reads an initial snapshot of every preference synchronously in its
+        // constructor (`getSync()`). A relaxed mock returns a bare Object for the generic
+        // `getSync()`, so each preference must stub it with a correctly-typed default or the
+        // constructor's cast throws ClassCastException.
+        every { filterDownloadedPref.getSync() } returns TriState.DISABLED
+        every { filterExcludedScanlatorsPref.getSync() } returns false
         every { updatesPreferences.filterDownloaded() } returns filterDownloadedPref
         every { updatesPreferences.filterExcludedScanlators() } returns filterExcludedScanlatorsPref
+        every { updatesPreferences.filterUnread() } returns preference(TriState.DISABLED)
+        every { updatesPreferences.filterStarted() } returns preference(TriState.DISABLED)
+        every { updatesPreferences.filterBookmarked() } returns preference(TriState.DISABLED)
+    }
+
+    /** A relaxed [Preference] whose synchronous read returns [value]. */
+    private fun <T> preference(value: T): Preference<T> = mockk(relaxed = true) {
+        every { getSync() } returns value
     }
 
     @AfterEach

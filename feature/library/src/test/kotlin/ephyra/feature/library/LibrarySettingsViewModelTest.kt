@@ -50,8 +50,39 @@ class LibrarySettingsViewModelTest {
     fun setUp() {
         Dispatchers.setMain(testDispatcher)
         every { trackerManager.loggedInTrackersFlow() } returns loggedInTrackersFlow
+
+        // The ViewModel reads an initial snapshot of every preference synchronously in its
+        // constructor (`getSync()`). A relaxed mock returns a bare Object for the generic
+        // `getSync()`, so each preference must stub it with a correctly-typed default or the
+        // constructor's cast throws ClassCastException.
+        every { filterDownloadedPref.getSync() } returns TriState.DISABLED
+        every { filterTrackingPref.getSync() } returns TriState.DISABLED
         every { libraryPreferences.filterDownloaded() } returns filterDownloadedPref
         every { libraryPreferences.filterTracking(any()) } returns filterTrackingPref
+        every { libraryPreferences.filterUnread() } returns preference(TriState.DISABLED)
+        every { libraryPreferences.filterStarted() } returns preference(TriState.DISABLED)
+        every { libraryPreferences.filterBookmarked() } returns preference(TriState.DISABLED)
+        every { libraryPreferences.filterCompleted() } returns preference(TriState.DISABLED)
+        every { libraryPreferences.filterSourceHealthDead() } returns preference(TriState.DISABLED)
+        every { libraryPreferences.filterContentTypeManga() } returns preference(TriState.DISABLED)
+        every { libraryPreferences.filterIntervalCustom() } returns preference(TriState.DISABLED)
+        every { basePreferences.downloadedOnly() } returns preference(false)
+        every { libraryPreferences.autoUpdateMangaRestrictions() } returns preference(emptySet<String>())
+        every { libraryPreferences.displayMode() } returns preference(LibraryDisplayMode.default)
+        every { libraryPreferences.portraitColumns() } returns preference(0)
+        every { libraryPreferences.landscapeColumns() } returns preference(0)
+        every { libraryPreferences.downloadBadge() } returns preference(false)
+        every { libraryPreferences.unreadBadge() } returns preference(false)
+        every { libraryPreferences.localBadge() } returns preference(false)
+        every { libraryPreferences.languageBadge() } returns preference(false)
+        every { libraryPreferences.showContinueReadingButton() } returns preference(false)
+        every { libraryPreferences.categoryTabs() } returns preference(false)
+        every { libraryPreferences.categoryNumberOfItems() } returns preference(false)
+    }
+
+    /** A relaxed [Preference] whose synchronous read returns [value]. */
+    private fun <T> preference(value: T): Preference<T> = mockk(relaxed = true) {
+        every { getSync() } returns value
     }
 
     @AfterEach
