@@ -159,10 +159,15 @@ class UpdateManga(
     suspend fun awaitUpdateFetchInterval(
         manga: Manga,
         dateTime: ZonedDateTime = ZonedDateTime.now(),
-        window: Pair<Long, Long> = fetchInterval.getWindow(dateTime),
+        window: Pair<Long, Long>? = null,
     ): Boolean {
+        // The window default must not dereference instance state: a Kotlin default-arg
+        // expression runs on the receiver, and on a test mock that receiver has no
+        // initialized fields, so fetchInterval.getWindow there would throw NPE before
+        // any stubbed answer is consulted. Resolve the fallback in the body instead.
+        val effectiveWindow = window ?: fetchInterval.getWindow(dateTime)
         return mangaRepository.update(
-            fetchInterval.toMangaUpdate(manga, dateTime, window),
+            fetchInterval.toMangaUpdate(manga, dateTime, effectiveWindow),
         )
     }
 
