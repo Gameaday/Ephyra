@@ -70,7 +70,7 @@ class MangaInfoInteractorTest {
 
     @Test
     fun `updateFetchInterval returns the persistence result`() = runTest {
-        coEvery { updateManga.awaitUpdateFetchInterval(any()) } returns true
+        coEvery { updateManga.awaitUpdateFetchInterval(any(), any(), any()) } returns true
 
         assertTrue(interactor.updateFetchInterval(manga()))
     }
