@@ -3,6 +3,7 @@ package ephyra.feature.manga
 import androidx.lifecycle.SavedStateHandle
 import app.cash.turbine.test
 import ephyra.core.common.preference.Preference
+import ephyra.core.common.preference.TriState
 import ephyra.core.download.DownloadCache
 import ephyra.domain.base.BasePreferences
 import ephyra.domain.category.interactor.GetCategories
@@ -17,6 +18,7 @@ import ephyra.domain.manga.interactor.GetExcludedScanlators
 import ephyra.domain.manga.interactor.GetManga
 import ephyra.domain.manga.interactor.GetMangaWithChapters
 import ephyra.domain.manga.model.Manga
+import ephyra.domain.manga.model.MangaUpdate
 import ephyra.domain.manga.service.CoverCache
 import ephyra.domain.reader.service.ReaderPreferences
 import ephyra.domain.source.service.SourceManager
@@ -31,6 +33,7 @@ import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.mockk
+import io.mockk.verify
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -607,5 +610,148 @@ class MangaViewModelTest {
         viewModel.onEvent(MangaScreenEvent.BookmarkChapters(listOf(chapter1.toUiItem()), false))
         coVerify { mangaChapterInteractor.bookmarkChapters(any(), false) }
         assertFalse(itemFor(10L).chapter.bookmark)
+    }
+
+    @Test
+    fun `ToggleAllSelection selects every visible chapter and InvertSelection clears them`() = runTest {
+        viewModel.init(1L, false)
+        advanceUntilIdle()
+
+        viewModel.state.test {
+            val initial = awaitItem() as MangaViewModel.State.Success
+            assertTrue(initial.chapterListItems.filterIsInstance<ChapterList.Item>().isNotEmpty())
+
+            viewModel.onEvent(MangaScreenEvent.ToggleAllSelection(selected = true))
+            val allSelected = awaitItem() as MangaViewModel.State.Success
+            assertTrue(allSelected.isAnySelected)
+            assertTrue(allSelected.chapterListItems.filterIsInstance<ChapterList.Item>().all { it.selected })
+
+            viewModel.onEvent(MangaScreenEvent.InvertSelection)
+            val inverted = awaitItem() as MangaViewModel.State.Success
+            assertFalse(inverted.isAnySelected)
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun `track, cover, edit-metadata and set-fetch-interval dialogs set the matching dialog`() = runTest {
+        viewModel.init(1L, false)
+        advanceUntilIdle()
+
+        viewModel.onEvent(MangaScreenEvent.ShowTrackDialog)
+        assertTrue((viewModel.state.value as MangaViewModel.State.Success).dialog is MangaViewModel.Dialog.TrackSheet)
+
+        viewModel.onEvent(MangaScreenEvent.ShowCoverDialog)
+        assertTrue((viewModel.state.value as MangaViewModel.State.Success).dialog is MangaViewModel.Dialog.FullCover)
+
+        viewModel.onEvent(MangaScreenEvent.ShowEditMetadataDialog)
+        assertTrue((viewModel.state.value as MangaViewModel.State.Success).dialog is MangaViewModel.Dialog.EditMetadata)
+
+        viewModel.onEvent(MangaScreenEvent.ShowSetFetchIntervalDialog)
+        assertTrue(
+            (viewModel.state.value as MangaViewModel.State.Success).dialog is MangaViewModel.Dialog.SetFetchInterval,
+        )
+    }
+
+    @Test
+    fun `ShowDeleteChapterDialog opens the delete confirmation with the given chapters`() = runTest {
+        viewModel.init(1L, false)
+        advanceUntilIdle()
+
+        viewModel.onEvent(MangaScreenEvent.ShowDeleteChapterDialog(listOf(chapter1.toUiItem())))
+        val dialog = (viewModel.state.value as MangaViewModel.State.Success).dialog
+        assertTrue(dialog is MangaViewModel.Dialog.DeleteChapters)
+    }
+
+    @Test
+    fun `MarkChaptersRead marks the resolved chapters read`() = runTest {
+        viewModel.init(1L, false)
+        advanceUntilIdle()
+
+        viewModel.onEvent(MangaScreenEvent.MarkChaptersRead(listOf(chapter1.toUiItem()), read = true))
+        coVerify { mangaChapterInteractor.markChaptersRead(listOf(chapter1), true) }
+    }
+
+    @Test
+    @Test
+    fun `filter, display, sorting and default-settings events delegate to mangaChapterInteractor`() = runTest {
+        viewModel.init(1L, false)
+        advanceUntilIdle()
+
+        viewModel.onEvent(MangaScreenEvent.SetUnreadFilter(TriState.ENABLED_IS))
+        viewModel.onEvent(MangaScreenEvent.SetDownloadedFilter(TriState.ENABLED_IS))
+        viewModel.onEvent(MangaScreenEvent.SetBookmarkedFilter(TriState.ENABLED_NOT))
+        viewModel.onEvent(MangaScreenEvent.SetDisplayMode(1L))
+        viewModel.onEvent(MangaScreenEvent.SetSorting(2L))
+        viewModel.onEvent(MangaScreenEvent.SetCurrentSettingsAsDefault(applyToExisting = true))
+        viewModel.onEvent(MangaScreenEvent.ResetToDefaultSettings)
+        advanceUntilIdle()
+
+        coVerify { mangaChapterInteractor.setUnreadFilter(testManga, TriState.ENABLED_IS) }
+        coVerify { mangaChapterInteractor.setDownloadedFilter(testManga, TriState.ENABLED_IS) }
+        coVerify { mangaChapterInteractor.setBookmarkedFilter(testManga, TriState.ENABLED_NOT) }
+        coVerify { mangaChapterInteractor.setDisplayMode(testManga, 1L) }
+        coVerify { mangaChapterInteractor.setSorting(testManga, 2L) }
+        coVerify { mangaChapterInteractor.setCurrentSettingsAsDefault(testManga, true) }
+        coVerify { mangaChapterInteractor.resetToDefaultSettings(testManga) }
+    }
+
+    @Test
+    fun `SetExcludedScanlators persists and reflects the new set in state`() = runTest {
+        viewModel.init(1L, false)
+        advanceUntilIdle()
+
+        viewModel.onEvent(MangaScreenEvent.SetExcludedScanlators(setOf("Official", "Fan")))
+        advanceUntilIdle()
+
+        coVerify { mangaInfoInteractor.setExcludedScanlators(1L, setOf("Official", "Fan")) }
+        val state = viewModel.state.value as MangaViewModel.State.Success
+        assertEquals(setOf("Official", "Fan"), state.excludedScanlators)
+    }
+
+    @Test
+    fun `EditTitle writes the new title and mirrors it to Jellyfin`() = runTest {
+        viewModel.init(1L, false)
+        advanceUntilIdle()
+
+        viewModel.onEvent(MangaScreenEvent.EditTitle("New Title"))
+        advanceUntilIdle()
+
+        coVerify { mangaInfoInteractor.updateManga(MangaUpdate(id = 1L, title = "New Title")) }
+        coVerify { mangaInfoInteractor.pushMetadataToJellyfinIfLinked(testManga) }
+    }
+
+    @Test
+    fun `RefreshFromAuthority and UnlinkAuthority delegate to mangaInfoInteractor`() = runTest {
+        viewModel.init(1L, false)
+        advanceUntilIdle()
+
+        viewModel.onEvent(MangaScreenEvent.RefreshFromAuthority)
+        viewModel.onEvent(MangaScreenEvent.UnlinkAuthority)
+        advanceUntilIdle()
+
+        coVerify { mangaInfoInteractor.refreshFromAuthority(testManga) }
+        coVerify { mangaInfoInteractor.unlinkAuthority(testManga) }
+    }
+
+    @Test
+    fun `ChapterSwipe ToggleRead marks the chapter read`() = runTest {
+        viewModel.init(1L, false)
+        advanceUntilIdle()
+
+        val item = (viewModel.state.value as MangaViewModel.State.Success)
+            .chapterListItems.filterIsInstance<ChapterList.Item>()
+            .first { it.chapter.id == 10L }
+        viewModel.onEvent(
+            MangaScreenEvent.ChapterSwipe(item, LibraryPreferences.ChapterSwipeAction.ToggleRead),
+        )
+        coVerify { mangaChapterInteractor.markChaptersRead(listOf(chapter1), true) }
+    }
+    fun `DeleteChapters delegates to the interactor with the resolved chapters`() = runTest {
+        viewModel.init(1L, false)
+        advanceUntilIdle()
+
+        viewModel.onEvent(MangaScreenEvent.DeleteChapters(listOf(chapter1.toUiItem())))
+        verify { mangaChapterInteractor.deleteChapters(listOf(chapter1), testManga, testSource) }
     }
 }
