@@ -44,11 +44,11 @@ class SmartMergePolicyTest {
 
     @Test
     fun `the maximum height fraction is exclusive`() {
-        // Exactly 30 % of the reference: more likely a real short page than a strip, so the rule
-        // must refuse to merge.
-        assertFalse(SmartMergePolicy.isStub(10000, 900, 10000, 3000))
+        // Exactly 35 % of the reference (the default ceiling): more likely a real short page than a
+        // strip, so the rule must refuse to merge.
+        assertFalse(SmartMergePolicy.isStub(10000, 1050, 10000, 3000))
         // A hair under the ceiling: still a strip.
-        assertTrue(SmartMergePolicy.isStub(10000, 899, 10000, 3000))
+        assertTrue(SmartMergePolicy.isStub(10000, 1049, 10000, 3000))
     }
 
     @Test
