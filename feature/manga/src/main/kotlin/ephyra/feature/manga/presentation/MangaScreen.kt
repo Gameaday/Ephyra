@@ -54,7 +54,6 @@ import ephyra.domain.chapter.service.missingChaptersCount
 import ephyra.domain.download.model.Download
 import ephyra.domain.library.service.LibraryPreferences
 import ephyra.domain.manga.model.Manga
-import ephyra.domain.manga.model.SourceStatus
 import ephyra.feature.manga.ChapterList
 import ephyra.feature.manga.ChapterUiItem
 import ephyra.feature.manga.MangaUiItem
@@ -68,6 +67,7 @@ import ephyra.feature.manga.presentation.components.MangaChapterListItem
 import ephyra.feature.manga.presentation.components.MangaInfoBox
 import ephyra.feature.manga.presentation.components.MangaToolbar
 import ephyra.feature.manga.presentation.components.MissingChapterCountListItem
+import ephyra.feature.manga.presentation.components.SourceHealth
 import ephyra.feature.manga.presentation.components.SourceHealthBanner
 import ephyra.presentation.core.components.TwoPanelBox
 import ephyra.presentation.core.components.VerticalFastScroller
@@ -446,7 +446,7 @@ private fun MangaScreenSmallImpl(
                             contentType = MangaScreenItem.SOURCE_HEALTH_BANNER,
                         ) {
                             SourceHealthBanner(
-                                sourceStatus = SourceStatus.fromValue(state.mangaUi.sourceStatus),
+                                sourceHealth = SourceHealth.fromValue(state.mangaUi.sourceStatus),
                                 deadSince = state.mangaUi.deadSince,
                                 onMigrateClick = onMigrateClicked,
                             )
@@ -695,7 +695,7 @@ fun MangaScreenLargeImpl(
                         // Only show source health banner for real remote sources (not local or stub)
                         if (!state.mangaUi.isLocal && state.source?.asStubSource() == null) {
                             SourceHealthBanner(
-                                sourceStatus = SourceStatus.fromValue(state.mangaUi.sourceStatus),
+                                sourceHealth = SourceHealth.fromValue(state.mangaUi.sourceStatus),
                                 deadSince = state.mangaUi.deadSince,
                                 onMigrateClick = onMigrateClicked,
                             )

@@ -21,7 +21,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.semantics
-import ephyra.domain.manga.model.SourceStatus
 import ephyra.presentation.core.components.material.padding
 import ephyra.presentation.core.i18n.stringResource
 import ephyra.presentation.core.theme.MotionTokens
@@ -34,12 +33,12 @@ import ephyra.presentation.core.theme.MotionTokens
  */
 @Composable
 fun SourceHealthBanner(
-    sourceStatus: SourceStatus,
+    sourceHealth: SourceHealth,
     modifier: Modifier = Modifier,
     deadSince: Long? = null,
     onMigrateClick: (() -> Unit)? = null,
 ) {
-    val isVisible = sourceStatus != SourceStatus.HEALTHY && sourceStatus != SourceStatus.REPLACED
+    val isVisible = sourceHealth != SourceHealth.HEALTHY && sourceHealth != SourceHealth.REPLACED
 
     AnimatedVisibility(
         visible = isVisible,
@@ -66,16 +65,16 @@ fun SourceHealthBanner(
             ),
         ),
     ) {
-        val containerColor = when (sourceStatus) {
-            SourceStatus.DEAD -> MaterialTheme.colorScheme.errorContainer
+        val containerColor = when (sourceHealth) {
+            SourceHealth.DEAD -> MaterialTheme.colorScheme.errorContainer
             else -> MaterialTheme.colorScheme.tertiaryContainer
         }
-        val contentColor = when (sourceStatus) {
-            SourceStatus.DEAD -> MaterialTheme.colorScheme.onErrorContainer
+        val contentColor = when (sourceHealth) {
+            SourceHealth.DEAD -> MaterialTheme.colorScheme.onErrorContainer
             else -> MaterialTheme.colorScheme.onTertiaryContainer
         }
-        val text = when (sourceStatus) {
-            SourceStatus.DEAD -> {
+        val text = when (sourceHealth) {
+            SourceHealth.DEAD -> {
                 val baseText = stringResource(ephyra.app.core.common.R.string.source_health_dead)
                 val durationText = deadSince?.let { formatDeadDuration(it) }
                 if (durationText != null) "$baseText ($durationText)" else baseText
@@ -101,8 +100,8 @@ fun SourceHealthBanner(
             ) {
                 Icon(
                     imageVector = Icons.Outlined.Warning,
-                    contentDescription = when (sourceStatus) {
-                        SourceStatus.DEAD -> stringResource(ephyra.app.core.common.R.string.source_health_warning_dead)
+                    contentDescription = when (sourceHealth) {
+                        SourceHealth.DEAD -> stringResource(ephyra.app.core.common.R.string.source_health_warning_dead)
                         else -> stringResource(ephyra.app.core.common.R.string.source_health_warning_degraded)
                     },
                 )
@@ -111,7 +110,7 @@ fun SourceHealthBanner(
                     style = MaterialTheme.typography.bodySmall,
                     modifier = Modifier.weight(1f),
                 )
-                if (sourceStatus == SourceStatus.DEAD && onMigrateClick != null) {
+                if (sourceHealth == SourceHealth.DEAD && onMigrateClick != null) {
                     TextButton(onClick = onMigrateClick) {
                         Text(
                             text = stringResource(ephyra.app.core.common.R.string.migrate),
