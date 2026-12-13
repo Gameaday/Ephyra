@@ -109,9 +109,9 @@ class ReaderPreferences(
 
     /**
      * Per-series stub ceiling for smart merge (exclusive). The default is
-     * [SmartMergePolicy.DEFAULT_MAX_HEIGHT_FRACTION]: a page at or above 30 % of the reference
-     * height is real content and is never absorbed. See [smartMergeMinHeightFraction] for the
-     * single-owner note; no setter exists yet.
+     * [SmartMergePolicy.DEFAULT_MAX_HEIGHT_FRACTION]: a page at or above 35 % of the reference
+     * height is real content and is never absorbed. The user can raise it up to 100 % per series.
+     * See [smartMergeMinHeightFraction] for the single-owner note.
      */
     fun smartMergeMaxHeightFraction(mangaId: Long? = null): Float {
         val key = mangaId?.let { "smart_merge_max_height_$it" } ?: "smart_merge_max_height_default"

@@ -92,15 +92,15 @@ class SmartMergePolicyTest {
 
     @Test
     fun `the defaults pin the owner directive`() {
-        // The floor is exactly 0 % (the 1px fix) and the ceiling exactly 30 %, exclusive. If either
+        // The floor is exactly 0 % (the 1px fix) and the ceiling exactly 35 %, exclusive. If either
         // number moves, this is the test that must be read before the move is trusted.
         assertTrue(
             SmartMergePolicy.DEFAULT_MIN_HEIGHT_FRACTION == 0f,
             "the stub floor must stay 0 %; the 1px directive depends on it",
         )
         assertTrue(
-            SmartMergePolicy.DEFAULT_MAX_HEIGHT_FRACTION == 0.30f,
-            "the stub ceiling must stay an exclusive 30 %",
+            SmartMergePolicy.DEFAULT_MAX_HEIGHT_FRACTION == 0.35f,
+            "the stub ceiling must stay an exclusive 35 %",
         )
     }
 }

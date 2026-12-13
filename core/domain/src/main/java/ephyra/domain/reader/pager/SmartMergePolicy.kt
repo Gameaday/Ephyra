@@ -40,10 +40,10 @@ object SmartMergePolicy {
     const val DEFAULT_MIN_HEIGHT_FRACTION = 0f
 
     /**
-     * Default maximum height fraction (exclusive): a page at or above 30 % of the reference height
-     * is treated as real content and never absorbed.
+     * Default maximum height fraction (exclusive): a page at or above 35 % of the reference height
+     * is treated as real content and never absorbed. The user can raise this up to 100 % per series.
      */
-    const val DEFAULT_MAX_HEIGHT_FRACTION = 0.30f
+    const val DEFAULT_MAX_HEIGHT_FRACTION = 0.35f
 
     /**
      * @param candidateWidth width of the page being classified.

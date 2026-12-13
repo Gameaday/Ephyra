@@ -24,6 +24,7 @@ import ephyra.feature.reader.setting.iconRes
 import ephyra.feature.reader.viewer.webtoon.WebtoonViewer
 import ephyra.presentation.core.components.CheckboxItem
 import ephyra.presentation.core.components.HeadingItem
+import ephyra.presentation.core.components.RangeSliderItem
 import ephyra.presentation.core.components.SettingsChipRow
 import ephyra.presentation.core.components.SliderItem
 import ephyra.presentation.core.i18n.stringResource
@@ -169,23 +170,19 @@ private fun ColumnScope.PagerViewerSettings(ViewModel: ReaderSettingsViewModel) 
         onClick = { onEvent(ReaderSettingsEvent.SetSmartCombinePaged(!state.smartCombinePaged)) },
     )
 
-    // Per-series smart-merge stub bounds (fractions of the anchor page height). Only meaningful
-    // while smart combine is on; the floor is inclusive, the ceiling exclusive.
+    // Per-series smart-merge stub bounds (fraction of the anchor page's height), one range slider:
+    // the lower thumb is the inclusive floor (0 % = no minimum), the upper thumb the exclusive
+    // ceiling, up to 100 % so the user can configure whatever a source needs. Only meaningful while
+    // smart combine is on. (A future "max number of stubs" control is noted but out of scope today.)
     if (state.smartCombinePaged) {
-        SliderItem(
-            value = state.smartMergeMinHeightPercent,
-            valueRange = 0..30,
-            label = stringResource(ephyra.app.core.common.R.string.pref_smart_merge_min_height),
-            valueString = "${state.smartMergeMinHeightPercent}%",
-            onChange = { onEvent(ReaderSettingsEvent.SetSmartMergeMinHeight(it)) },
-            pillColor = MaterialTheme.colorScheme.surfaceContainerHighest,
-        )
-        SliderItem(
-            value = state.smartMergeMaxHeightPercent,
-            valueRange = 5..30,
-            label = stringResource(ephyra.app.core.common.R.string.pref_smart_merge_max_height),
-            valueString = "${state.smartMergeMaxHeightPercent}%",
-            onChange = { onEvent(ReaderSettingsEvent.SetSmartMergeMaxHeight(it)) },
+        RangeSliderItem(
+            value = state.smartMergeMinHeightPercent..state.smartMergeMaxHeightPercent,
+            valueRange = 0..100,
+            label = stringResource(ephyra.app.core.common.R.string.pref_smart_merge_bounds),
+            valueString = "${state.smartMergeMinHeightPercent}% - ${state.smartMergeMaxHeightPercent}%",
+            onChange = { range ->
+                onEvent(ReaderSettingsEvent.SetSmartMergeBounds(range.first, range.last))
+            },
             pillColor = MaterialTheme.colorScheme.surfaceContainerHighest,
         )
     }

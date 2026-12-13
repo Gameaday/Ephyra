@@ -55,6 +55,7 @@ import ephyra.core.common.preference.TriState
 import ephyra.core.common.preference.toggle
 import ephyra.presentation.core.components.material.DISABLED_ALPHA
 import ephyra.presentation.core.components.material.Padding
+import ephyra.presentation.core.components.material.RangeSlider
 import ephyra.presentation.core.components.material.Slider
 import ephyra.presentation.core.components.material.padding
 import ephyra.presentation.core.i18n.stringResource
@@ -237,6 +238,94 @@ fun BaseSliderItem(
             value = value,
             onValueChange = f@{
                 if (it == value) return@f
+                onValueChangeStart()
+                onChange(it)
+                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+            },
+            onValueChangeFinished = onValueChangeFinished,
+            valueRange = valueRange,
+            steps = steps,
+        )
+    }
+}
+
+@Composable
+fun RangeSliderItem(
+    value: IntRange,
+    valueRange: IntProgression,
+    label: String,
+    onChange: (IntRange) -> Unit,
+    steps: Int = with(valueRange) { (last - first) - 1 },
+    valueString: String = "${value.first}..${value.last}",
+    labelStyle: TextStyle = MaterialTheme.typography.bodyMedium,
+    pillColor: Color = MaterialTheme.colorScheme.surfaceContainerHigh,
+) {
+    BaseRangeSliderItem(
+        value = value,
+        valueRange = valueRange,
+        steps = steps,
+        title = label,
+        valueString = valueString,
+        onChange = onChange,
+        titleStyle = labelStyle,
+        pillColor = pillColor,
+        modifier = Modifier.padding(
+            horizontal = SettingsItemsPaddings.Horizontal,
+            vertical = SettingsItemsPaddings.Vertical,
+        ),
+    )
+}
+
+@Composable
+fun BaseRangeSliderItem(
+    value: IntRange,
+    valueRange: IntProgression,
+    title: String,
+    onChange: (IntRange) -> Unit,
+    modifier: Modifier = Modifier,
+    subtitle: String? = null,
+    steps: Int = with(valueRange) { (last - first) - 1 },
+    valueString: String = "${value.first}..${value.last}",
+    titleStyle: TextStyle = MaterialTheme.typography.titleLarge,
+    subtitleStyle: TextStyle = MaterialTheme.typography.bodySmall,
+    pillColor: Color = MaterialTheme.colorScheme.surfaceContainerHigh,
+    onValueChangeStart: () -> Unit = {},
+    onValueChangeFinished: (() -> Unit)? = null,
+) {
+    val haptic = LocalHapticFeedback.current
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .then(modifier),
+        verticalArrangement = Arrangement.spacedBy(2.dp),
+    ) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(MaterialTheme.padding.small),
+        ) {
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = title,
+                    style = titleStyle,
+                )
+                if (subtitle != null) {
+                    Text(
+                        text = subtitle,
+                        style = subtitleStyle,
+                        modifier = Modifier.secondaryItemAlpha(),
+                    )
+                }
+            }
+            Pill(
+                text = valueString,
+                style = MaterialTheme.typography.bodyMedium,
+                color = pillColor,
+            )
+        }
+        RangeSlider(
+            value = value,
+            onValueChange = {
+                if (it == value) return@RangeSlider
                 onValueChangeStart()
                 onChange(it)
                 haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
