@@ -46,6 +46,23 @@ sealed class Preference {
         }
 
         /**
+         * A state-down [PreferenceItem] that provides a two-state toggleable option.
+         *
+         * Unlike [SwitchPreference] it holds no writable [PreferenceData]; the value flows down
+         * and writes flow up through [onValueChanged], so a ViewModel can own the state and the
+         * UI never receives a writable preference handle.
+         */
+        data class BasicSwitchPreference(
+            val value: Boolean,
+            override val title: String,
+            override val subtitle: String? = null,
+            override val enabled: Boolean = true,
+            override val onValueChanged: suspend (value: Boolean) -> Unit = {},
+        ) : PreferenceItem<Boolean, Unit>() {
+            override val icon: ImageVector? = null
+        }
+
+        /**
          * A [PreferenceItem] that provides a slider to select an integer number.
          */
         data class SliderPreference(
@@ -85,19 +102,29 @@ sealed class Preference {
         }
 
         /**
-         * [ListPreference] but with no connection to a [PreferenceData]
+         * [ListPreference] but with no connection to a [PreferenceData].
+         *
+         * Generic over the value type so a state-down caller can render an Int/enum list without a
+         * writable handle; the value flows down and writes flow up through [onValueChanged].
          */
-        data class BasicListPreference(
-            val value: String,
-            val entries: ImmutableMap<String, String>,
+        @Suppress("UNCHECKED_CAST")
+        data class BasicListPreference<T>(
+            val value: T,
+            val entries: ImmutableMap<T, String>,
             override val title: String,
             override val subtitle: String? = "%s",
-            val subtitleProvider: @Composable (value: String, entries: ImmutableMap<String, String>) -> String? =
+            val subtitleProvider: @Composable (value: T, entries: ImmutableMap<T, String>) -> String? =
                 { v, e -> subtitle?.format(e[v]) },
             override val icon: ImageVector? = null,
             override val enabled: Boolean = true,
-            override val onValueChanged: suspend (value: String) -> Unit = {},
-        ) : PreferenceItem<String, Unit>()
+            override val onValueChanged: suspend (value: T) -> Unit = {},
+        ) : PreferenceItem<T, Unit>() {
+            @Composable
+            internal fun internalSubtitleProvider(value: Any?, entries: ImmutableMap<out Any?, String>) =
+                subtitleProvider(value as T, entries as ImmutableMap<T, String>)
+
+            internal suspend fun internalOnValueChanged(value: Any) = onValueChanged(value as T)
+        }
 
         /**
          * A [PreferenceItem] that displays a list of entries as a dialog.

@@ -6,6 +6,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalView
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import ephyra.domain.reader.model.ReaderOrientation
 import ephyra.domain.reader.model.ReadingMode
 import ephyra.domain.reader.service.ReaderPreferences
@@ -14,7 +15,6 @@ import ephyra.feature.settings.ui.SearchableSettings
 import ephyra.presentation.core.i18n.pluralStringResource
 import ephyra.presentation.core.i18n.stringResource
 import ephyra.presentation.core.util.system.hasDisplayCutout
-import ephyra.presentation.designsystem.util.collectAsState
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.persistentMapOf
 import kotlinx.collections.immutable.toImmutableMap
@@ -29,41 +29,47 @@ object SettingsReaderScreen : SearchableSettings {
     @Composable
     override fun getPreferences(): List<Preference> {
         val viewModel = hiltViewModel<SettingsReaderViewModel>()
-        val readerPref = viewModel.readerPreferences
+        val state by viewModel.state.collectAsStateWithLifecycle()
+        val onEvent = viewModel::onEvent
 
         return listOf(
-            Preference.PreferenceItem.ListPreference(
-                preference = readerPref.defaultReadingMode(),
+            Preference.PreferenceItem.BasicListPreference(
+                value = state.defaultReadingMode,
                 entries = ReadingMode.entries.drop(1)
                     .associate { it.flagValue to stringResource(it.stringRes) }
                     .toImmutableMap(),
                 title = stringResource(ephyra.app.core.common.R.string.pref_viewer_type),
+                onValueChanged = { onEvent(ReaderSettingsEvent.SetDefaultReadingMode(it)) },
             ),
-            Preference.PreferenceItem.ListPreference(
-                preference = readerPref.doubleTapAnimSpeed(),
+            Preference.PreferenceItem.BasicListPreference(
+                value = state.doubleTapAnimSpeed,
                 entries = persistentMapOf(
                     1 to stringResource(ephyra.app.core.common.R.string.double_tap_anim_speed_0),
                     500 to stringResource(ephyra.app.core.common.R.string.double_tap_anim_speed_normal),
                     250 to stringResource(ephyra.app.core.common.R.string.double_tap_anim_speed_fast),
                 ),
                 title = stringResource(ephyra.app.core.common.R.string.pref_double_tap_anim_speed),
+                onValueChanged = { onEvent(ReaderSettingsEvent.SetDoubleTapAnimSpeed(it)) },
             ),
-            Preference.PreferenceItem.SwitchPreference(
-                preference = readerPref.showReadingMode(),
+            Preference.PreferenceItem.BasicSwitchPreference(
+                value = state.showReadingMode,
                 title = stringResource(ephyra.app.core.common.R.string.pref_show_reading_mode),
                 subtitle = stringResource(ephyra.app.core.common.R.string.pref_show_reading_mode_summary),
+                onValueChanged = { onEvent(ReaderSettingsEvent.SetShowReadingMode(it)) },
             ),
-            Preference.PreferenceItem.SwitchPreference(
-                preference = readerPref.showNavigationOverlayOnStart(),
+            Preference.PreferenceItem.BasicSwitchPreference(
+                value = state.showNavigationOverlayOnStart,
                 title = stringResource(ephyra.app.core.common.R.string.pref_show_navigation_mode),
                 subtitle = stringResource(ephyra.app.core.common.R.string.pref_show_navigation_mode_summary),
+                onValueChanged = { onEvent(ReaderSettingsEvent.SetShowNavigationOverlayOnStart(it)) },
             ),
-            Preference.PreferenceItem.SwitchPreference(
-                preference = readerPref.pageTransitions(),
+            Preference.PreferenceItem.BasicSwitchPreference(
+                value = state.pageTransitions,
                 title = stringResource(ephyra.app.core.common.R.string.pref_page_transitions),
+                onValueChanged = { onEvent(ReaderSettingsEvent.SetPageTransitions(it)) },
             ),
-            Preference.PreferenceItem.ListPreference(
-                preference = readerPref.sliderNavMode(),
+            Preference.PreferenceItem.BasicListPreference(
+                value = state.sliderNavMode,
                 entries = persistentMapOf(
                     ReaderPreferences.SLIDER_NAV_INSTANT to
                         stringResource(ephyra.app.core.common.R.string.slider_nav_instant),
@@ -72,33 +78,36 @@ object SettingsReaderScreen : SearchableSettings {
                 ),
                 title = stringResource(ephyra.app.core.common.R.string.pref_slider_nav_mode),
                 subtitle = stringResource(ephyra.app.core.common.R.string.pref_slider_nav_mode_subtitle),
+                onValueChanged = { onEvent(ReaderSettingsEvent.SetSliderNavMode(it)) },
             ),
-            getDisplayGroup(readerPreferences = readerPref),
-            getEInkGroup(readerPreferences = readerPref),
-            getReadingGroup(readerPreferences = readerPref),
-            getPagedGroup(readerPreferences = readerPref),
-            getWebtoonGroup(readerPreferences = readerPref),
-            getNavigationGroup(readerPreferences = readerPref),
-            getActionsGroup(readerPreferences = readerPref),
+            getDisplayGroup(state, onEvent),
+            getEInkGroup(state, onEvent),
+            getReadingGroup(state, onEvent),
+            getPagedGroup(state, onEvent),
+            getWebtoonGroup(state, onEvent),
+            getNavigationGroup(state, onEvent),
+            getActionsGroup(state, onEvent),
         )
     }
 
     @Composable
-    private fun getDisplayGroup(readerPreferences: ReaderPreferences): Preference.PreferenceGroup {
-        val fullscreenPref = readerPreferences.fullscreen()
-        val fullscreen by fullscreenPref.collectAsState()
+    private fun getDisplayGroup(
+        state: ReaderSettingsState,
+        onEvent: (ReaderSettingsEvent) -> Unit,
+    ): Preference.PreferenceGroup {
         return Preference.PreferenceGroup(
             title = stringResource(ephyra.app.core.common.R.string.pref_category_display),
             preferenceItems = persistentListOf(
-                Preference.PreferenceItem.ListPreference(
-                    preference = readerPreferences.defaultOrientationType(),
+                Preference.PreferenceItem.BasicListPreference(
+                    value = state.defaultOrientationType,
                     entries = ReaderOrientation.entries.drop(1)
                         .associate { it.flagValue to stringResource(it.stringRes) }
                         .toImmutableMap(),
                     title = stringResource(ephyra.app.core.common.R.string.pref_rotation_type),
+                    onValueChanged = { onEvent(ReaderSettingsEvent.SetDefaultOrientationType(it)) },
                 ),
-                Preference.PreferenceItem.ListPreference(
-                    preference = readerPreferences.readerTheme(),
+                Preference.PreferenceItem.BasicListPreference(
+                    value = state.readerTheme,
                     entries = persistentMapOf(
                         1 to stringResource(ephyra.app.core.common.R.string.black_background),
                         2 to stringResource(ephyra.app.core.common.R.string.gray_background),
@@ -106,73 +115,74 @@ object SettingsReaderScreen : SearchableSettings {
                         3 to stringResource(ephyra.app.core.common.R.string.automatic_background),
                     ),
                     title = stringResource(ephyra.app.core.common.R.string.pref_reader_theme),
+                    onValueChanged = { onEvent(ReaderSettingsEvent.SetReaderTheme(it)) },
                 ),
-                Preference.PreferenceItem.SwitchPreference(
-                    preference = fullscreenPref,
+                Preference.PreferenceItem.BasicSwitchPreference(
+                    value = state.fullscreen,
                     title = stringResource(ephyra.app.core.common.R.string.pref_fullscreen),
+                    onValueChanged = { onEvent(ReaderSettingsEvent.SetFullscreen(it)) },
                 ),
-                Preference.PreferenceItem.SwitchPreference(
-                    preference = readerPreferences.drawUnderCutout(),
+                Preference.PreferenceItem.BasicSwitchPreference(
+                    value = state.drawUnderCutout,
                     title = stringResource(ephyra.app.core.common.R.string.pref_cutout_short),
-                    enabled = LocalView.current.hasDisplayCutout() && fullscreen,
+                    enabled = LocalView.current.hasDisplayCutout() && state.fullscreen,
+                    onValueChanged = { onEvent(ReaderSettingsEvent.SetDrawUnderCutout(it)) },
                 ),
-                Preference.PreferenceItem.SwitchPreference(
-                    preference = readerPreferences.keepScreenOn(),
+                Preference.PreferenceItem.BasicSwitchPreference(
+                    value = state.keepScreenOn,
                     title = stringResource(ephyra.app.core.common.R.string.pref_keep_screen_on),
+                    onValueChanged = { onEvent(ReaderSettingsEvent.SetKeepScreenOn(it)) },
                 ),
-                Preference.PreferenceItem.SwitchPreference(
-                    preference = readerPreferences.showPageNumber(),
+                Preference.PreferenceItem.BasicSwitchPreference(
+                    value = state.showPageNumber,
                     title = stringResource(ephyra.app.core.common.R.string.pref_show_page_number),
+                    onValueChanged = { onEvent(ReaderSettingsEvent.SetShowPageNumber(it)) },
                 ),
             ),
         )
     }
 
     @Composable
-    private fun getEInkGroup(readerPreferences: ReaderPreferences): Preference.PreferenceGroup {
-        val flashPageState by readerPreferences.flashOnPageChange().collectAsState()
-
-        val flashMillisPref = readerPreferences.flashDurationMillis()
-        val flashMillis by flashMillisPref.collectAsState()
-
-        val flashIntervalPref = readerPreferences.flashPageInterval()
-        val flashInterval by flashIntervalPref.collectAsState()
-
-        val flashColorPref = readerPreferences.flashColor()
-
+    private fun getEInkGroup(
+        state: ReaderSettingsState,
+        onEvent: (ReaderSettingsEvent) -> Unit,
+    ): Preference.PreferenceGroup {
         return Preference.PreferenceGroup(
             title = "E-Ink",
             preferenceItems = persistentListOf(
-                Preference.PreferenceItem.SwitchPreference(
-                    preference = readerPreferences.flashOnPageChange(),
+                Preference.PreferenceItem.BasicSwitchPreference(
+                    value = state.flashOnPageChange,
                     title = stringResource(ephyra.app.core.common.R.string.pref_flash_page),
                     subtitle = stringResource(ephyra.app.core.common.R.string.pref_flash_page_summ),
+                    onValueChanged = { onEvent(ReaderSettingsEvent.SetFlashOnPageChange(it)) },
                 ),
                 Preference.PreferenceItem.SliderPreference(
-                    value = flashMillis / ReaderPreferences.MILLI_CONVERSION,
+                    value = state.flashDurationMillis / ReaderPreferences.MILLI_CONVERSION,
                     valueRange = 1..15,
                     title = stringResource(ephyra.app.core.common.R.string.pref_flash_duration),
                     valueString = stringResource(
                         ephyra.app.core.common.R.string.pref_flash_duration_summary,
-                        flashMillis,
+                        state.flashDurationMillis,
                     ),
-                    enabled = flashPageState,
-                    onValueChanged = { flashMillisPref.set(it * ReaderPreferences.MILLI_CONVERSION) },
+                    enabled = state.flashOnPageChange,
+                    onValueChanged = {
+                        onEvent(ReaderSettingsEvent.SetFlashDurationMillis(it * ReaderPreferences.MILLI_CONVERSION))
+                    },
                 ),
                 Preference.PreferenceItem.SliderPreference(
-                    value = flashInterval,
+                    value = state.flashPageInterval,
                     valueRange = 1..10,
                     title = stringResource(ephyra.app.core.common.R.string.pref_flash_page_interval),
                     valueString = pluralStringResource(
                         ephyra.app.core.common.R.plurals.pref_pages,
-                        flashInterval,
-                        flashInterval,
+                        state.flashPageInterval,
+                        state.flashPageInterval,
                     ),
-                    enabled = flashPageState,
-                    onValueChanged = { flashIntervalPref.set(it) },
+                    enabled = state.flashOnPageChange,
+                    onValueChanged = { onEvent(ReaderSettingsEvent.SetFlashPageInterval(it)) },
                 ),
-                Preference.PreferenceItem.ListPreference(
-                    preference = flashColorPref,
+                Preference.PreferenceItem.BasicListPreference(
+                    value = state.flashColor,
                     entries = persistentMapOf(
                         ReaderPreferences.FlashColor.BLACK to
                             stringResource(ephyra.app.core.common.R.string.pref_flash_style_black),
@@ -182,62 +192,64 @@ object SettingsReaderScreen : SearchableSettings {
                             to stringResource(ephyra.app.core.common.R.string.pref_flash_style_white_black),
                     ),
                     title = stringResource(ephyra.app.core.common.R.string.pref_flash_with),
-                    enabled = flashPageState,
+                    enabled = state.flashOnPageChange,
+                    onValueChanged = { onEvent(ReaderSettingsEvent.SetFlashColor(it)) },
                 ),
             ),
         )
     }
 
     @Composable
-    private fun getReadingGroup(readerPreferences: ReaderPreferences): Preference.PreferenceGroup {
+    private fun getReadingGroup(
+        state: ReaderSettingsState,
+        onEvent: (ReaderSettingsEvent) -> Unit,
+    ): Preference.PreferenceGroup {
         return Preference.PreferenceGroup(
             title = stringResource(ephyra.app.core.common.R.string.pref_category_reading),
             preferenceItems = persistentListOf(
-                Preference.PreferenceItem.SwitchPreference(
-                    preference = readerPreferences.skipRead(),
+                Preference.PreferenceItem.BasicSwitchPreference(
+                    value = state.skipRead,
                     title = stringResource(ephyra.app.core.common.R.string.pref_skip_read_chapters),
+                    onValueChanged = { onEvent(ReaderSettingsEvent.SetSkipRead(it)) },
                 ),
-                Preference.PreferenceItem.SwitchPreference(
-                    preference = readerPreferences.skipFiltered(),
+                Preference.PreferenceItem.BasicSwitchPreference(
+                    value = state.skipFiltered,
                     title = stringResource(ephyra.app.core.common.R.string.pref_skip_filtered_chapters),
+                    onValueChanged = { onEvent(ReaderSettingsEvent.SetSkipFiltered(it)) },
                 ),
-                Preference.PreferenceItem.SwitchPreference(
-                    preference = readerPreferences.skipDupe(),
+                Preference.PreferenceItem.BasicSwitchPreference(
+                    value = state.skipDupe,
                     title = stringResource(ephyra.app.core.common.R.string.pref_skip_dupe_chapters),
+                    onValueChanged = { onEvent(ReaderSettingsEvent.SetSkipDupe(it)) },
                 ),
-                Preference.PreferenceItem.SwitchPreference(
-                    preference = readerPreferences.alwaysShowChapterTransition(),
+                Preference.PreferenceItem.BasicSwitchPreference(
+                    value = state.alwaysShowChapterTransition,
                     title = stringResource(ephyra.app.core.common.R.string.pref_always_show_chapter_transition),
+                    onValueChanged = { onEvent(ReaderSettingsEvent.SetAlwaysShowChapterTransition(it)) },
                 ),
             ),
         )
     }
 
     @Composable
-    private fun getPagedGroup(readerPreferences: ReaderPreferences): Preference.PreferenceGroup {
-        val navModePref = readerPreferences.navigationModePager()
-        val imageScaleTypePref = readerPreferences.imageScaleType()
-        val dualPageSplitPref = readerPreferences.dualPageSplitPaged()
-        val rotateToFitPref = readerPreferences.dualPageRotateToFit()
-
-        val navMode by navModePref.collectAsState()
-        val imageScaleType by imageScaleTypePref.collectAsState()
-        val dualPageSplit by dualPageSplitPref.collectAsState()
-        val rotateToFit by rotateToFitPref.collectAsState()
-
+    private fun getPagedGroup(
+        state: ReaderSettingsState,
+        onEvent: (ReaderSettingsEvent) -> Unit,
+    ): Preference.PreferenceGroup {
         return Preference.PreferenceGroup(
             title = stringResource(ephyra.app.core.common.R.string.pager_viewer),
             preferenceItems = persistentListOf(
-                Preference.PreferenceItem.ListPreference(
-                    preference = navModePref,
+                Preference.PreferenceItem.BasicListPreference(
+                    value = state.navigationModePager,
                     entries = ReaderPreferences.TapZones
                         .mapIndexed { index, it -> index to stringResource(it) }
                         .toMap()
                         .toImmutableMap(),
                     title = stringResource(ephyra.app.core.common.R.string.pref_viewer_nav),
+                    onValueChanged = { onEvent(ReaderSettingsEvent.SetNavigationModePager(it)) },
                 ),
-                Preference.PreferenceItem.ListPreference(
-                    preference = readerPreferences.pagerNavInverted(),
+                Preference.PreferenceItem.BasicListPreference(
+                    value = state.pagerNavInverted,
                     entries = persistentListOf(
                         ReaderPreferences.TappingInvertMode.NONE,
                         ReaderPreferences.TappingInvertMode.HORIZONTAL,
@@ -247,92 +259,98 @@ object SettingsReaderScreen : SearchableSettings {
                         .associateWith { stringResource(it.titleRes) }
                         .toImmutableMap(),
                     title = stringResource(ephyra.app.core.common.R.string.pref_read_with_tapping_inverted),
-                    enabled = navMode != 5,
+                    enabled = state.navigationModePager != 5,
+                    onValueChanged = { onEvent(ReaderSettingsEvent.SetPagerNavInverted(it)) },
                 ),
-                Preference.PreferenceItem.ListPreference(
-                    preference = imageScaleTypePref,
+                Preference.PreferenceItem.BasicListPreference(
+                    value = state.imageScaleType,
                     entries = ReaderPreferences.ImageScaleType
                         .mapIndexed { index, it -> index + 1 to stringResource(it) }
                         .toMap()
                         .toImmutableMap(),
                     title = stringResource(ephyra.app.core.common.R.string.pref_image_scale_type),
+                    onValueChanged = { onEvent(ReaderSettingsEvent.SetImageScaleType(it)) },
                 ),
-                Preference.PreferenceItem.ListPreference(
-                    preference = readerPreferences.zoomStart(),
+                Preference.PreferenceItem.BasicListPreference(
+                    value = state.zoomStart,
                     entries = ReaderPreferences.ZoomStart
                         .mapIndexed { index, it -> index + 1 to stringResource(it) }
                         .toMap()
                         .toImmutableMap(),
                     title = stringResource(ephyra.app.core.common.R.string.pref_zoom_start),
+                    onValueChanged = { onEvent(ReaderSettingsEvent.SetZoomStart(it)) },
                 ),
-                Preference.PreferenceItem.SwitchPreference(
-                    preference = readerPreferences.cropBorders(),
+                Preference.PreferenceItem.BasicSwitchPreference(
+                    value = state.cropBorders,
                     title = stringResource(ephyra.app.core.common.R.string.pref_crop_borders),
+                    onValueChanged = { onEvent(ReaderSettingsEvent.SetCropBorders(it)) },
                 ),
-                Preference.PreferenceItem.SwitchPreference(
-                    preference = readerPreferences.landscapeZoom(),
+                Preference.PreferenceItem.BasicSwitchPreference(
+                    value = state.landscapeZoom,
                     title = stringResource(ephyra.app.core.common.R.string.pref_landscape_zoom),
-                    enabled = imageScaleType == 1,
+                    enabled = state.imageScaleType == 1,
+                    onValueChanged = { onEvent(ReaderSettingsEvent.SetLandscapeZoom(it)) },
                 ),
-                Preference.PreferenceItem.SwitchPreference(
-                    preference = readerPreferences.navigateToPan(),
+                Preference.PreferenceItem.BasicSwitchPreference(
+                    value = state.navigateToPan,
                     title = stringResource(ephyra.app.core.common.R.string.pref_navigate_pan),
-                    enabled = navMode != 5,
+                    enabled = state.navigationModePager != 5,
+                    onValueChanged = { onEvent(ReaderSettingsEvent.SetNavigateToPan(it)) },
                 ),
-                Preference.PreferenceItem.SwitchPreference(
-                    preference = dualPageSplitPref,
+                Preference.PreferenceItem.BasicSwitchPreference(
+                    value = state.dualPageSplitPaged,
                     title = stringResource(ephyra.app.core.common.R.string.pref_dual_page_split),
                     onValueChanged = {
-                        rotateToFitPref.set(false)
-                        true
+                        onEvent(ReaderSettingsEvent.SetDualPageRotateToFit(false))
+                        onEvent(ReaderSettingsEvent.SetDualPageSplitPaged(it))
                     },
                 ),
-                Preference.PreferenceItem.SwitchPreference(
-                    preference = readerPreferences.dualPageInvertPaged(),
+                Preference.PreferenceItem.BasicSwitchPreference(
+                    value = state.dualPageInvertPaged,
                     title = stringResource(ephyra.app.core.common.R.string.pref_dual_page_invert),
                     subtitle = stringResource(ephyra.app.core.common.R.string.pref_dual_page_invert_summary),
-                    enabled = dualPageSplit,
+                    enabled = state.dualPageSplitPaged,
+                    onValueChanged = { onEvent(ReaderSettingsEvent.SetDualPageInvertPaged(it)) },
                 ),
-                Preference.PreferenceItem.SwitchPreference(
-                    preference = rotateToFitPref,
+                Preference.PreferenceItem.BasicSwitchPreference(
+                    value = state.dualPageRotateToFit,
                     title = stringResource(ephyra.app.core.common.R.string.pref_page_rotate),
                     onValueChanged = {
-                        dualPageSplitPref.set(false)
-                        true
+                        onEvent(ReaderSettingsEvent.SetDualPageSplitPaged(false))
+                        onEvent(ReaderSettingsEvent.SetDualPageRotateToFit(it))
                     },
                 ),
-                Preference.PreferenceItem.SwitchPreference(
-                    preference = readerPreferences.dualPageRotateToFitInvert(),
+                Preference.PreferenceItem.BasicSwitchPreference(
+                    value = state.dualPageRotateToFitInvert,
                     title = stringResource(ephyra.app.core.common.R.string.pref_page_rotate_invert),
-                    enabled = rotateToFit,
+                    enabled = state.dualPageRotateToFit,
+                    onValueChanged = { onEvent(ReaderSettingsEvent.SetDualPageRotateToFitInvert(it)) },
                 ),
             ),
         )
     }
 
     @Composable
-    private fun getWebtoonGroup(readerPreferences: ReaderPreferences): Preference.PreferenceGroup {
+    private fun getWebtoonGroup(
+        state: ReaderSettingsState,
+        onEvent: (ReaderSettingsEvent) -> Unit,
+    ): Preference.PreferenceGroup {
         val numberFormat = remember { NumberFormat.getPercentInstance() }
-
-        val navModePref = readerPreferences.navigationModeWebtoon()
-        val webtoonSidePaddingPref = readerPreferences.webtoonSidePadding()
-
-        val navMode by navModePref.collectAsState()
-        val webtoonSidePadding by webtoonSidePaddingPref.collectAsState()
 
         return Preference.PreferenceGroup(
             title = stringResource(ephyra.app.core.common.R.string.webtoon_viewer),
             preferenceItems = persistentListOf(
-                Preference.PreferenceItem.ListPreference(
-                    preference = navModePref,
+                Preference.PreferenceItem.BasicListPreference(
+                    value = state.navigationModeWebtoon,
                     entries = ReaderPreferences.TapZones
                         .mapIndexed { index, it -> index to stringResource(it) }
                         .toMap()
                         .toImmutableMap(),
                     title = stringResource(ephyra.app.core.common.R.string.pref_viewer_nav),
+                    onValueChanged = { onEvent(ReaderSettingsEvent.SetNavigationModeWebtoon(it)) },
                 ),
-                Preference.PreferenceItem.ListPreference(
-                    preference = readerPreferences.webtoonNavInverted(),
+                Preference.PreferenceItem.BasicListPreference(
+                    value = state.webtoonNavInverted,
                     entries = persistentListOf(
                         ReaderPreferences.TappingInvertMode.NONE,
                         ReaderPreferences.TappingInvertMode.HORIZONTAL,
@@ -342,19 +360,20 @@ object SettingsReaderScreen : SearchableSettings {
                         .associateWith { stringResource(it.titleRes) }
                         .toImmutableMap(),
                     title = stringResource(ephyra.app.core.common.R.string.pref_read_with_tapping_inverted),
-                    enabled = navMode != 5,
+                    enabled = state.navigationModeWebtoon != 5,
+                    onValueChanged = { onEvent(ReaderSettingsEvent.SetWebtoonNavInverted(it)) },
                 ),
                 Preference.PreferenceItem.SliderPreference(
-                    value = webtoonSidePadding,
+                    value = state.webtoonSidePadding,
                     valueRange = ReaderPreferences.let {
                         it.WEBTOON_PADDING_MIN..it.WEBTOON_PADDING_MAX
                     },
                     title = stringResource(ephyra.app.core.common.R.string.pref_webtoon_side_padding),
-                    valueString = numberFormat.format(webtoonSidePadding / 100f),
-                    onValueChanged = { webtoonSidePaddingPref.set(it) },
+                    valueString = numberFormat.format(state.webtoonSidePadding / 100f),
+                    onValueChanged = { onEvent(ReaderSettingsEvent.SetWebtoonSidePadding(it)) },
                 ),
-                Preference.PreferenceItem.ListPreference(
-                    preference = readerPreferences.readerHideThreshold(),
+                Preference.PreferenceItem.BasicListPreference(
+                    value = state.readerHideThreshold,
                     entries = persistentMapOf(
                         ReaderPreferences.ReaderHideThreshold.HIGHEST to
                             stringResource(ephyra.app.core.common.R.string.pref_highest),
@@ -366,52 +385,63 @@ object SettingsReaderScreen : SearchableSettings {
                             stringResource(ephyra.app.core.common.R.string.pref_lowest),
                     ),
                     title = stringResource(ephyra.app.core.common.R.string.pref_hide_threshold),
+                    onValueChanged = { onEvent(ReaderSettingsEvent.SetReaderHideThreshold(it)) },
                 ),
-                Preference.PreferenceItem.SwitchPreference(
-                    preference = readerPreferences.cropBordersWebtoon(),
+                Preference.PreferenceItem.BasicSwitchPreference(
+                    value = state.cropBordersWebtoon,
                     title = stringResource(ephyra.app.core.common.R.string.pref_crop_borders),
+                    onValueChanged = { onEvent(ReaderSettingsEvent.SetCropBordersWebtoon(it)) },
                 ),
-                Preference.PreferenceItem.SwitchPreference(
-                    preference = readerPreferences.webtoonDoubleTapZoomEnabled(),
+                Preference.PreferenceItem.BasicSwitchPreference(
+                    value = state.webtoonDoubleTapZoomEnabled,
                     title = stringResource(ephyra.app.core.common.R.string.pref_double_tap_zoom),
+                    onValueChanged = { onEvent(ReaderSettingsEvent.SetWebtoonDoubleTapZoomEnabled(it)) },
                 ),
             ),
         )
     }
 
     @Composable
-    private fun getNavigationGroup(readerPreferences: ReaderPreferences): Preference.PreferenceGroup {
-        val readWithVolumeKeysPref = readerPreferences.readWithVolumeKeys()
-        val readWithVolumeKeys by readWithVolumeKeysPref.collectAsState()
+    private fun getNavigationGroup(
+        state: ReaderSettingsState,
+        onEvent: (ReaderSettingsEvent) -> Unit,
+    ): Preference.PreferenceGroup {
         return Preference.PreferenceGroup(
             title = stringResource(ephyra.app.core.common.R.string.pref_reader_navigation),
             preferenceItems = persistentListOf(
-                Preference.PreferenceItem.SwitchPreference(
-                    preference = readWithVolumeKeysPref,
+                Preference.PreferenceItem.BasicSwitchPreference(
+                    value = state.readWithVolumeKeys,
                     title = stringResource(ephyra.app.core.common.R.string.pref_read_with_volume_keys),
+                    onValueChanged = { onEvent(ReaderSettingsEvent.SetReadWithVolumeKeys(it)) },
                 ),
-                Preference.PreferenceItem.SwitchPreference(
-                    preference = readerPreferences.readWithVolumeKeysInverted(),
+                Preference.PreferenceItem.BasicSwitchPreference(
+                    value = state.readWithVolumeKeysInverted,
                     title = stringResource(ephyra.app.core.common.R.string.pref_read_with_volume_keys_inverted),
-                    enabled = readWithVolumeKeys,
+                    enabled = state.readWithVolumeKeys,
+                    onValueChanged = { onEvent(ReaderSettingsEvent.SetReadWithVolumeKeysInverted(it)) },
                 ),
             ),
         )
     }
 
     @Composable
-    private fun getActionsGroup(readerPreferences: ReaderPreferences): Preference.PreferenceGroup {
+    private fun getActionsGroup(
+        state: ReaderSettingsState,
+        onEvent: (ReaderSettingsEvent) -> Unit,
+    ): Preference.PreferenceGroup {
         return Preference.PreferenceGroup(
             title = stringResource(ephyra.app.core.common.R.string.pref_reader_actions),
             preferenceItems = persistentListOf(
-                Preference.PreferenceItem.SwitchPreference(
-                    preference = readerPreferences.readWithLongTap(),
+                Preference.PreferenceItem.BasicSwitchPreference(
+                    value = state.readWithLongTap,
                     title = stringResource(ephyra.app.core.common.R.string.pref_read_with_long_tap),
+                    onValueChanged = { onEvent(ReaderSettingsEvent.SetReadWithLongTap(it)) },
                 ),
-                Preference.PreferenceItem.SwitchPreference(
-                    preference = readerPreferences.folderPerManga(),
+                Preference.PreferenceItem.BasicSwitchPreference(
+                    value = state.folderPerManga,
                     title = stringResource(ephyra.app.core.common.R.string.pref_create_folder_per_manga),
                     subtitle = stringResource(ephyra.app.core.common.R.string.pref_create_folder_per_manga_summary),
+                    onValueChanged = { onEvent(ReaderSettingsEvent.SetFolderPerManga(it)) },
                 ),
             ),
         )

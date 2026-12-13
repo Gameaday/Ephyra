@@ -92,6 +92,18 @@ fun PreferenceItem(
                 )
             }
 
+            is Preference.PreferenceItem.BasicSwitchPreference -> {
+                SwitchPreferenceWidget(
+                    title = item.title,
+                    subtitle = item.subtitle,
+                    icon = item.icon,
+                    checked = item.value,
+                    onCheckedChanged = { newValue ->
+                        scope.launch { item.onValueChanged(newValue) }
+                    },
+                )
+            }
+
             is Preference.PreferenceItem.SliderPreference -> {
                 // The slider tracks its value locally while the user is dragging and only commits
                 // on release. Persisting on every tick wrote to DataStore dozens of times per drag
@@ -144,14 +156,14 @@ fun PreferenceItem(
                 )
             }
 
-            is Preference.PreferenceItem.BasicListPreference -> {
+            is Preference.PreferenceItem.BasicListPreference<*> -> {
                 ListPreferenceWidget(
                     value = item.value,
                     title = item.title,
-                    subtitle = item.subtitleProvider(item.value, item.entries),
+                    subtitle = item.internalSubtitleProvider(item.value, item.entries),
                     icon = item.icon,
                     entries = item.entries,
-                    onValueChange = { scope.launch { item.onValueChanged(it) } },
+                    onValueChange = { newValue -> scope.launch { item.internalOnValueChanged(newValue!!) } },
                 )
             }
 
