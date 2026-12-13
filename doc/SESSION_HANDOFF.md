@@ -47,8 +47,8 @@ protect and no release deadline.
 
 ## 2. Where the project is
 
-`main` == `origin/main` == **`04c63a35`** at the time of writing (verify with
-`git rev-parse --short=8 main`). Tree clean.
+`main` == `origin/main` - verify with `git rev-parse --short=8 main`; do not
+trust a SHA pinned in a handoff (main moves daily). Tree clean.
 
 **Architecture:** single‑activity Compose, Hilt DI, Room, multi‑module.
 
@@ -63,7 +63,8 @@ app ──► feature:* ──► core:{domain,data,common,download,archive,meta
 - `core/data` — Room, mappers, Coil integration, backup/restore
 - `core/common` — prefs, network, image utils
 - `presentation-core` — shared Compose components + theme
-- `source-api` / `source-local` — **vendored Mihon extension ABI, keep pristine**
+- `source-api` / `source-local` - **vendored Mihon extension ABI, keep pristine**;
+  `source-bridge` - the conversion layer the ABI quarantine created
 
 **Extension policy (owner decision):** extensions are a **hard requirement**. Only
 the **latest** extension versions matter; no backwards compatibility needed. That
@@ -71,9 +72,9 @@ means we can be *more* aggressive than upstream Mihon, which targets old devices
 We are `minSdk 36` / `targetSdk 37` — extremely modern by design, and that is the
 point: drop compatibility, use the newest platform APIs.
 
-**Platform‑floor opportunities (minSdk 36 means these are dead code):**
-`SDK_INT >= S` (31), `>= TIRAMISU` (33), `>= UPSIDE_DOWN_CAKE` (34),
-`>= VANILLA_ICE_CREAM` (35) can all collapse to their unconditional branch.
+**Platform-floor SDK checks: none remain. Verified 2026-12-01 (repo-wide sweep) and
+2026-12-13 (code search): `SDK_INT` appears only in `CrashLogUtil`'s diagnostic
+printout, a legitimate use.
 
 ## 3. What is done (all merged, all green)
 
@@ -106,7 +107,7 @@ point: drop compatibility, use the newest platform APIs.
 
 ## 4. Roadmap — in priority order
 
-### P0 — Finish the ABI quarantine (`core:domain` must not import `eu.kanade.tachiyomi.*`)
+### P0 - ABI quarantine DONE 2026-12-06 (core:domain ratchet 10 -> 0; ROADMAP.md is authoritative)
 
 **Do not** move the 29 importing files into a bridge. I audited this: most are
 `SyncChaptersWithSource`, `FindContentSource`, `MigrateMangaUseCase`,
@@ -120,17 +121,16 @@ Replace the ABI **type** in each domain API instead, one type at a time:
 | `UpdateStrategy` | ✅ | domain‑owned enum |
 | `Page` → `PageState`/`ReaderPage` | ✅ | |
 | `CachedPage` | ✅ | |
-| `SManga` / `SChapter` | ⬜ ~8 files | mappers already exist |
-| `Source` / `CatalogueSource` / `HttpSource` | ⬜ ~11 files | `SourceGateway` already exists |
-| `FilterList`, network helpers | ⬜ ~4 files | |
+| `SManga` / `SChapter` | ✅ done | mappers already exist |
+| `Source` / `CatalogueSource` / `HttpSource` | ✅ done | `SourceGateway` is the contract |
+| `FilterList`, network helpers | ✅ done | domain-native immutable `DomainFilter` tree |
 
 Then add the **import gate**: no module except `:source-bridge` may import
 `eu.kanade.tachiyomi.*`. Model it on `ArchitectureTest`'s `DECLARED_FEATURE_EDGES`.
 
 ### P1 — Coverage where a re‑theme will cut
-`feature:manga` 11.6 KLOC / 1 K test; `feature:library` 4 KLOC / 603 test. But
-**measure logic vs UI first** — I once reported "0.09 coverage" for manga when its
-*logic* ratio was 0.57; the rest is Compose. Never trust a raw `test LOC ÷ total LOC`.
+`feature:manga` logic coverage is 0.57 (lowest module), `feature:library` 0.76 - use
+the measured logic/UI table in `ROADMAP.md` rather than raw LOC (the 0.09-vs-0.57 trap).
 
 ### P2 — Re‑theme
 Unblocked: theme packages consolidated, `EphyraTheme` is the single entry point.
@@ -206,9 +206,6 @@ Raising the ceiling was correct; do not delete live types to lower it.
   pre‑corruption commit. Cosmetic; the ledger renders acceptably.
 - **Local‑dev gotcha:** after adding a Hilt `@Module`, a stale KSP cache can silently
   drop its `@IntoSet` contribution until a clean build.
-- **`MangaCoverKeyer` doesn't key on the resolved URL**, so a changed thumbnail URL
-  can serve a stale bitmap.
-- **Dead SDK checks** at `minSdk 36`: six `SDK_INT >=` guards can collapse.
 
 ## 8. Conventions
 
@@ -227,4 +224,4 @@ Raising the ceiling was correct; do not delete live types to lower it.
 1. `git rev-parse --short=8 main` and `git status --short` — confirm the starting point.
 2. `./gradlew spotlessCheck testDebugUnitTest --max-workers=2` — establish a green baseline.
 3. Check the remote CI run on `main` — the last unverified signal.
-4. Then pick up **P0** (`SManga`/`SChapter` quarantine) or **P1** (manga/library coverage).
+4. Then pick up **P1** (manga/library logic coverage) or **P2** (re-theme; needs a device).
