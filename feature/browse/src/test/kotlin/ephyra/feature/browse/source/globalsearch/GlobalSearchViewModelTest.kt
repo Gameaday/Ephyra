@@ -14,8 +14,8 @@ import ephyra.domain.source.service.SourcePreferences
 import ephyra.source.api.LegacySourceGateway
 import ephyra.source.api.SourceGateway
 import eu.kanade.tachiyomi.source.CatalogueSource
-import io.mockk.every
 import io.mockk.coEvery
+import io.mockk.every
 import io.mockk.mockk
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
