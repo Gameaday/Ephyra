@@ -252,13 +252,17 @@ fun ReaderScreen(
                         onDismissRequest = { viewModel.onEvent(ReaderEvent.CloseDialog) },
                         onShowMenus = { viewModel.onEvent(ReaderEvent.ShowMenus(true)) },
                         onHideMenus = { viewModel.onEvent(ReaderEvent.ShowMenus(false)) },
-                        viewModel = ReaderSettingsViewModel(
-                            scope = scope,
-                            readerState = viewModel.state,
-                            onChangeReadingMode = { viewModel.onEvent(ReaderEvent.SetMangaReadingMode(it)) },
-                            onChangeOrientation = { viewModel.onEvent(ReaderEvent.SetMangaOrientationType(it)) },
-                            preferences = readerPreferences,
-                        ),
+                        // Remembered so the settings state collectors (one per preference) are
+                        // launched once per sheet, not once per recomposition.
+                        viewModel = remember {
+                            ReaderSettingsViewModel(
+                                scope = scope,
+                                readerState = viewModel.state,
+                                onChangeReadingMode = { viewModel.onEvent(ReaderEvent.SetMangaReadingMode(it)) },
+                                onChangeOrientation = { viewModel.onEvent(ReaderEvent.SetMangaOrientationType(it)) },
+                                preferences = readerPreferences,
+                            )
+                        },
                     )
                 }
                 is ReaderViewModel.Dialog.PageActions -> {

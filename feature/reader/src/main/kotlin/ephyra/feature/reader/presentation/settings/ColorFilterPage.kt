@@ -6,27 +6,28 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.core.graphics.alpha
 import androidx.core.graphics.blue
 import androidx.core.graphics.green
 import androidx.core.graphics.red
-import ephyra.core.common.preference.getAndSet
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import ephyra.domain.reader.service.ReaderPreferences.Companion.ColorFilterMode
+import ephyra.feature.reader.setting.ReaderSettingsEvent
 import ephyra.feature.reader.setting.ReaderSettingsViewModel
 import ephyra.presentation.core.components.CheckboxItem
 import ephyra.presentation.core.components.SettingsChipRow
 import ephyra.presentation.core.components.SliderItem
 import ephyra.presentation.core.i18n.stringResource
-import ephyra.presentation.designsystem.util.collectAsState
-import kotlinx.coroutines.launch
 
 @Composable
 internal fun ColumnScope.ColorFilterPage(ViewModel: ReaderSettingsViewModel) {
-    val customBrightness by ViewModel.preferences.customBrightness().collectAsState()
+    val state by ViewModel.state.collectAsStateWithLifecycle()
+    val onEvent = ViewModel::onEvent
+
     CheckboxItem(
         label = stringResource(ephyra.app.core.common.R.string.pref_custom_brightness),
-        pref = ViewModel.preferences.customBrightness(),
+        checked = state.customBrightness,
+        onClick = { onEvent(ReaderSettingsEvent.SetCustomBrightness(!state.customBrightness)) },
     )
 
     /*
@@ -35,37 +36,33 @@ internal fun ColumnScope.ColorFilterPage(ViewModel: ReaderSettingsViewModel) {
      * From 1 to 100 it sets that value as brightness.
      * 0 sets system brightness and hides the overlay.
      */
-    if (customBrightness) {
-        val customBrightnessValue by ViewModel.preferences.customBrightnessValue().collectAsState()
+    if (state.customBrightness) {
         SliderItem(
-            value = customBrightnessValue,
+            value = state.customBrightnessValue,
             valueRange = -75..100,
             steps = 0,
             label = stringResource(ephyra.app.core.common.R.string.pref_custom_brightness),
-            onChange = { ViewModel.preferences.customBrightnessValue().set(it) },
+            onChange = { onEvent(ReaderSettingsEvent.SetCustomBrightnessValue(it)) },
             pillColor = MaterialTheme.colorScheme.surfaceContainerHighest,
         )
     }
 
-    val colorFilter by ViewModel.preferences.colorFilter().collectAsState()
     CheckboxItem(
         label = stringResource(ephyra.app.core.common.R.string.pref_custom_color_filter),
-        pref = ViewModel.preferences.colorFilter(),
+        checked = state.colorFilter,
+        onClick = { onEvent(ReaderSettingsEvent.SetColorFilter(!state.colorFilter)) },
     )
-    val scope = rememberCoroutineScope()
-    if (colorFilter) {
-        val colorFilterValue by ViewModel.preferences.colorFilterValue().collectAsState()
+    if (state.colorFilter) {
+        val colorFilterValue = state.colorFilterValue
         SliderItem(
             value = colorFilterValue.red,
             valueRange = 0..255,
             steps = 0,
             label = stringResource(ephyra.app.core.common.R.string.color_filter_r_value),
             onChange = { newRValue ->
-                scope.launch {
-                    ViewModel.preferences.colorFilterValue().getAndSet {
-                        getColorValue(it, newRValue, RED_MASK, 16)
-                    }
-                }
+                onEvent(
+                    ReaderSettingsEvent.SetColorFilterValue(getColorValue(colorFilterValue, newRValue, RED_MASK, 16)),
+                )
             },
             pillColor = MaterialTheme.colorScheme.surfaceContainerHighest,
         )
@@ -75,11 +72,9 @@ internal fun ColumnScope.ColorFilterPage(ViewModel: ReaderSettingsViewModel) {
             steps = 0,
             label = stringResource(ephyra.app.core.common.R.string.color_filter_g_value),
             onChange = { newGValue ->
-                scope.launch {
-                    ViewModel.preferences.colorFilterValue().getAndSet {
-                        getColorValue(it, newGValue, GREEN_MASK, 8)
-                    }
-                }
+                onEvent(
+                    ReaderSettingsEvent.SetColorFilterValue(getColorValue(colorFilterValue, newGValue, GREEN_MASK, 8)),
+                )
             },
             pillColor = MaterialTheme.colorScheme.surfaceContainerHighest,
         )
@@ -89,11 +84,9 @@ internal fun ColumnScope.ColorFilterPage(ViewModel: ReaderSettingsViewModel) {
             steps = 0,
             label = stringResource(ephyra.app.core.common.R.string.color_filter_b_value),
             onChange = { newBValue ->
-                scope.launch {
-                    ViewModel.preferences.colorFilterValue().getAndSet {
-                        getColorValue(it, newBValue, BLUE_MASK, 0)
-                    }
-                }
+                onEvent(
+                    ReaderSettingsEvent.SetColorFilterValue(getColorValue(colorFilterValue, newBValue, BLUE_MASK, 0)),
+                )
             },
             pillColor = MaterialTheme.colorScheme.surfaceContainerHighest,
         )
@@ -103,21 +96,18 @@ internal fun ColumnScope.ColorFilterPage(ViewModel: ReaderSettingsViewModel) {
             steps = 0,
             label = stringResource(ephyra.app.core.common.R.string.color_filter_a_value),
             onChange = { newAValue ->
-                scope.launch {
-                    ViewModel.preferences.colorFilterValue().getAndSet {
-                        getColorValue(it, newAValue, ALPHA_MASK, 24)
-                    }
-                }
+                onEvent(
+                    ReaderSettingsEvent.SetColorFilterValue(getColorValue(colorFilterValue, newAValue, ALPHA_MASK, 24)),
+                )
             },
             pillColor = MaterialTheme.colorScheme.surfaceContainerHighest,
         )
 
-        val colorFilterMode by ViewModel.preferences.colorFilterMode().collectAsState()
         SettingsChipRow(ephyra.app.core.common.R.string.pref_color_filter_mode) {
             ColorFilterMode.mapIndexed { index, it ->
                 FilterChip(
-                    selected = colorFilterMode == index,
-                    onClick = { ViewModel.preferences.colorFilterMode().set(index) },
+                    selected = state.colorFilterMode == index,
+                    onClick = { onEvent(ReaderSettingsEvent.SetColorFilterMode(index)) },
                     label = { Text(stringResource(it.first)) },
                 )
             }
@@ -126,11 +116,13 @@ internal fun ColumnScope.ColorFilterPage(ViewModel: ReaderSettingsViewModel) {
 
     CheckboxItem(
         label = stringResource(ephyra.app.core.common.R.string.pref_grayscale),
-        pref = ViewModel.preferences.grayscale(),
+        checked = state.grayscale,
+        onClick = { onEvent(ReaderSettingsEvent.SetGrayscale(!state.grayscale)) },
     )
     CheckboxItem(
         label = stringResource(ephyra.app.core.common.R.string.pref_inverted_colors),
-        pref = ViewModel.preferences.invertedColors(),
+        checked = state.invertedColors,
+        onClick = { onEvent(ReaderSettingsEvent.SetInvertedColors(!state.invertedColors)) },
     )
 }
 

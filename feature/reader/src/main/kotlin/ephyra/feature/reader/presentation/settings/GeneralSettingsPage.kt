@@ -7,7 +7,9 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import ephyra.domain.reader.service.ReaderPreferences
+import ephyra.feature.reader.setting.ReaderSettingsEvent
 import ephyra.feature.reader.setting.ReaderSettingsViewModel
 import ephyra.presentation.core.components.CheckboxItem
 import ephyra.presentation.core.components.SettingsChipRow
@@ -15,7 +17,6 @@ import ephyra.presentation.core.components.SliderItem
 import ephyra.presentation.core.i18n.pluralStringResource
 import ephyra.presentation.core.i18n.stringResource
 import ephyra.presentation.core.util.system.hasDisplayCutout
-import ephyra.presentation.designsystem.util.collectAsState
 
 private val themes = listOf(
     ephyra.app.core.common.R.string.black_background to 1,
@@ -32,24 +33,14 @@ private val flashColors = listOf(
 
 @Composable
 internal fun ColumnScope.GeneralPage(ViewModel: ReaderSettingsViewModel) {
-    val readerTheme by ViewModel.preferences.readerTheme().collectAsState()
-
-    val flashPageState by ViewModel.preferences.flashOnPageChange().collectAsState()
-
-    val flashMillisPref = ViewModel.preferences.flashDurationMillis()
-    val flashMillis by flashMillisPref.collectAsState()
-
-    val flashIntervalPref = ViewModel.preferences.flashPageInterval()
-    val flashInterval by flashIntervalPref.collectAsState()
-
-    val flashColorPref = ViewModel.preferences.flashColor()
-    val flashColor by flashColorPref.collectAsState()
+    val state by ViewModel.state.collectAsStateWithLifecycle()
+    val onEvent = ViewModel::onEvent
 
     SettingsChipRow(ephyra.app.core.common.R.string.pref_reader_theme) {
         themes.map { (labelRes, value) ->
             FilterChip(
-                selected = readerTheme == value,
-                onClick = { ViewModel.preferences.readerTheme().set(value) },
+                selected = state.readerTheme == value,
+                onClick = { onEvent(ReaderSettingsEvent.SetReaderTheme(value)) },
                 label = { Text(stringResource(labelRes)) },
             )
         }
@@ -57,94 +48,103 @@ internal fun ColumnScope.GeneralPage(ViewModel: ReaderSettingsViewModel) {
 
     CheckboxItem(
         label = stringResource(ephyra.app.core.common.R.string.pref_show_page_number),
-        pref = ViewModel.preferences.showPageNumber(),
+        checked = state.showPageNumber,
+        onClick = { onEvent(ReaderSettingsEvent.SetShowPageNumber(!state.showPageNumber)) },
     )
 
     CheckboxItem(
         label = stringResource(ephyra.app.core.common.R.string.pref_fullscreen),
-        pref = ViewModel.preferences.fullscreen(),
+        checked = state.fullscreen,
+        onClick = { onEvent(ReaderSettingsEvent.SetFullscreen(!state.fullscreen)) },
     )
 
-    val isFullscreen by ViewModel.preferences.fullscreen().collectAsState()
-    if (LocalActivity.current?.hasDisplayCutout() == true && isFullscreen) {
+    if (LocalActivity.current?.hasDisplayCutout() == true && state.fullscreen) {
         CheckboxItem(
             label = stringResource(ephyra.app.core.common.R.string.pref_cutout_short),
-            pref = ViewModel.preferences.drawUnderCutout(),
+            checked = state.drawUnderCutout,
+            onClick = { onEvent(ReaderSettingsEvent.SetDrawUnderCutout(!state.drawUnderCutout)) },
         )
     }
 
     CheckboxItem(
         label = stringResource(ephyra.app.core.common.R.string.pref_keep_screen_on),
-        pref = ViewModel.preferences.keepScreenOn(),
+        checked = state.keepScreenOn,
+        onClick = { onEvent(ReaderSettingsEvent.SetKeepScreenOn(!state.keepScreenOn)) },
     )
 
     CheckboxItem(
         label = stringResource(ephyra.app.core.common.R.string.pref_read_with_long_tap),
-        pref = ViewModel.preferences.readWithLongTap(),
+        checked = state.readWithLongTap,
+        onClick = { onEvent(ReaderSettingsEvent.SetReadWithLongTap(!state.readWithLongTap)) },
     )
 
     CheckboxItem(
         label = stringResource(ephyra.app.core.common.R.string.pref_always_show_chapter_transition),
-        pref = ViewModel.preferences.alwaysShowChapterTransition(),
+        checked = state.alwaysShowChapterTransition,
+        onClick = { onEvent(ReaderSettingsEvent.SetAlwaysShowChapterTransition(!state.alwaysShowChapterTransition)) },
     )
 
     CheckboxItem(
         label = stringResource(ephyra.app.core.common.R.string.pref_page_transitions),
-        pref = ViewModel.preferences.pageTransitions(),
+        checked = state.pageTransitions,
+        onClick = { onEvent(ReaderSettingsEvent.SetPageTransitions(!state.pageTransitions)) },
     )
 
-    val sliderNavModePref = ViewModel.preferences.sliderNavMode()
-    val sliderNavMode by sliderNavModePref.collectAsState()
     SettingsChipRow(ephyra.app.core.common.R.string.pref_slider_nav_mode) {
         FilterChip(
-            selected = sliderNavMode == ReaderPreferences.SLIDER_NAV_INSTANT,
-            onClick = { sliderNavModePref.set(ReaderPreferences.SLIDER_NAV_INSTANT) },
+            selected = state.sliderNavMode == ReaderPreferences.SLIDER_NAV_INSTANT,
+            onClick = { onEvent(ReaderSettingsEvent.SetSliderNavMode(ReaderPreferences.SLIDER_NAV_INSTANT)) },
             label = { Text(stringResource(ephyra.app.core.common.R.string.slider_nav_instant)) },
         )
         FilterChip(
-            selected = sliderNavMode == ReaderPreferences.SLIDER_NAV_SMOOTH,
-            onClick = { sliderNavModePref.set(ReaderPreferences.SLIDER_NAV_SMOOTH) },
+            selected = state.sliderNavMode == ReaderPreferences.SLIDER_NAV_SMOOTH,
+            onClick = { onEvent(ReaderSettingsEvent.SetSliderNavMode(ReaderPreferences.SLIDER_NAV_SMOOTH)) },
             label = { Text(stringResource(ephyra.app.core.common.R.string.slider_nav_smooth)) },
         )
     }
 
     CheckboxItem(
         label = stringResource(ephyra.app.core.common.R.string.pref_show_seek_bar_preview),
-        pref = ViewModel.preferences.showSeekBarPreview(),
+        checked = state.showSeekBarPreview,
+        onClick = { onEvent(ReaderSettingsEvent.SetShowSeekBarPreview(!state.showSeekBarPreview)) },
     )
 
     CheckboxItem(
         label = stringResource(ephyra.app.core.common.R.string.pref_flash_page),
-        pref = ViewModel.preferences.flashOnPageChange(),
+        checked = state.flashOnPageChange,
+        onClick = { onEvent(ReaderSettingsEvent.SetFlashOnPageChange(!state.flashOnPageChange)) },
     )
-    if (flashPageState) {
+    if (state.flashOnPageChange) {
         SliderItem(
-            value = flashMillis / ReaderPreferences.MILLI_CONVERSION,
+            value = state.flashDurationMillis / ReaderPreferences.MILLI_CONVERSION,
             valueRange = 1..15,
             label = stringResource(ephyra.app.core.common.R.string.pref_flash_duration),
-            valueString = stringResource(ephyra.app.core.common.R.string.pref_flash_duration_summary, flashMillis),
-            onChange = { flashMillisPref.set(it * ReaderPreferences.MILLI_CONVERSION) },
+            valueString = stringResource(
+                ephyra.app.core.common.R.string.pref_flash_duration_summary,
+                state.flashDurationMillis,
+            ),
+            onChange = {
+                onEvent(ReaderSettingsEvent.SetFlashDurationMillis(it * ReaderPreferences.MILLI_CONVERSION))
+            },
             pillColor = MaterialTheme.colorScheme.surfaceContainerHighest,
         )
         SliderItem(
-            value = flashInterval,
+            value = state.flashPageInterval,
             valueRange = 1..10,
             label = stringResource(ephyra.app.core.common.R.string.pref_flash_page_interval),
             valueString = pluralStringResource(
                 ephyra.app.core.common.R.plurals.pref_pages,
-                flashInterval,
-                flashInterval,
+                state.flashPageInterval,
+                state.flashPageInterval,
             ),
-            onChange = {
-                flashIntervalPref.set(it)
-            },
+            onChange = { onEvent(ReaderSettingsEvent.SetFlashPageInterval(it)) },
             pillColor = MaterialTheme.colorScheme.surfaceContainerHighest,
         )
         SettingsChipRow(ephyra.app.core.common.R.string.pref_flash_with) {
             flashColors.map { (labelRes, value) ->
                 FilterChip(
-                    selected = flashColor == value,
-                    onClick = { flashColorPref.set(value) },
+                    selected = state.flashColor == value,
+                    onClick = { onEvent(ReaderSettingsEvent.SetFlashColor(value)) },
                     label = { Text(stringResource(labelRes)) },
                 )
             }
