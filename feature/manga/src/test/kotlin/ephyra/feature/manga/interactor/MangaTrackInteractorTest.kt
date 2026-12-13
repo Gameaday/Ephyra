@@ -71,7 +71,7 @@ class MangaTrackInteractorTest {
     /** Explicit stub per the generic-typed relaxed-mock lesson: never let the wrapper be inferred. */
     private fun autoTrackPreference(value: AutoTrackState): Preference<AutoTrackState> {
         val preference = mockk<Preference<AutoTrackState>>()
-        every { preference.get() } returns value
+        coEvery { preference.get() } returns value
         every { trackPreferences.autoUpdateTrackOnMarkRead() } returns preference
         return preference
     }
