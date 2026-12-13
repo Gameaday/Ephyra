@@ -8,6 +8,9 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## [Unreleased]
 
+### 🔎 Search — search-result snapshots now flow through state instead of composable accessors (2026-12-13)
+- **Global and migrate search render live library snapshots with no composable members on the ViewModel.** The `getManga` `@Composable` accessor on `SearchViewModel` is gone: stored snapshots for the current result set are collected into `State.resultMangaUpdates` (keyed by source id and url) and flow down through state, while the screens resolve display copies via `mangaUpdateKey`. An ArchUnit rule (`ARC-004`) now forbids `@Composable` members on ViewModels.
+
 ### 📖 Reader — pages no longer rebuild mid-drag when their bitmap merges (2026-12-01)
 - **Dragging between pages stays smooth while a page image resolves.** The pager item key
   included the merged-bitmap flag, so the moment a page bitmap finished merging Compose
