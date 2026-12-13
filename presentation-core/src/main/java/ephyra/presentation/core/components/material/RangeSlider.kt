@@ -1,9 +1,8 @@
 package ephyra.presentation.core.components.material
 
-import androidx.annotation.IntRange
 import androidx.compose.material3.RangeSlider
-import androidx.compose.material3.RangeSliderColors
-import androidx.compose.material3.RangeSliderDefaults
+import androidx.compose.material3.SliderColors
+import androidx.compose.material3.SliderDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import kotlin.math.roundToInt
@@ -19,9 +18,9 @@ fun RangeSlider(
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
     valueRange: IntProgression = 0..1,
-    @IntRange(from = 0) steps: Int = with(valueRange) { (last - first) - 1 },
+    steps: Int = with(valueRange) { (last - first) - 1 },
     onValueChangeFinished: (() -> Unit)? = null,
-    colors: RangeSliderColors = RangeSliderDefaults.colors(),
+    colors: SliderColors = SliderDefaults.colors(),
 ) {
     RangeSlider(
         value = value.first.toFloat()..value.last.toFloat(),
