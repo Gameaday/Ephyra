@@ -9,6 +9,7 @@ import androidx.navigation.NavController
 import ephyra.feature.browse.presentation.MigrateSearchScreen
 import ephyra.feature.browse.source.globalsearch.SearchScreenEvent
 import ephyra.feature.browse.source.globalsearch.SearchViewModel
+import ephyra.feature.browse.source.globalsearch.mangaUpdateKey
 import ephyra.feature.migration.dialog.MigrateMangaDialog
 import ephyra.presentation.core.ui.navigation.LocalNavController
 import ephyra.presentation.core.ui.navigation.Screen
