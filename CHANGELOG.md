@@ -7,6 +7,20 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 ---
 
 ## [Unreleased]
+### 🎨 Theme — the Ephyra glass theme is the default (on-brand identity) (2026-12-13)
+- **The app now opens in the Ephyra brand theme on every device.** The default `appTheme` was `MONET` (dynamic color) on Android 12+ and the generic Material `DEFAULT` otherwise, so the first impression was not the Ephyra identity. It now defaults to `AppTheme.EPHYRA` (glassmorphic electric-indigo → cyan → violet, 20dp cards, 32dp sheets, SemiBold headings); `MONET`, `DEFAULT`, the full palette (Catppuccin, Nord, Lavender, …) and the other branded identities (Nagare, Atolla) remain selectable in the theme picker.
+
+### 🧱 Manga — the manga presentation surface is domain-model-free (P2 UI-model layer) (2026-12-13)
+- **Manga UI composables exchange domain-free values, never domain models.** `SourceHealthBanner`/`MangaInfoHeader` take a `SourceHealth` enum (not the domain `SourceStatus`); the chapter list and download indicator take `ChapterDownloadState` (mapped from `Download.State` at the `MangaViewModel`/`UpdatesViewModel` boundary and propagated through `feature:updates`, which shares the indicator); `MangaInfoHeader` takes `MangaUiItem`. The only remaining `ephyra.domain` imports in manga UI are the `LockedField`/`CanonicalId` utility objects (bit constants + pure functions), which are not models. Behavior-preserving (type-level).
+
+### 📖 Reader — a merged stub now repaints in place (combiner) (2026-12-13)
+- **An absorbed stub's merge is visible immediately, without navigating away and back.** `PageResource.mergedBitmap` was a plain `@Volatile var` read directly in composition, so the background merge scan's write never invalidated the page. `PageResource` now exposes a Compose-observable `renderVersion` bumped on every payload mutation (both `PagerViewer` merge write sites and the clear paths) and read in the pager and webtoon render paths; the identity-only item key is preserved. Falsifying test `PageResourceRenderVersionTest`.
+
+### 📖 Reader — smart-merge stub bounds are one editable range slider (combiner) (2026-12-13)
+- **The per-series stub floor/ceiling are configurable, and the slider actually responds.** The two old sliders wrote the preference but never updated state, so they snapped back and could not be dragged. They are replaced by one `RangeSliderItem` (0–100%, default 0% floor / 35% ceiling; the lower thumb is no minimum until set), backed by a single `SetSmartMergeBounds` event with an optimistic state update. `SmartMergePolicy.DEFAULT_MAX_HEIGHT_FRACTION` 0.30 → 0.35 (exclusive).
+
+### 📖 Reader — speculative prefetch moves onto WorkManager; battery-optimization exemption dropped (combiner) (2026-12-13)
+- **The reader's adjacent-chapter prefetch is now a constraint-gated background job, and the app no longer requests `REQUEST_IGNORE_BATTERY_OPTIMIZATIONS`.** A new `ChapterPrefetchWorker` warms the shared `ChapterCache` (first-N pages, `CONNECTED` + `requiresBatteryNotLow`) via a `ChapterPrefetchScheduler` domain seam and is cancelled on reader close; the manifest permission and its `ManifestPrivilegeTest` declaration are removed, and the settings/onboarding surfaces no longer offer the exemption.
 ### ⚙️ Settings — library & updates filter dialogs are state-down, event-up (UDF part 2, slice C) (2026-12-13)
 - **The library and updates settings dialogs no longer read or write preferences directly.** `LibrarySettingsViewModel` exposes an immutable `LibrarySettingsState` (filters, badges, columns, display mode, per-tracker filters) as a `StateFlow`; `UpdatesSettingsViewModel` exposes an `UpdatesSettingsState`. The dialogs render state and dispatch typed events — the old lambda events (`ToggleFilter(LibraryPreferences::filterX)`) that handed a writable preference accessor to the ViewModel are replaced by sealed `LibraryFilter`/`LibraryBadge`/`UpdatesFilter` enums. `StatsViewModel` was already compliant. Completes the UDF part 2 sweep (slices A, A.2, B, C).
 ### ⚙️ Settings — in-reader settings sheet is state-down, event-up (UDF part 2, slice A.2) (2026-12-13)
