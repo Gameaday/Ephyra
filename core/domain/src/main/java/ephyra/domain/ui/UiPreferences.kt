@@ -25,7 +25,7 @@ class UiPreferences(
 
     fun appTheme() = preferenceStore.getEnum(
         "pref_app_theme",
-        if (isDynamicColorAvailable) AppTheme.MONET else AppTheme.DEFAULT,
+        AppTheme.EPHYRA,
     )
 
     fun themeDarkAmoled() = preferenceStore.getBoolean("pref_theme_dark_amoled_key", false)
