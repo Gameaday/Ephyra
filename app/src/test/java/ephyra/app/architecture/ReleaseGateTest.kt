@@ -96,14 +96,14 @@ class ReleaseGateTest {
         // The verdict read must live in the composite action alone. An inline copy in a
         // workflow would be a second authority for the same rule — the ci.yml failure mode,
         // wearing a new hat.
-        val offenders = workflows.filterValues { VERDICT_DIR in it }.keys.sorted()
+        val offenders = workflows.filterValues { VERDICT_QUERY in it }.keys.sorted()
         assertTrue(
             offenders.isEmpty(),
             "The verdict read is inlined in $offenders; it must exist only in $VERDICT_ACTION " +
                 "so the verdict rule has one implementation",
         )
         assertTrue(
-            VERDICT_DIR in verdictAction,
+            VERDICT_QUERY in verdictAction,
             "$VERDICT_ACTION does not contain the verdict read; the gate this file exists to " +
                 "hold has lost its implementation",
         )
@@ -239,7 +239,7 @@ class ReleaseGateTest {
         const val NIGHTLY_WORKFLOW = "nightly.yml"
         const val GATES_JOB = "gates"
         const val BUILD_JOB = "build"
-        const val VERDICT_DIR = "gate-verdicts"
+        const val VERDICT_QUERY = "check-runs"
         const val CONNECTED_TASK = "connectedDebugAndroidTest"
         const val CONNECTED_WORKFLOW = "connected-instrumentation"
         const val SIGNATURE_VERIFY = "\"\${APKSIGNER}\" verify"
