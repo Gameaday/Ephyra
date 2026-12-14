@@ -29,6 +29,8 @@ jobs:
     permissions:
       contents: read
     needs: [ get_tag ]
+    env:
+      GOOGLE_SERVICES_JSON: ${{ secrets.GOOGLE_SERVICES_JSON }}
 
     steps:
       - name: Checkout
@@ -46,8 +48,19 @@ jobs:
       - name: Run Quality Checks (REL-001)
         run: ./gradlew testDebugUnitTest --continue
 
+      # Same restore contract as the build.yml package job: the release variant carries the
+      # telemetry/google-services plugin wiring (include-telemetry was passed unconditionally
+      # here), and without the restored file :app:processReleaseGoogleServices fails the
+      # whole stable build at the very end of an otherwise green pipeline.
+      - name: Restore google-services.json
+        if: ${{ secrets.GOOGLE_SERVICES_JSON }} != ''
+        run: echo "$GOOGLE_SERVICES_JSON" | base64 --decode > app/google-services.json
+
       - name: Build Release APKs
-        run: ./gradlew assembleRelease -Pinclude-telemetry -Penable-updater
+        run: |
+          FLAGS="-Penable-updater"
+          [ -f app/google-services.json ] && FLAGS="$FLAGS -Pinclude-telemetry"
+          ./gradlew assembleRelease $FLAGS
 
       - name: Sign APK
         uses: r0adkll/sign-android-release@d5f8436b702872ad5cdb1e6e4d5c8b983d25a997

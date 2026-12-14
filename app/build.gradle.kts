@@ -19,6 +19,16 @@ if (Config.includeTelemetry) {
     }
 }
 
+// AboutLibraries enriches license metadata by calling the GitHub API. On shared CI runners
+// that regularly exhausts the anonymous rate limit mid-build: the 2026-12-14 stable-build
+// attempt logged "GitHub rate_limit exhausted. Won't be able to use the GitHub API."
+// inside :app:prepareLibraryDefinitionsRelease. offlineMode disables every network lookup
+// (remote license fetches, SPDX pulls), so collection is deterministic from the metadata
+// bundled with the plugin and the licenses screen content is unchanged.
+aboutLibraries {
+    offlineMode = true
+}
+
 android {
     namespace = "ephyra.app"
 
