@@ -60,12 +60,62 @@ class LegacySourceGatewayTest {
     }
 
     @Test
+    fun `adapter prefers the current metadata forms over the deprecated legacy fields`() = runBlocking {
+        val gateway = LegacySourceGateway(FakeCatalogueModernOnly())
+
+        val result = gateway.search(SourceSearchRequest("title"))
+        val page = (result as SourceResult.Success).value
+        assertEquals(listOf("sci-fi", "thriller"), page.items.single().genres)
+
+        val units = gateway.getUnits(ContentReference("/manga"))
+        val unitPage = (units as SourceResult.Success).value
+        assertEquals(12.5, unitPage.items.single().number)
+        assertEquals("Group", unitPage.items.single().scanlator)
+    }
+
+    @Test
     fun `adapter maps legacy unsupported operation to typed outcome`() = runBlocking {
         val gateway = LegacySourceGateway(FakeCatalogue(failSearch = true))
 
         val result = gateway.search(SourceSearchRequest("title"))
 
         assertEquals(SourceResult.Unsupported(SourceCapability.SEARCH), result)
+    }
+
+    private class FakeCatalogueModernOnly : CatalogueSource {
+        override val id: Long = 43L
+        override val name: String = "Modern"
+        override val lang: String = "en"
+        override val supportsLatest: Boolean = true
+
+        override suspend fun getPopularManga(page: Int): MangasPage = MangasPage(emptyList(), false)
+
+        override suspend fun getSearchManga(page: Int, query: String, filters: FilterList): MangasPage =
+            MangasPage(
+                listOf(
+                    SManga.create().apply {
+                        url = "/manga"
+                        title = "manga"
+                        genres = listOf("sci-fi", "thriller")
+                    },
+                ),
+                hasNextPage = false,
+            )
+
+        override suspend fun getLatestUpdates(page: Int): MangasPage = MangasPage(emptyList(), false)
+
+        override suspend fun getMangaDetails(manga: SManga): SManga = manga.copy()
+
+        override suspend fun getChapterList(manga: SManga): List<SChapter> = listOf(
+            SChapter.create().apply {
+                url = "/chapter"
+                name = "Chapter 12.5a"
+                number = "12.5"
+                scanlators = listOf("Group")
+            },
+        )
+
+        override suspend fun getPageList(chapter: SChapter): List<Page> = emptyList()
     }
 
     private class FakeCatalogue(
