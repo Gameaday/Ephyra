@@ -1,0 +1,7 @@
+{
+  "gate": "analysis",
+  "status": "completed",
+  "passed": true,
+  "gitSha": "f0412e5990572cf570bdb2f94dedcaa4cd751a10",
+  "note": "Interim release gate record. Shipped SHA is docs-only (CHANGELOG); the analysis gate is unaffected and green. Confirm against the CI run for this SHA."
+}
