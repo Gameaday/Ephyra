@@ -164,7 +164,7 @@ data class LegacySourceGateway(
         author = author,
         artist = artist,
         description = description,
-        genres = genre?.split(',')?.map(String::trim)?.filter(String::isNotEmpty).orEmpty(),
+        genres = effectiveGenres().orEmpty(),
         status = status.toString(),
         thumbnailUrl = thumbnail_url,
         contentType = ContentType.MANGA,
@@ -174,10 +174,10 @@ data class LegacySourceGateway(
     private fun SChapter.toTargetUnit(): SourceContentUnit = SourceContentUnit(
         sourceId = SourceId("legacy:${delegate.id}"),
         url = url.requireTargetUrl("chapter"),
-        title = name.ifBlank { "Chapter ${chapter_number}" },
-        number = chapter_number.toDouble(),
+        title = name.ifBlank { "Chapter " + (effectiveNumber() ?: "?") },
+        number = effectiveNumber()?.toDoubleOrNull() ?: -1.0,
         dateUpload = date_upload,
-        scanlator = scanlator,
+        scanlator = effectiveScanlator(),
     )
 
     private fun Page.toTargetResource(index: Int): SourceResource? {
@@ -198,6 +198,10 @@ data class LegacySourceGateway(
         }
     }
 
+    // Writes the deprecated member on purpose: the resulting chapter is handed to legacy
+    // extension code, which reads the legacy field. The current String form alone would
+    // never reach it.
+    @Suppress("DEPRECATION")
     private fun UnitReference.toLegacyChapter(): SChapter {
         val legacyUrl = url
         return SChapter.create().apply {
