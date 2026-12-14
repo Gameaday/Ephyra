@@ -195,10 +195,10 @@ describe a measurement that occurred.
   edges, `B-027` narrowed `feature:reader`'s `core:data` edge to `testImplementation`, and
   `D1`/`D2` removed the profile path and the benchmark module.
 - **`OPS-003` green at the frozen tree.** Every check on `de60404` completed green, and the
-  nightly's `require-green-checks` gate consumed that verdict before publishing
-  `app-*-nightly-de60404.apk` (15:20:20Z). The publish is the stronger evidence: the release-path
-  gate fails closed, so a published nightly is a consumed green verdict on exactly that commit
-  (`REL-001`, E1).
+  nightly published `app-*-nightly-de60404.apk` (15:20:20Z) on its 2 AM UTC cadence.
+  (The nightly's former `require-green-checks` verdict gate, which consumed that green, was removed
+  2026-12-14: the check runs it polled are produced by `build.yml` and never on a `v*` tag, so it could
+  not fire on a release. Stable releases are now gated by tagging plus a strict rebuild in `release.yml`; the nightly is cadence-triggered and ungated -- `REL-001`, simplified.)
 - **Nightly APK per ABI (publish-channel sizes, informational):** arm64-v8a 94.9 MiB,
   armeabi-v7a 92.4 MiB, x86 95.9 MiB, x86_64 96.0 MiB, universal 122.8 MiB, read from the
   `de60404` nightly release assets. These are **not** the "Release APK per ABI" metric: the

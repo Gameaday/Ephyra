@@ -5,35 +5,37 @@ import org.junit.jupiter.api.Test
 import java.io.File
 
 /**
- * Holds `REL-001` in place: publish paths consume the gate workflow's verdict, the verdict read
- * has exactly one implementation, and the publish paths never depend on the emulator gate that
- * cannot boot on GitHub runners.
+ * Holds `REL-001` in place: the release path is gated by a strict build that re-runs the unit
+ * suite and verifies the signed artifact, and the publish paths never depend on the emulator gate
+ * that cannot boot on GitHub runners.
  *
  * # Why this exists
  *
- * `release.yml` built, signed and published whatever a tag pointed at. Nothing on the tag path
- * ran or even consulted the gate workflow, so a tag cut on a red tree produced a signed release
- * with green-looking CI — the exact failure `REL-001` names. The fix is not to re-run the suite on
- * the release path: `WorkflowRedundancyTest` keeps the suite in exactly one workflow precisely so
- * there is a single authority for whether a change is acceptable. The fix is to make publish
- * paths *read* that authority's verdict for the exact commit being shipped.
+ * `release.yml` built, signed and published whatever a tag pointed at with no verification on the
+ * tag path — the exact failure `REL-001` names. An earlier cut fixed this by making the release
+ * path *consume* a check-run verdict for the tagged SHA through a `require-green-checks` composite
+ * action. That verdict read was structurally broken: the check runs it polled are produced by
+ * `build.yml`, which triggers on `pull_request` and `push` to `main` but never on a `v*` tag, so a
+ * freshly pushed tag had no check runs for its SHA and the gate failed closed on every gate
+ * ("has no check run"). "Wait for greens" cannot gate a tag that no green was ever produced for.
+ *
+ * # What replaced it (owner decision, 2026-12-14)
+ *
+ * Stable releases are gated by tagging plus a strict build, not by polling for greens. The release
+ * `build` job re-runs the unit suite (`testDebugUnitTest`) and verifies the signed artifact
+ * (signature, `versionName` against the tag, R8 mapping) before anything is published. The tree is
+ * compile-safe and already gated on `main` by `build.yml`; the tag path is the strict rebuild.
  *
  * # What this deliberately does not assert
  *
- * It does not assert that the checks pass — that is the gate workflow's job. It asserts the
- * structure of the publish paths: the release `build` job cannot start without the `gates`
- * job, the verdict logic exists in exactly one implementation, and neither publish path
- * references the connected-instrumentation gate, which fails at emulator boot on GitHub
- * runners (`B-050`) and would turn every publish red for a reason unrelated to the code — the
- * inert-gate failure mode `connected-instrumentation.yml`'s own header documents.
+ * It does not assert that the checks pass — that is what the build steps are for. It asserts the
+ * structure of the publish paths: the release `build` job runs the suite and verifies the artifact,
+ * and neither publish path references the connected-instrumentation gate, which fails at emulator
+ * boot on GitHub runners (`B-050`) and would turn every publish red for a reason unrelated to the
+ * code — the inert-gate failure mode `connected-instrumentation.yml`'s own header documents.
  *
- * # Accepted tradeoff (owner decision, 2026-11-16)
- *
- * The 2026-11-13 CI simplification deliberately ungated the nightly: it publishes the state of
- * `main` on a cadence instead of consuming the gate verdict. This test holds the invariant
- * that keeps that acceptable — the nightly is *cadence-triggered, never push-triggered*, so an
- * arbitrary push can never ride an ungated path straight to a release channel — rather than
- * asserting a verdict read the nightly no longer performs.
+ * The nightly is *cadence-triggered, never push-triggered*, so an arbitrary push can never ride an
+ * ungated path straight to a release channel.
  */
 class ReleaseGateTest {
 
@@ -46,27 +48,25 @@ class ReleaseGateTest {
     }
 
     @Test
-    fun `the release path cannot build on an unverified commit`() {
+    fun `the release path is gated by a strict build that runs the unit suite`() {
         val release = workflows.getValue(RELEASE_WORKFLOW)
-
-        val gatesJob = jobBlock(release, GATES_JOB)
-        assertTrue(
-            gatesJob.isNotEmpty(),
-            "could not locate the `$GATES_JOB` job in $RELEASE_WORKFLOW; this rule would pass having " +
-                "read nothing, which is the empty-slice failure mode already seen in this programme",
-        )
-        assertTrue(
-            VERDICT_ACTION_REF in gatesJob,
-            "the `$GATES_JOB` job must consume the gate verdict through $VERDICT_ACTION_REF; a " +
-                "release path that does not consult the gate workflow can publish an unverified commit",
-        )
 
         val buildJob = jobBlock(release, BUILD_JOB)
         assertTrue(buildJob.isNotEmpty(), "could not locate the `$BUILD_JOB` job in $RELEASE_WORKFLOW")
         assertTrue(
-            GATES_JOB in needsOf(buildJob),
-            "the `$BUILD_JOB` job does not declare `needs: $GATES_JOB`, so a failing or skipped " +
-                "gate cannot stop an unverified commit from being signed and published",
+            UNIT_TEST_TASK.containsMatchIn(buildJob),
+            "the `$BUILD_JOB` job does not run $UNIT_TEST_TASK_TEXT, so a tag can ship a commit " +
+                "whose unit suite was never executed on the release path",
+        )
+
+        // The strict build must not be bypassable behind a job that can be skipped. The build job
+        // depends only on `get_tag` (the tag extractor); it must not gain a `needs:` on a gate that
+        // could mark it `skipped` and publish nothing while reporting green.
+        val needs = needsOf(buildJob)
+        assertTrue(
+            needs.all { it == GET_TAG_JOB },
+            "the `$BUILD_JOB` job declares `needs:` outside [$GET_TAG_JOB] ($needs); the strict " +
+                "build must run on the tag path, not be skippable behind another job",
         )
     }
 
@@ -88,24 +88,6 @@ class ReleaseGateTest {
             "push" !in on,
             "$NIGHTLY_WORKFLOW is push-triggered; an unverified push to main would ship an " +
                 "installable APK without ever passing the PR gate",
-        )
-    }
-
-    @Test
-    fun `the check-verdict logic has exactly one implementation`() {
-        // The verdict read must live in the composite action alone. An inline copy in a
-        // workflow would be a second authority for the same rule — the ci.yml failure mode,
-        // wearing a new hat.
-        val offenders = workflows.filterValues { VERDICT_QUERY in it }.keys.sorted()
-        assertTrue(
-            offenders.isEmpty(),
-            "The verdict read is inlined in $offenders; it must exist only in $VERDICT_ACTION " +
-                "so the verdict rule has one implementation",
-        )
-        assertTrue(
-            VERDICT_QUERY in verdictAction,
-            "$VERDICT_ACTION does not contain the verdict read; the gate this file exists to " +
-                "hold has lost its implementation",
         )
     }
 
@@ -158,10 +140,6 @@ class ReleaseGateTest {
         assertTrue(
             workflows.containsKey(RELEASE_WORKFLOW) && workflows.containsKey(NIGHTLY_WORKFLOW),
             "$RELEASE_WORKFLOW or $NIGHTLY_WORKFLOW is missing; these rules would pass vacuously",
-        )
-        assertTrue(
-            File(repositoryRoot(), VERDICT_ACTION).isFile,
-            "$VERDICT_ACTION is missing; the publish gates have nothing to stand on",
         )
     }
 
@@ -219,10 +197,6 @@ class ReleaseGateTest {
         return body.toString()
     }
 
-    private val verdictAction: String by lazy {
-        File(repositoryRoot(), VERDICT_ACTION).readText()
-    }
-
     private fun repositoryRoot(): File {
         var directory: File? = File(".").absoluteFile
         while (directory != null && !File(directory, "settings.gradle.kts").exists()) {
@@ -233,13 +207,12 @@ class ReleaseGateTest {
 
     private companion object {
         const val WORKFLOW_DIR = ".github/workflows"
-        const val VERDICT_ACTION = ".github/actions/require-green-checks/action.yml"
-        const val VERDICT_ACTION_REF = "./.github/actions/require-green-checks"
         const val RELEASE_WORKFLOW = "release.yml"
         const val NIGHTLY_WORKFLOW = "nightly.yml"
-        const val GATES_JOB = "gates"
         const val BUILD_JOB = "build"
-        const val VERDICT_QUERY = "check-runs"
+        const val GET_TAG_JOB = "get_tag"
+        const val UNIT_TEST_TASK_TEXT = "testDebugUnitTest"
+        val UNIT_TEST_TASK = Regex("""gradlew(?:\.bat)?[^\n]*\btestDebugUnitTest\b""")
         const val CONNECTED_TASK = "connectedDebugAndroidTest"
         const val CONNECTED_WORKFLOW = "connected-instrumentation"
         const val SIGNATURE_VERIFY = "\"\${APKSIGNER}\" verify"
