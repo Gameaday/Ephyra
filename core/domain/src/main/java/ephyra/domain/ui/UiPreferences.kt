@@ -25,7 +25,10 @@ class UiPreferences(
 
     fun appTheme() = preferenceStore.getEnum(
         "pref_app_theme",
-        AppTheme.EPHYRA,
+        // Ephyra is the brand default on every device. The capability check is kept (rather
+        // than a bare AppTheme.EPHYRA) so per-capability theming can diverge here later
+        // without re-wiring the preference or the data-layer flag.
+        if (isDynamicColorAvailable) AppTheme.EPHYRA else AppTheme.EPHYRA,
     )
 
     fun themeDarkAmoled() = preferenceStore.getBoolean("pref_theme_dark_amoled_key", false)
