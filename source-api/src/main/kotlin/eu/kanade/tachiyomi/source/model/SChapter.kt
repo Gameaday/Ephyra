@@ -91,8 +91,26 @@ interface SChapter : Serializable {
      * independent — upstream does not mirror one into the other — so an extension compiled against
      * either one leaves the other unset. Falling back is what stops a 1.4-era extension's number
      * from reading as `null`.
+     *
+     * This is ABI-bridge code by definition: it must read the deprecated member to back-fill the
+     * modern one, so the deprecation is suppressed here and only here.
      */
+    @Suppress("DEPRECATION")
     fun effectiveNumber(): String? = number ?: chapter_number.takeIf { it > 0f }?.toString()
+
+    /**
+     * The scanlation group, preferring the list form.
+     *
+     * [scanlators] is authoritative upstream and [scanlator] is deprecated, but the two are
+     * independent — an extension compiled against either one leaves the other unset. Preferring
+     * the list keeps a multi-group chapter on the first reported group instead of collapsing to
+     * `null`.
+     *
+     * Same ABI-bridge rationale as [effectiveNumber]: the deprecated read is the fallback path,
+     * so it is suppressed here and only here.
+     */
+    @Suppress("DEPRECATION")
+    fun effectiveScanlator(): String? = scanlators.firstOrNull() ?: scanlator?.takeIf(String::isNotBlank)
 
     companion object {
         fun create(): SChapter {
