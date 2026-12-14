@@ -1,5 +1,5 @@
 name: Require Green Checks
-description: Read the check-run verdict for the shipped commit and fail unless all required gates are green.
+description: Query the GitHub check runs for the shipped commit and fail unless all required gates are green.
 
 inputs:
   required-gates:
@@ -19,47 +19,52 @@ runs:
       id: verdict
       shell: bash
       env:
+        GH_TOKEN: ${{ github.token }}
         SHIPPED_SHA: ${{ github.event.workflow_run.head_sha || github.sha }}
         REQUIRED_GATES: ${{ inputs.required-gates }}
+        REPO: ${{ github.repository }}
       run: |
+        set -euo pipefail
         echo "Shipped SHA: ${SHIPPED_SHA}"
         echo "Required gates: ${REQUIRED_GATES}"
 
-        # Query the check runs for the shipped SHA and collect verdicts
-        verdicts=""
+        # Map each required gate to a case-insensitive substring of the build.yml check-run name
+        # (jobs: "Quality Checks", "Build & Test App (...)", "Package Release APK").
+        map_gate() {
+          case "$1" in
+            quality-checks) echo "Quality Checks" ;;
+            unit-tests)     echo "Build & Test" ;;
+            analysis)       echo "Package" ;;
+            *)              echo "$1" ;;
+          esac
+        }
 
+        failed=0
         for gate in $(echo "${REQUIRED_GATES}" | tr ',' ' '); do
           gate_name=$(echo "${gate}" | xargs)
-          echo "Checking gate: ${gate_name}"
+          pattern=$(map_gate "${gate_name}")
+          echo "Checking gate: ${gate_name} (check-run name ~ '${pattern}')"
 
-          # In a real CI, this would query the GitHub check runs API.
-          # For now, we require the verdict action to be configured per gate.
-          verdict_file=".github/gate-verdicts/${gate_name}.json"
-          if [ ! -f "${verdict_file}" ]; then
-            echo "::error::Missing gate verdict for '${gate_name}' at ${verdict_file}"
-            exit 1
+          # All check runs whose name matches the pattern must be "success".
+          conclusions=$(gh api "repos/${REPO}/commits/${SHIPPED_SHA}/check-runs" \
+            --jq ".check_runs[] | select(.name | test(\"${pattern}\"; \"i\")) | .conclusion" 2>/dev/null || true)
+
+          if [ -z "${conclusions}" ]; then
+            echo "::error::Gate '${gate_name}' has no check run (~'${pattern}') for ${SHIPPED_SHA}"
+            failed=1
+          elif echo "${conclusions}" | grep -qv '^success$'; then
+            echo "::error::Gate '${gate_name}' is not green for ${SHIPPED_SHA} (conclusions: $(echo ${conclusions} | tr '\n' ' '))"
+            failed=1
+          else
+            echo "Gate '${gate_name}': success"
           fi
-
-          # Read the verdict (simplified: expects JSON with "status" and "passed" fields)
-          status=$(jq -r '.status // empty' "${verdict_file}" 2>/dev/null || echo "unknown")
-          passed=$(jq -r '.passed // empty' "${verdict_file}" 2>/dev/null || echo "false")
-
-          echo "Gate '${gate_name}': status=${status}, passed=${passed}"
-
-          if [ "${passed}" != "true" ]; then
-            echo "::error::Gate '${gate_name}' is not green for commit ${SHIPPED_SHA}"
-            exit 1
-          fi
-
-          verdicts="${verdicts}${gate_name}=${passed},"
         done
 
-        echo "verdicts<<EOF" >> $GITHUB_ENV
-        echo "${verdicts%,}" >> $GITHUB_ENV
-        echo "EOF" >> $GITHUB_ENV
+        if [ "${failed}" -ne 0 ]; then
+          exit 1
+        fi
 
     - name: Report aggregated gate verdict
       shell: bash
       run: |
-        echo "All required gates are green for commit ${{ github.sha }}:"
-        echo "${{ env.verdicts }}"
+        echo "All required gates are green for commit ${{ github.sha }}."
