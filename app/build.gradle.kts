@@ -39,8 +39,8 @@ android {
     defaultConfig {
         applicationId = "app.ephyra"
 
-        versionCode = 21
-        versionName = "0.21.0"
+        versionCode = 22
+        versionName = "0.21.1"
 
         buildConfigField("String", "COMMIT_COUNT", "\"${getCommitCount()}\"")
         buildConfigField("String", "COMMIT_SHA", "\"${getGitSha()}\"")
