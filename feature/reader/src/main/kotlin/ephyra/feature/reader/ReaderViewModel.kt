@@ -1060,15 +1060,10 @@ class ReaderViewModel @Inject constructor(
             // `checkChapterCompletion`. It previously existed twice in this file, inline, and the
             // two copies could disagree. The policy also refuses to complete an out-of-range index
             // or an unresolved chapter, which the inline form did not.
-            val visiblePagesAfter = if (readerPreferences.smartCombinePaged().get()) {
-                (chapterPages?.size ?: 0) - pageIndex - 1
-            } else {
-                chapterPages?.let { pages ->
-                    ChapterCompletionPolicy.countVisiblePagesAfter(pageIndex, pages.size) { i ->
-                        pages[i].isHidden
-                    }
-                } ?: 0
-            }
+            // No `visiblePagesAfter` local: an earlier draft cached the count here, but its
+            // smart-combine branch counted ALL pages — the completion rule must ignore pages the
+            // smart-merge pass folded away. The policy argument below is the single computation,
+            // deliberately inline so a cached copy cannot drift from it again.
             if (
                 ChapterCompletionPolicy.isChapterComplete(
                     pageIndex = pageIndex,
@@ -1371,3 +1366,435 @@ class ReaderViewModel @Inject constructor(
     private fun showMenus(visible: Boolean) {
         // RDR-001: menu visibility is session state. The compose snapshot below stays the
         // render source of truth; the session records the same fact for the wired slice, and
+        // while no chapter is open the machine rejects the toggle and the log acknowledges it.
+        readerSession.toggleMenu(visible)
+        updateState { it.copy(menuVisible = visible) }
+    }
+
+    private fun showLoadingDialog() {
+        updateState { it.copy(dialog = Dialog.Loading) }
+    }
+
+    private fun openReadingModeSelectDialog() {
+        openSettingsDialog(0)
+    }
+
+    private fun openOrientationModeSelectDialog() {
+        openSettingsDialog(0)
+    }
+
+    private fun openPageDialog(page: ReaderPage) {
+        updateState { it.copy(dialog = Dialog.PageActions(page)) }
+    }
+
+    private fun openSettingsDialog(initialPage: Int = 0) {
+        updateState { it.copy(dialog = Dialog.Settings(initialPage)) }
+    }
+
+    private fun closeDialog() {
+        updateState { it.copy(dialog = null) }
+    }
+
+    /**
+     * Saves the image of the selected page on the pictures directory and notifies the UI of
+     * the result. There's also a notification to allow sharing the image somewhere else or
+     * deleting it. The coordinator owns the flow, the guards, the filename and the relative
+     * path; this is the drive.
+     */
+    private fun saveImage() {
+        viewModelScope.launchNonCancellable { imageActions.saveImage() }
+    }
+
+    override fun selectedPage(): ReaderPage? =
+        (state.value.dialog as? Dialog.PageActions)?.page
+
+    override fun currentManga(): Manga? = manga
+
+    override fun folderPerManga(): Boolean = readerPreferences.folderPerManga().getSync()
+
+    override fun resetSaveNotification() {
+        SaveImageNotifier(app).onClear()
+    }
+
+    override fun showSaveNotificationError(message: String?) {
+        SaveImageNotifier(app).onError(message)
+    }
+
+    override fun saveToPictures(page: ReaderPage, name: String, relativePath: String): Uri {
+        val inputStream: () -> InputStream = resolveImageStream(page)
+        return imageSaver.save(
+            image = Image.Page(
+                inputStream = inputStream,
+                name = name,
+                location = Location.Pictures.create(relativePath),
+            ),
+        )
+    }
+
+    override fun saveToCache(page: ReaderPage, name: String): Uri {
+        val inputStream: () -> InputStream = resolveImageStream(page)
+        return imageSaver.save(
+            image = Image.Page(
+                inputStream = inputStream,
+                name = name,
+                location = Location.Cache,
+            ),
+        )
+    }
+
+    /**
+     * If the page was smart-combined with a stub, use the merged image so the exported file
+     * reflects exactly what the reader showed rather than just the first page. The bitmap is
+     * encoded to PNG on-the-fly - this is a rare, user-triggered action so the one-time
+     * encode cost is negligible.
+     */
+    private fun resolveImageStream(page: ReaderPage): () -> InputStream =
+        page.resource.mergedBitmap?.let { bitmap ->
+            {
+                val buffer = okio.Buffer()
+                bitmap.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, buffer.outputStream())
+                buffer.inputStream()
+            }
+        } ?: page.resource.stream!!
+
+    /**
+     * Shares the image of the selected page and notifies the UI with the path of the file to
+     * share. The image must be first copied to the internal partition because there are many
+     * possible formats it can come from, like a zipped chapter. Only the last shared image
+     * will be kept. The coordinator owns the flow - including the deliberate propagation of
+     * cache failures, where the old outer try/catch was dead code.
+     */
+    private fun shareImage(copyToClipboard: Boolean) {
+        viewModelScope.launchNonCancellable { imageActions.shareImage(copyToClipboard) }
+    }
+
+    override fun clearShareCache() {
+        app.cacheImageDir.deleteRecursively()
+    }
+
+    override fun reportSavedImage(result: SaveImageResult) {
+        emitEffect(Event.SavedImage(result))
+    }
+
+    override fun reportImageExported(uri: Uri, page: ReaderPage, copyToClipboard: Boolean) {
+        emitEffect(if (copyToClipboard) Event.CopyImage(uri) else Event.ShareImage(uri, page))
+    }
+
+    override suspend fun applyCover(manga: Manga, stream: () -> InputStream) {
+        manga.editCover(localCoverManager, stream(), updateManga, coverCache)
+    }
+
+    override fun reportSetCoverResult(result: SetAsCoverResult) {
+        emitEffect(Event.SetCoverResult(result))
+    }
+
+    override suspend fun pageDHash(page: ReaderPage): Long? {
+        val stream = page.resource.stream ?: return null
+        return try {
+            withContext(ioDispatcher) { stream().use { ImageUtil.computeDHash(it) } }
+        } catch (e: Exception) {
+            logcat(LogPriority.DEBUG, e) {
+                "Failed to check blocked-page hash for current page; treating as unblocked"
+            }
+            null
+        }
+    }
+
+    override suspend fun blockedHashes(): Set<String> = downloadPreferences.blockedPageHashes().get()
+
+    override suspend fun addBlockedHash(hex: String) {
+        val pref = downloadPreferences.blockedPageHashes()
+        val current = pref.get().toMutableSet()
+        current.add(hex)
+        pref.set(current)
+        logcat(LogPriority.INFO) { "Blocked page dHash=$hex" }
+    }
+
+    override suspend fun removeBlockedHash(hex: String): Boolean =
+        withContext(ioDispatcher) {
+            val pref = downloadPreferences.blockedPageHashes()
+            val current = pref.get().toMutableSet()
+            if (current.remove(hex)) {
+                pref.set(current)
+                logcat(LogPriority.INFO) { "Unblocked page dHash=$hex" }
+                true
+            } else {
+                false
+            }
+        }
+
+    /**
+     * Sets the image of the selected page as cover and notifies the UI of the result. The
+     * coordinator owns the flow, the guards and the result mapping; this is the drive.
+     */
+    private fun setAsCover() {
+        viewModelScope.launchNonCancellable { imageActions.setAsCover() }
+    }
+
+    /**
+     * Blocks the selected page by its perceptual hash; future downloads silently skip any
+     * page whose dHash is within the configured Hamming distance threshold. The result
+     * includes the hex so the caller can offer an "Undo" action. The coordinator owns the
+     * flow and the error mapping.
+     */
+    private fun blockPage() {
+        viewModelScope.launchNonCancellable { imageActions.blockPage() }
+    }
+
+    override fun reportBlockResult(result: BlockPageResult) {
+        emitEffect(Event.BlockPageResult(result))
+    }
+
+    override fun logError(message: String, error: Throwable) {
+        logcat(LogPriority.ERROR, error) { message }
+    }
+
+    /**
+     * Unblocks a page by removing its dHash hex string from the blocked-pages set. The
+     * coordinator delegates the removal; this is the drive.
+     */
+    private fun unblockPage(hex: String) {
+        viewModelScope.launchNonCancellable { imageActions.unblockPage(hex) }
+    }
+
+    /**
+     * Checks whether the currently selected page's dHash matches any entry in
+     * the blocked-pages set (within the configured Hamming distance threshold).
+     *
+     * @return The matching hex hash if blocked, or `null` if not blocked / not computable.
+     */
+    suspend fun findMatchingBlockedHash(): String? = imageActions.findMatchingBlockedHash()
+
+    enum class SetAsCoverResult {
+        Success,
+        AddToLibraryFirst,
+        Error,
+    }
+
+    sealed interface BlockPageResult {
+        data class Success(val hex: String) : BlockPageResult
+        data object Error : BlockPageResult
+    }
+
+    sealed interface SaveImageResult {
+        class Success(val uri: Uri) : SaveImageResult
+        class Error(val error: Throwable) : SaveImageResult
+    }
+
+    // â”€â”€ Progress-seam effects (R-A Stage 3 seam 4: the coordinator drives, the VM executes) â”€â”€
+
+    override fun nowMillis(): Long = System.currentTimeMillis()
+
+    override fun isIncognito(): Boolean = incognitoMode
+
+    override fun currentChapterId(): Long? = getCurrentChapter()?.chapter?.id
+
+    override suspend fun upsertHistory(chapterId: Long, readAt: Date, sessionReadDuration: Long) {
+        historyRepository.upsertHistory(HistoryUpdate(chapterId, readAt, sessionReadDuration))
+    }
+
+    override fun markChapterRead(readerChapter: ReaderChapter) {
+        readerChapter.chapter = readerChapter.chapter.copy(read = true)
+    }
+
+    override fun currentMangaId(): Long? = manga?.id
+
+    override fun autoUpdateTrackEnabled(): Boolean = trackPreferences.autoUpdateTrack().getSync()
+
+    /**
+     * Starts the service that updates the last chapter read in sync services. This operation
+     * will run in a background thread and errors are ignored. Fire-and-forget is the effect's,
+     * not the coordinator's: the completion path must not wait on the trackers, exactly as
+     * the inline code it replaces did not.
+     */
+    override fun updateTrackChapterRead(mangaId: Long, chapterNumber: Double) {
+        viewModelScope.launchNonCancellable {
+            trackChapter.await(mangaId, chapterNumber)
+        }
+    }
+
+    /** The remove-after-read decision is the download seam's (Stage 3 seam 3); this is the drive through it. */
+    override suspend fun removeAfterRead(readerChapter: ReaderChapter) {
+        downloadPolicy.removeAfterRead(readerChapter)
+    }
+
+    override suspend fun markDuplicateReadExistingEnabled(): Boolean =
+        libraryPreferences.markDuplicateReadChapterAsRead().get()
+            .contains(LibraryPreferences.MARK_DUPLICATE_CHAPTER_READ_EXISTING)
+
+    override suspend fun unfilteredChapters(): List<Chapter> = getUnfilteredChapterList()
+
+    override suspend fun markChaptersRead(updates: List<ChapterUpdate>) {
+        updateChapter.awaitAll(updates)
+    }
+
+    // â”€â”€ Viewer-mode-seam effects (R-A Stage 3 seam 5: the coordinator decides, the VM executes) â”€â”€
+
+    // currentMangaId() is implemented once, in the progress-seam section above; the single
+    // override satisfies both effect contracts because the signatures are identical.
+
+    override fun defaultReadingModeValue(): Int = defaultReadingMode.value
+
+    override fun defaultOrientationValue(): Int = defaultOrientation.value
+
+    override fun mangaReadingModeFlag(): Long? = manga?.readingMode
+
+    override fun mangaReaderOrientationFlag(): Long? = manga?.readerOrientation
+
+    override fun mangaContentType(): ContentType? = manga?.contentType
+
+    override fun mangaGenres(): List<String>? = manga?.genre
+
+    override suspend fun awaitSetReadingMode(mangaId: Long, flag: Long) {
+        setMangaViewerFlags.awaitSetReadingMode(mangaId, flag)
+    }
+
+    override suspend fun awaitSetOrientation(mangaId: Long, flag: Long) {
+        setMangaViewerFlags.awaitSetOrientation(mangaId, flag)
+    }
+
+    override fun viewerChaptersSnapshot(): ViewerChapters? = state.value.viewerChapters
+
+    override fun saveRequestedPage(viewerChapters: ViewerChapters) {
+        val currChapter = viewerChapters.currChapter
+        currChapter.requestedPage = currChapter.chapter.lastPageRead.toInt()
+    }
+
+    override suspend fun reloadManga(mangaId: Long): Manga? = getManga.await(mangaId)
+
+    override fun installReloadedManga(manga: Manga?, viewerChapters: ViewerChapters) {
+        updateState {
+            it.copy(
+                manga = manga,
+                viewerChapters = viewerChapters,
+            )
+        }
+    }
+
+    override fun emitReloadViewerChapters() {
+        emitEffect(Event.ReloadViewerChapters)
+    }
+
+    override fun emitOrientationSet(orientation: Int) {
+        emitEffect(Event.SetOrientation(orientation))
+    }
+
+    override fun cropBordersEnabled(isPagerType: Boolean): Boolean =
+        if (isPagerType) readerPreferences.cropBorders().getSync() else readerPreferences.cropBordersWebtoon().getSync()
+
+    override fun storeCropBorders(isPagerType: Boolean, value: Boolean) {
+        if (isPagerType) {
+            readerPreferences.cropBorders().set(value)
+        } else {
+            readerPreferences.cropBordersWebtoon().set(value)
+        }
+    }
+
+    /**
+     * Deletes all the pending chapters. This operation will run in a background thread and errors
+     * are ignored.
+     */
+    private fun deletePendingChapters() {
+        viewModelScope.launchNonCancellable {
+            downloadManager.deletePendingChapters()
+        }
+    }
+
+    @Immutable
+    data class State(
+        val manga: Manga? = null,
+        val viewerChapters: ViewerChapters? = null,
+        val bookmarked: Boolean = false,
+        val isLoadingAdjacentChapter: Boolean = false,
+        val currentPage: Int = -1,
+
+        /**
+         * The [ReaderPage] the user is currently on (R-C, Stage 4, audit F7). Unlike
+         * [currentPage] — a *display* position that counts only visible pages — this is the
+         * actual page object, recorded by [updateChapterProgress] at selection time. Consumers
+         * that need page payload (e.g. the automatic background's rendered-surface sampling)
+         * read this instead of re-deriving a page from the display number, which previously
+         * sampled the wrong (next) page's bytes.
+         */
+        val currentReaderPage: ReaderPage? = null,
+
+        /**
+         * Viewer used to display the pages (pager, webtoon, ...).
+         */
+        val viewer: Viewer? = null,
+        val dialog: Dialog? = null,
+        val menuVisible: Boolean = false,
+
+        /**
+         * Bumped on every visible-page mutation that does not arrive through a page selection
+         * (smart-merge absorb, smart-merge reset, page split, page-filter refresh). The page
+         * indicator and the seek bar read [totalPages], a computed property over the pages'
+         * hidden flags, which only re-evaluates when a new State instance arrives — so those
+         * mutations must emit one. See [onVisiblePagesChanged].
+         */
+        val visiblePageEpoch: Int = 0,
+    ) {
+        val currentChapter: ReaderChapter?
+            get() = viewerChapters?.currChapter
+
+        val totalPages: Int
+            // Count only visible pages so the indicator reflects the number of pages
+            // the user actually navigates through. Hidden pages (absorbed stubs and
+            // blocked credit pages) are invisible and should not inflate the total.
+            get() = currentChapter?.pages?.count { !it.isHidden } ?: -1
+    }
+
+    sealed interface Dialog {
+        data object Loading : Dialog
+        data class Settings(val initialPage: Int = 0) : Dialog
+        data class PageActions(val page: ReaderPage) : Dialog
+    }
+
+    sealed interface Event {
+        data object ReloadViewerChapters : Event
+        data object PageChanged : Event
+        data class SetOrientation(val orientation: Int) : Event
+        data class SetCoverResult(val result: SetAsCoverResult) : Event
+        data class BlockPageResult(val result: ReaderViewModel.BlockPageResult) : Event
+
+        data class SavedImage(val result: SaveImageResult) : Event
+        data class ShareImage(val uri: Uri, val page: ReaderPage) : Event
+        data class CopyImage(val uri: Uri) : Event
+
+        /**
+         * F1 (app health & design audit, 2026-11-12): the next-chapter control reached a
+         * navigation window with no forward chapter. Emitted instead of the old silent
+         * return so the UI can explain what happened and why.
+         */
+        data class NoNextChapter(val reason: NoNextChapterReason) : Event
+
+        /**
+         * Symmetric with [NoNextChapter]: the previous-chapter control reached a
+         * navigation window with no backward chapter. Emitted instead of the old silent
+         * return so the UI can explain what happened and why.
+         */
+        data class NoPreviousChapter(val reason: NoPreviousChapterReason) : Event
+    }
+
+    /**
+     * Why the reader's navigation window has no forward chapter (see [Event.NoNextChapter]).
+     */
+    enum class NoNextChapterReason {
+        /** The unfiltered chapter list has no chapter after the current one. */
+        END_OF_LIST,
+
+        /** A forward chapter exists unfiltered but the navigation window excludes it. */
+        OUTSIDE_NAVIGATION_UNIVERSE,
+    }
+
+    /**
+     * Why the reader's navigation window has no backward chapter (see [Event.NoPreviousChapter]).
+     */
+    enum class NoPreviousChapterReason {
+        /** The unfiltered chapter list has no chapter before the current one. */
+        START_OF_LIST,
+
+        /** A backward chapter exists unfiltered but the navigation window excludes it. */
+        OUTSIDE_NAVIGATION_UNIVERSE,
+    }
+}

@@ -186,9 +186,15 @@ abstract class PagerViewer(
 
         // If the stub bounds change while this chapter is open (reader settings sheet), the
         // merge pass must re-run from a clean slate — loosening merges more, tightening
-        // un-merges. The observer is bound to this chapter's series so only its effective
-        // bounds (per-series keys, or the defaults they fall back to) trigger a re-scan.
-        chapters.currChapter.pages?.firstOrNull()?.chapter?.mangaId?.let(::observeSmartMergeBounds)
+        // un-merges. The observer is bound to the chapter's manga id — not to the first page's,
+        // which needs the page list already loaded and can be null at install time — and is
+        // started once per manga: a reader session never switches series, so a second
+        // collector could only double the re-scans.
+        val boundsMangaId = chapters.currChapter.mangaId
+        if (observedBoundsMangaId != boundsMangaId) {
+            observedBoundsMangaId = boundsMangaId
+            observeSmartMergeBounds(boundsMangaId)
+        }
 
         val curr = chapters.currChapter
         val pages = curr.pages
@@ -427,11 +433,6 @@ abstract class PagerViewer(
         }
     }
 
-    fun onPageAbsorb(page: ReaderPage) {
-        _itemsState.update { current -> current.filter { it != page } }
-        notifyVisiblePagesChanged()
-    }
-
     fun onPageSplit(currentPage: ReaderPage, newPage: InsertPage) {
         _itemsState.update { current ->
             val list = current.toMutableList()
@@ -642,6 +643,9 @@ abstract class PagerViewer(
      */
     private var smartMergeBoundsJob: Job? = null
 
+    /** The manga whose stub-bounds preferences the bounds observer currently watches. */
+    private var observedBoundsMangaId: Long? = null
+
     private fun observeSmartMergeBounds(mangaId: Long) {
         smartMergeBoundsJob?.cancel()
         smartMergeBoundsJob = scope.launch {
@@ -657,6 +661,10 @@ abstract class PagerViewer(
      * smaller ceiling has to un-merge the previous pass's output before re-merging under the
      * new bounds. The page-count totals are notified explicitly — the reset changed the set
      * of visible pages without a page selection.
+     *
+     * Runs in full on every bounds emission — the body is non-suspending, so there is no
+     * coalescing; a burst of changes runs the pass repeatedly, and each run supersedes the
+     * previous scan via the [preScanJob] cancellation at the top of this function.
      */
     private fun resetAndRescanSmartCombine() {
         preScanJob?.cancel()

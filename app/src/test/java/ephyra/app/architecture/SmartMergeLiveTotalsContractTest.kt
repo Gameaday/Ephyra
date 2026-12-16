@@ -1,5 +1,6 @@
 package ephyra.app.architecture
 
+import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNotNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
@@ -44,14 +45,19 @@ class SmartMergeLiveTotalsContractTest {
     @Test
     fun `every visible-set mutation in PagerViewer drives onVisiblePagesChanged`() {
         val lines = pagerViewer()
-        // The mutation sites: merged absorb, single-page absorb, split insert, the
-        // smart-merge toggle-off reset (the bounds reset fun is pinned by its own test)
-        // and the page-filter refresh.
+        // The mutation sites: merged absorb, split insert and the smart-merge toggle-off
+        // reset (the bounds re-scan fun is pinned by its own test). The drive sites: the
+        // absorb posts, the split, the toggle-off reset, the bounds re-scan and the
+        // page-filter refresh. Both counts are pinned so a new mutation site cannot ship
+        // silently without its drive — and the drive count cannot drift either. Exact
+        // match on the drive, so the declaration line can never pass for a call.
         val mutationCount = lines.count {
             it.contains("_itemsState.update") ||
                 it.contains("pages?.let(::resetSmartMergeState)")
         }
-        val driveCount = lines.count { it.contains("notifyVisiblePagesChanged()") }
+        assertEquals(3, mutationCount, "visible-set mutation sites moved; update this pin and check every site drives")
+        val driveCount = lines.count { it == "notifyVisiblePagesChanged()" }
+        assertEquals(5, driveCount, "notifyVisiblePagesChanged() drive sites moved; update this pin and re-check the totals")
         assertTrue(
             driveCount >= mutationCount,
             "PagerViewer has $mutationCount visible-set mutation sites but only $driveCount " +
@@ -118,6 +124,15 @@ class SmartMergeLiveTotalsContractTest {
             total,
             "State.totalPages must stay a computed count of visible pages; caching it in the " +
                 "State would desynchronize from the pages' hidden flags",
+        )
+    }
+
+    @Test
+    fun `the dead single-argument onPageAbsorb overload stays deleted`() {
+        assertTrue(
+            pagerViewer().none { it.contains("fun onPageAbsorb(page: ReaderPage)") },
+            "the single-argument absorb overload is dead code without the absorbed-page guard; " +
+                "re-adding it would let a mid-reset absorb fold away a live page",
         )
     }
 }
