@@ -57,7 +57,11 @@ class SmartMergeLiveTotalsContractTest {
         }
         assertEquals(3, mutationCount, "visible-set mutation sites moved; update this pin and check every site drives")
         val driveCount = lines.count { it == "notifyVisiblePagesChanged()" }
-        assertEquals(5, driveCount, "notifyVisiblePagesChanged() drive sites moved; update this pin and re-check the totals")
+        assertEquals(
+            5,
+            driveCount,
+            "notifyVisiblePagesChanged() drive sites moved; update this pin and re-check the totals",
+        )
         assertTrue(
             driveCount >= mutationCount,
             "PagerViewer has $mutationCount visible-set mutation sites but only $driveCount " +
