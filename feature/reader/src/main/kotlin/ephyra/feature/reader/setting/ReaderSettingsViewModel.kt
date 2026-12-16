@@ -223,13 +223,18 @@ class ReaderSettingsViewModel(
             is ReaderSettingsEvent.SetGrayscale -> preferences.grayscale().set(event.value)
             is ReaderSettingsEvent.SetInvertedColors -> preferences.invertedColors().set(event.value)
             is ReaderSettingsEvent.SetSmartMergeBounds -> {
+                // The sheet VM owns the min <= max invariant: RangeSlider cannot emit an
+                // inverted pair, but the event is public API and the merge policy fail-closes
+                // on an inverted range — merging would silently stop — so sort, don't trust.
+                val minPercent = minOf(event.minPercent, event.maxPercent)
+                val maxPercent = maxOf(event.minPercent, event.maxPercent)
                 val mangaId = mangaFlow.value?.id
-                preferences.setSmartMergeMinHeightFraction(mangaId, event.minPercent / 100f)
-                preferences.setSmartMergeMaxHeightFraction(mangaId, event.maxPercent / 100f)
+                preferences.setSmartMergeMinHeightFraction(mangaId, minPercent / 100f)
+                preferences.setSmartMergeMaxHeightFraction(mangaId, maxPercent / 100f)
                 _state.update { s ->
                     s.copy(
-                        smartMergeMinHeightPercent = event.minPercent,
-                        smartMergeMaxHeightPercent = event.maxPercent,
+                        smartMergeMinHeightPercent = minPercent,
+                        smartMergeMaxHeightPercent = maxPercent,
                     )
                 }
             }

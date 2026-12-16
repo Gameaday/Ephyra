@@ -1060,15 +1060,10 @@ class ReaderViewModel @Inject constructor(
             // `checkChapterCompletion`. It previously existed twice in this file, inline, and the
             // two copies could disagree. The policy also refuses to complete an out-of-range index
             // or an unresolved chapter, which the inline form did not.
-            val visiblePagesAfter = if (readerPreferences.smartCombinePaged().get()) {
-                (chapterPages?.size ?: 0) - pageIndex - 1
-            } else {
-                chapterPages?.let { pages ->
-                    ChapterCompletionPolicy.countVisiblePagesAfter(pageIndex, pages.size) { i ->
-                        pages[i].isHidden
-                    }
-                } ?: 0
-            }
+            // No `visiblePagesAfter` local: an earlier draft cached the count here, but its
+            // smart-combine branch counted ALL pages — the completion rule must ignore pages the
+            // smart-merge pass folded away. The policy argument below is the single computation,
+            // deliberately inline so a cached copy cannot drift from it again.
             if (
                 ChapterCompletionPolicy.isChapterComplete(
                     pageIndex = pageIndex,
@@ -1105,6 +1100,16 @@ class ReaderViewModel @Inject constructor(
         // R-A, Stage 3 seam 4: the read flag, the tracker gates, the remove-after-read drive and
         // the mark-duplicates sweep are the progress recorder's; this is the drive.
         progressRecorder.onChapterCompleted(readerChapter)
+    }
+
+    /**
+     * The open chapter's set of visible pages changed without a page selection: a smart-merge
+     * absorb, a smart-merge reset (the toggle or the stub-bounds settings changed), or a page
+     * filter. Bumps [State.visiblePageEpoch] so the computed totals re-evaluate immediately —
+     * the page count the user sees tracks the merges as they happen, not the next page turn.
+     */
+    fun onVisiblePagesChanged() {
+        updateState { it.copy(visiblePageEpoch = it.visiblePageEpoch + 1) }
     }
 
     /**
@@ -1719,6 +1724,15 @@ class ReaderViewModel @Inject constructor(
         val viewer: Viewer? = null,
         val dialog: Dialog? = null,
         val menuVisible: Boolean = false,
+
+        /**
+         * Bumped on every visible-page mutation that does not arrive through a page selection
+         * (smart-merge absorb, smart-merge reset, page split, page-filter refresh). The page
+         * indicator and the seek bar read [totalPages], a computed property over the pages'
+         * hidden flags, which only re-evaluates when a new State instance arrives — so those
+         * mutations must emit one. See [onVisiblePagesChanged].
+         */
+        val visiblePageEpoch: Int = 0,
     ) {
         val currentChapter: ReaderChapter?
             get() = viewerChapters?.currChapter

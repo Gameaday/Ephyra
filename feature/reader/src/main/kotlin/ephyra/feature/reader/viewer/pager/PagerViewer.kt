@@ -30,6 +30,7 @@ import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.firstOrNull
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.isActive
@@ -145,16 +146,9 @@ abstract class PagerViewer(
                 launchSmartCombinePreScan(pages)
             } else {
                 preScanJob?.cancel()
-                pages?.forEach { page ->
-                    page.isAbsorbed = false
-                    page.resource.clearMergedBitmap()
-                    // 0 is the model's "unknown" state (the `clearLoadedImage` precedent): the
-                    // stale dimensions described a merged bitmap that no longer exists, and a
-                    // left-behind pair made the aspect ratio describe a page that is not there.
-                    page.resource.width = 0
-                    page.resource.height = 0
-                }
+                pages?.let(::resetSmartMergeState)
                 chapters?.let { rebuildItems(it) }
+                notifyVisiblePagesChanged()
             }
         }
     }
@@ -184,10 +178,23 @@ abstract class PagerViewer(
         chapters.currChapter.pageLoader?.onPageFiltered = {
             activity.runOnUiThread {
                 rebuildItems(chapters)
+                notifyVisiblePagesChanged()
             }
         }
 
         launchSmartCombinePreScan(chapters.currChapter.pages)
+
+        // If the stub bounds change while this chapter is open (reader settings sheet), the
+        // merge pass must re-run from a clean slate — loosening merges more, tightening
+        // un-merges. The observer is bound to the chapter's manga id — not to the first page's,
+        // which needs the page list already loaded and can be null at install time — and is
+        // started once per manga: a reader session never switches series, so a second
+        // collector could only double the re-scans.
+        val boundsMangaId = chapters.currChapter.mangaId
+        if (observedBoundsMangaId != boundsMangaId) {
+            observedBoundsMangaId = boundsMangaId
+            observeSmartMergeBounds(boundsMangaId)
+        }
 
         val curr = chapters.currChapter
         val pages = curr.pages
@@ -395,6 +402,10 @@ abstract class PagerViewer(
     }
 
     fun onPageAbsorb(parentPage: ReaderPage, absorbedPage: ReaderPage) {
+        // A reset (smart-merge toggle or stub-bounds change) can land between the pre-scan's
+        // bookkeeping and this UI-thread post: only fold away a page that is still merged.
+        // Production always sets the flag right before posting; a reset sets it back to false.
+        if (!absorbedPage.isAbsorbed) return
         parentPage.resource.mergedBitmap?.let { bmp ->
             parentPage.resource.width = bmp.width
             parentPage.resource.height = bmp.height
@@ -403,6 +414,7 @@ abstract class PagerViewer(
             currentPage = parentPage
         }
         _itemsState.update { current -> current.filter { it != absorbedPage } }
+        notifyVisiblePagesChanged()
         // Smart-combine merges the *following* page into its predecessor, so the parent
         // page contains the absorbed page's content. Completion must respect the vector
         // the user actually arrived with: swiping back into a chapter whose last visible
@@ -421,10 +433,6 @@ abstract class PagerViewer(
         }
     }
 
-    fun onPageAbsorb(page: ReaderPage) {
-        _itemsState.update { current -> current.filter { it != page } }
-    }
-
     fun onPageSplit(currentPage: ReaderPage, newPage: InsertPage) {
         _itemsState.update { current ->
             val list = current.toMutableList()
@@ -434,6 +442,7 @@ abstract class PagerViewer(
             }
             list
         }
+        notifyVisiblePagesChanged()
     }
 
     private fun launchSmartCombinePreScan(pages: List<ReaderPage>?) {
@@ -623,6 +632,73 @@ abstract class PagerViewer(
                 }
             }
         }
+    }
+
+    /**
+     * Re-runs the smart-merge pass whenever a preference that moves the open chapter's
+     * effective stub bounds changes (see [ReaderPreferences.smartMergeBoundsChanges]). Bound
+     * to the current chapter's series and restarted by [setChapters]; each emission cancels
+     * the previous reset+rescan, so a slider drag coalesces into a single pass on the final
+     * value without any debounce machinery.
+     */
+    private var smartMergeBoundsJob: Job? = null
+
+    /** The manga whose stub-bounds preferences the bounds observer currently watches. */
+    private var observedBoundsMangaId: Long? = null
+
+    private fun observeSmartMergeBounds(mangaId: Long) {
+        smartMergeBoundsJob?.cancel()
+        smartMergeBoundsJob = scope.launch {
+            readerPreferences.smartMergeBoundsChanges(mangaId).collectLatest {
+                resetAndRescanSmartCombine()
+            }
+        }
+    }
+
+    /**
+     * Re-runs the merge pass over the current chapter from a clean slate. Resetting first is
+     * what makes tightening the bounds work at all: the pre-scan only ever merges, so a
+     * smaller ceiling has to un-merge the previous pass's output before re-merging under the
+     * new bounds. The page-count totals are notified explicitly — the reset changed the set
+     * of visible pages without a page selection.
+     *
+     * Runs in full on every bounds emission — the body is non-suspending, so there is no
+     * coalescing; a burst of changes runs the pass repeatedly, and each run supersedes the
+     * previous scan via the [preScanJob] cancellation at the top of this function.
+     */
+    private fun resetAndRescanSmartCombine() {
+        preScanJob?.cancel()
+        val chapters = _chaptersState.value ?: return
+        val pages = chapters.currChapter.pages ?: return
+        resetSmartMergeState(pages)
+        rebuildItems(chapters)
+        notifyVisiblePagesChanged()
+        launchSmartCombinePreScan(pages)
+    }
+
+    /**
+     * Clears every merge the smart-merge pass has produced so a re-scan starts from the raw
+     * page list. Callers rebuild the item list and notify the view model afterwards.
+     */
+    private fun resetSmartMergeState(pages: List<ReaderPage>) {
+        pages.forEach { page ->
+            page.isAbsorbed = false
+            page.resource.clearMergedBitmap()
+            // 0 is the model's "unknown" state (the `clearLoadedImage` precedent): the
+            // stale dimensions described a merged bitmap that no longer exists, and a
+            // left-behind pair made the aspect ratio describe a page that is not there.
+            page.resource.width = 0
+            page.resource.height = 0
+        }
+    }
+
+    /**
+     * Tells the view model the open chapter's visible page set changed outside a page
+     * selection, so the computed page totals (indicator, seek bar) re-evaluate now instead of
+     * waiting for the next page turn.
+     */
+    private fun notifyVisiblePagesChanged() {
+        activity.viewModel.onVisiblePagesChanged()
     }
 
     override fun handleKeyEvent(event: KeyEvent): Boolean {
