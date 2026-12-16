@@ -416,4 +416,20 @@ class ReaderViewModelTest {
             expectNoEvents()
         }
     }
+
+    @Test
+    fun `onVisiblePagesChanged emits a new state so computed page totals re-evaluate`() = runTest {
+        val viewModel = createViewModel()
+        viewModel.state.test {
+            val initial = awaitItem()
+
+            viewModel.onVisiblePagesChanged()
+            val first = awaitItem()
+            assertEquals(initial.visiblePageEpoch + 1, first.visiblePageEpoch)
+
+            viewModel.onVisiblePagesChanged()
+            val second = awaitItem()
+            assertEquals(first.visiblePageEpoch + 1, second.visiblePageEpoch)
+        }
+    }
 }

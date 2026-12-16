@@ -1,10 +1,15 @@
 package ephyra.domain.reader.service
 
+import ephyra.core.common.preference.Preference
 import ephyra.core.common.preference.PreferenceStore
 import ephyra.core.common.preference.getEnum
 import ephyra.domain.reader.model.ReaderOrientation
 import ephyra.domain.reader.model.ReadingMode
 import ephyra.domain.reader.pager.SmartMergePolicy
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.merge
 
 class ReaderPreferences(
     private val preferenceStore: PreferenceStore,
@@ -88,23 +93,34 @@ class ReaderPreferences(
 
     // region Smart Merge (per-series configuration)
 
+    // The key shape has one owner: these accessors — readers, writers and the change observer
+    // below all resolve the same keys, so a rename or a fallback change cannot drift.
+    private fun smartMergeMinHeightPreference(mangaId: Long? = null): Preference<Float> =
+        preferenceStore.getFloat(
+            mangaId?.let { "smart_merge_min_height_$it" } ?: "smart_merge_min_height_default",
+            SmartMergePolicy.DEFAULT_MIN_HEIGHT_FRACTION,
+        )
+
+    private fun smartMergeMaxHeightPreference(mangaId: Long? = null): Preference<Float> =
+        preferenceStore.getFloat(
+            mangaId?.let { "smart_merge_max_height_$it" } ?: "smart_merge_max_height_default",
+            SmartMergePolicy.DEFAULT_MAX_HEIGHT_FRACTION,
+        )
+
     /**
      * Per-series stub floor for smart merge (inclusive), as a fraction of the reference page's
      * height. The default is [SmartMergePolicy.DEFAULT_MIN_HEIGHT_FRACTION] — 0 % since the
      * 2026-11-09 owner directive: even a 1 px filler strip is a stub and must merge. The bounds
      * live in [SmartMergePolicy] (the one owner; `ImageUtil` and `Downloader` no longer carry
-     * their own copies). No setter exists yet: a settings surface for these per-series keys is
-     * deferred to the user-options refinement workstream.
+     * their own copies). The reader re-runs its merge pass over the open chapter whenever
+     * these change — see [smartMergeBoundsChanges].
      */
-    fun smartMergeMinHeightFraction(mangaId: Long? = null): Float {
-        val key = mangaId?.let { "smart_merge_min_height_$it" } ?: "smart_merge_min_height_default"
-        return preferenceStore.getFloat(key, SmartMergePolicy.DEFAULT_MIN_HEIGHT_FRACTION).getSync()
-    }
+    fun smartMergeMinHeightFraction(mangaId: Long? = null): Float =
+        smartMergeMinHeightPreference(mangaId).getSync()
 
     /** Sets the per-series (or default, when [mangaId] is null) stub floor, inclusive. */
     fun setSmartMergeMinHeightFraction(mangaId: Long?, value: Float) {
-        val key = mangaId?.let { "smart_merge_min_height_$it" } ?: "smart_merge_min_height_default"
-        preferenceStore.getFloat(key, SmartMergePolicy.DEFAULT_MIN_HEIGHT_FRACTION).set(value)
+        smartMergeMinHeightPreference(mangaId).set(value)
     }
 
     /**
@@ -113,15 +129,33 @@ class ReaderPreferences(
      * height is real content and is never absorbed. The user can raise it up to 100 % per series.
      * See [smartMergeMinHeightFraction] for the single-owner note.
      */
-    fun smartMergeMaxHeightFraction(mangaId: Long? = null): Float {
-        val key = mangaId?.let { "smart_merge_max_height_$it" } ?: "smart_merge_max_height_default"
-        return preferenceStore.getFloat(key, SmartMergePolicy.DEFAULT_MAX_HEIGHT_FRACTION).getSync()
-    }
+    fun smartMergeMaxHeightFraction(mangaId: Long? = null): Float =
+        smartMergeMaxHeightPreference(mangaId).getSync()
 
     /** Sets the per-series (or default, when [mangaId] is null) stub ceiling, exclusive. */
     fun setSmartMergeMaxHeightFraction(mangaId: Long?, value: Float) {
-        val key = mangaId?.let { "smart_merge_max_height_$it" } ?: "smart_merge_max_height_default"
-        preferenceStore.getFloat(key, SmartMergePolicy.DEFAULT_MAX_HEIGHT_FRACTION).set(value)
+        smartMergeMaxHeightPreference(mangaId).set(value)
+    }
+
+    /**
+     * Emits whenever a preference that can move the EFFECTIVE stub bounds of [mangaId]'s
+     * chapters changes: the per-series keys when a series is named, and always the default
+     * keys — a series whose per-series key was never written falls back to the default value,
+     * so a default change moves its effective bounds too. Each source skips its initial
+     * snapshot: collectors re-scan an open chapter, they do not want a scan for the value
+     * they just read. Values are deliberately not carried — any emission means "re-read the
+     * bounds and re-run the merge pass over the open chapter".
+     */
+    fun smartMergeBoundsChanges(mangaId: Long?): Flow<Unit> {
+        val sources = mutableListOf(
+            smartMergeMinHeightPreference().changes().drop(1),
+            smartMergeMaxHeightPreference().changes().drop(1),
+        )
+        if (mangaId != null) {
+            sources += smartMergeMinHeightPreference(mangaId).changes().drop(1)
+            sources += smartMergeMaxHeightPreference(mangaId).changes().drop(1)
+        }
+        return merge(*sources.toTypedArray()).map { }
     }
     // endregion
 

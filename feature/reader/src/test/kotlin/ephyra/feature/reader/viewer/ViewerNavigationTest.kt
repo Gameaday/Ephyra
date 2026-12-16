@@ -469,6 +469,10 @@ class ViewerNavigationTest {
         val pages = chapters.currChapter.pages!!
         val page0 = pages[0]
         val page1 = pages[1]
+        // Production sets the merged flag on the absorbed page right before posting the
+        // absorb; the viewer refuses to fold away a page that is not merged (a reset can land
+        // between the pre-scan's bookkeeping and the UI-thread post).
+        page1.isAbsorbed = true
 
         viewer.currentPage = page1
         viewer.onPageAbsorb(page0, page1)
@@ -478,6 +482,9 @@ class ViewerNavigationTest {
         verify {
             activity.viewModel.checkChapterCompletion(page0, NavigationVector.FORWARD)
         }
+        // The absorb changed the visible page set without a page selection; the computed page
+        // totals only re-evaluate when the view model emits a new State, so the absorb drives it.
+        verify { activity.viewModel.onVisiblePagesChanged() }
     }
 
     @Test
@@ -488,12 +495,51 @@ class ViewerNavigationTest {
         viewer.setChapters(chapters)
 
         val pages = chapters.currChapter.pages!!
+        pages[1].isAbsorbed = true
         viewer.currentPage = pages[1]
         viewer.onPageAbsorb(pages[0], pages[1])
 
         verify {
             activity.viewModel.checkChapterCompletion(pages[0], NavigationVector.BACKWARD)
         }
+    }
+
+    @Test
+    fun `onPageAbsorb refuses to fold away a page that is no longer merged`() = runTest(testDispatcher) {
+        every { activity.viewModel.lastNavigationVector } returns NavigationVector.FORWARD
+        val viewer = L2RPagerViewer(activity, downloadManager, readerPreferences, uiPreferences)
+        val chapters = createViewerChapters(chapterId = 22L, pageCount = 3)
+        viewer.setChapters(chapters)
+
+        val pages = chapters.currChapter.pages!!
+        // No isAbsorbed flag: this absorb post lost a race with a reset (toggle or stub-bounds
+        // change) that already restored the page. Folding it away would make a visible page
+        // vanish until the next rebuild.
+        viewer.onPageAbsorb(pages[0], pages[1])
+
+        assertTrue(viewer.itemsState.value.contains(pages[1]), "Un-merged page must stay in the items list")
+    }
+
+    @Test
+    fun `a stub-bounds change re-scans the open chapter from a clean slate`() = runTest(testDispatcher) {
+        val viewer = L2RPagerViewer(activity, downloadManager, readerPreferences, uiPreferences)
+        val chapters = createViewerChapters(chapterId = 23L, pageCount = 3)
+        viewer.setChapters(chapters)
+
+        val pages = chapters.currChapter.pages!!
+        // Simulate a previous merge pass's output.
+        val page1 = pages[1]
+        page1.isAbsorbed = true
+
+        // The reader settings sheet wrote a new per-series stub bound for this manga.
+        readerPreferences.setSmartMergeMinHeightFraction(1L, 0.05f)
+        testScheduler.advanceUntilIdle()
+
+        // The re-scan starts from a clean slate: the previous pass's absorbed flag is cleared
+        // and the view model is notified that the visible set changed.
+        assertFalse(page1.isAbsorbed, "A bounds change must reset the previous pass's absorption")
+        verify { activity.viewModel.onVisiblePagesChanged() }
+        viewer.destroy()
     }
 
     @Test
