@@ -31,11 +31,14 @@ private fun VersionCatalog.getPlugin(name: String) =
 
 internal fun Project.configureAndroid(commonExtension: CommonExtension) {
     val compileSdkValue = AndroidConfig.COMPILE_SDK
+    val compileSdkMinorValue = AndroidConfig.COMPILE_SDK_MINOR
     val minSdkVersion = AndroidConfig.MIN_SDK
+
+    commonExtension.compileSdk = compileSdkValue
+    commonExtension.compileSdkMinor = compileSdkMinorValue
 
     when (commonExtension) {
         is ApplicationExtension -> {
-            commonExtension.compileSdk = compileSdkValue
             commonExtension.defaultConfig.minSdk = minSdkVersion
             commonExtension.compileOptions {
                 sourceCompatibility = AndroidConfig.JavaVersion
@@ -52,7 +55,6 @@ internal fun Project.configureAndroid(commonExtension: CommonExtension) {
         }
 
         is LibraryExtension -> {
-            commonExtension.compileSdk = compileSdkValue
             commonExtension.defaultConfig.minSdk = minSdkVersion
             commonExtension.compileOptions {
                 sourceCompatibility = AndroidConfig.JavaVersion
@@ -69,7 +71,6 @@ internal fun Project.configureAndroid(commonExtension: CommonExtension) {
         }
 
         is TestExtension -> {
-            commonExtension.compileSdk = compileSdkValue
             commonExtension.defaultConfig.minSdk = minSdkVersion
             commonExtension.compileOptions {
                 sourceCompatibility = AndroidConfig.JavaVersion
