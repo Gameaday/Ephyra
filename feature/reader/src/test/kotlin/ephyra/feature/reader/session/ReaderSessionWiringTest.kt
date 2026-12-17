@@ -67,9 +67,13 @@ import java.util.concurrent.TimeUnit
  * real Dispatchers.IO pool -- a thread this test cannot join. If that coroutine were still
  * in flight when the next test's BeforeEach stubs the same mocks, the stub registry would be
  * mutated concurrently with a live call, and the exception surfaces in the *next* test as
- * UncaughtExceptionsBeforeTest rather than in the test that leaked it. The smart-combine read is
- * the last stubbed-mock call on that path, so the selection test awaits it before finishing;
- * what remains on the IO coroutine afterwards is pure code and never-stubbed mocks.
+ * UncaughtExceptionsBeforeTest rather than in the test that leaked it. The DB progress write
+ * (`updateChapter.await`) is the last stubbed-mock call on that path, so the selection test
+ * awaits it before finishing; what remains on the IO coroutine afterwards is pure code and
+ * never-stubbed mocks. That write is skipped entirely when progress did not change, so the
+ * selection test picks a page whose index differs from the chapter's initial `lastPageRead`:
+ * the smart-combine read this latch used to wait on left `updateChapterProgress` as dead code
+ * in the B-095 audit, and the write has been the path's last stubbed call ever since.
  */
 @OptIn(ExperimentalCoroutinesApi::class)
 class ReaderSessionWiringTest {
@@ -105,7 +109,7 @@ class ReaderSessionWiringTest {
 
     private val testDispatcher = UnconfinedTestDispatcher()
 
-    /** Counted down by the smart-combine read, the last stubbed call of the progress write. */
+    /** Counted down by the DB progress write, the last stubbed call on the IO coroutine. */
     private lateinit var progressWriteReached: CountDownLatch
 
     @BeforeEach
@@ -137,14 +141,12 @@ class ReaderSessionWiringTest {
         }
         every { libraryPreferences.markDuplicateReadChapterAsRead() } returns markDuplicatePref
 
-        // The last stubbed-mock call of the IO progress write; see the class KDoc.
-        val smartCombinePref: Preference<Boolean> = mockk(relaxed = true) {
-            coEvery { get() } coAnswers {
-                progressWriteReached.countDown()
-                false
-            }
+        // The last stubbed-mock call of the IO progress write; see the class KDoc. The write
+        // is skipped entirely when neither lastPageRead nor read changed, so the selection
+        // test must select a page that changes progress for this latch to have an edge.
+        coEvery { updateChapter.await(any()) } coAnswers {
+            progressWriteReached.countDown()
         }
-        every { readerPreferences.smartCombinePaged() } returns smartCombinePref
     }
 
     @AfterEach
@@ -211,13 +213,16 @@ class ReaderSessionWiringTest {
         }
         readerChapter.state = ReaderChapter.State.Loaded(pages)
 
-        viewModel.onEvent(ReaderEvent.PageSelected(pages.first()))
+        // Page index 2 changes lastPageRead (0 -> 2), so the IO progress write really runs
+        // and reaches its last stubbed call; page 0 would skip the write (nothing changed)
+        // and the latch below would never count down.
+        viewModel.onEvent(ReaderEvent.PageSelected(pages[2]))
 
         // The selection persists progress on Dispatchers.IO; wait for that coroutine to pass
         // its last stubbed call so it cannot race the next test's stubbing (class KDoc).
         assertTrue(
             progressWriteReached.await(5, TimeUnit.SECONDS),
-            "the IO progress write must reach the smart-combine read within the deadline",
+            "the IO progress write must reach its last stubbed call within the deadline",
         )
         // No sleep follows on purpose. The latch is the happens-before edge: it is counted down
         // by the last stubbed call on the path, and everything after it on that coroutine is pure
