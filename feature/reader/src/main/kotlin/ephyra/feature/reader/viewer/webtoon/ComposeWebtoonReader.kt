@@ -11,6 +11,7 @@ import androidx.compose.foundation.gestures.calculateZoom
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.scrollBy
 import androidx.compose.foundation.gestures.waitForUpOrCancellation
+import androidx.compose.foundation.interaction.DragInteraction
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -170,6 +171,10 @@ fun ComposeWebtoonReader(
         resolveReaderStartIndex(items, chapters?.currChapter)
     }
 
+    // Shared with the per-chapter key block below and re-armed per chapter, so a revisit
+    // re-holds its start position; see [WebtoonStartPositionHold] for the contract.
+    val startHold = remember { WebtoonStartPositionHold() }
+
     val isCurrentChapterDownloaded = remember(chapters) {
         chapters?.currChapter?.state is ReaderChapter.State.Loaded
     }
@@ -191,6 +196,7 @@ fun ComposeWebtoonReader(
         val zoomHost = remember(zoomState, lazyListState) {
             WebtoonZoomGestureHost(zoomState) { correction ->
                 if (correction != 0f) {
+                    startHold.onUserScrollIntent()
                     scope.launch { lazyListState.scrollBy(correction) }
                 }
             }
@@ -246,12 +252,48 @@ fun ComposeWebtoonReader(
         // marker on chapter change, so revisits still re-position exactly once without
         // accumulating ids over a long session.
         val positionTracker = remember { ChapterPositionTracker() }
+        // The list stays scroll-locked until the one-shot positioning has run: the crossing
+        // gesture's residual input must not scroll a chapter the user has not started reading.
+        var positioned by remember { mutableStateOf(false) }
         LaunchedEffect(currentChapterId, items.size) {
-            if (currentChapterId != null && positionTracker.claimPosition(currentChapterId)) {
-                lazyListState.scrollToItem(
-                    index = initialIndex.coerceIn(0, (items.size - 1).coerceAtLeast(0)),
-                    scrollOffset = 0,
-                )
+            if (!positioned) {
+                if (currentChapterId != null && positionTracker.claimPosition(currentChapterId)) {
+                    lazyListState.scrollToItem(
+                        index = initialIndex.coerceIn(0, (items.size - 1).coerceAtLeast(0)),
+                        scrollOffset = 0,
+                    )
+                }
+                positioned = true
+            }
+        }
+
+        // Start-position hold (owner report: swiping down into the next chapter could land on
+        // "segment 4" instead of the very top). While a chapter's strips are still
+        // placeholder-sized, several items fit the viewport at once, and settling layout can
+        // move the fresh list before any image decodes; the real strip heights then lock the
+        // viewport onto a later placeholder, and the one-shot above never re-fires. The hold
+        // re-asserts the resolved start item whenever the visible index drifts, until the
+        // user's first scroll intent in this chapter -- after that the chapter scrolls
+        // wherever the user takes it.
+        LaunchedEffect(lazyListState, items, initialIndex) {
+            val target = initialIndex.coerceIn(0, (items.size - 1).coerceAtLeast(0))
+            if (currentChapterId != null) {
+                startHold.onChapter(currentChapterId)
+            }
+            snapshotFlow { lazyListState.firstVisibleItemIndex }
+                .collect { first ->
+                    if (
+                        currentChapterId != null &&
+                        startHold.shouldReassert(currentChapterId, first, target)
+                    ) {
+                        lazyListState.scrollToItem(index = target, scrollOffset = 0)
+                    }
+                }
+        }
+        // The hold's disarm latch: a drag on the list itself.
+        LaunchedEffect(lazyListState) {
+            lazyListState.interactionSource.interactions.collect { interaction ->
+                if (interaction is DragInteraction.Start) startHold.onUserScrollIntent()
             }
         }
 
@@ -259,6 +301,7 @@ fun ComposeWebtoonReader(
         LaunchedEffect(viewer, lazyListState) {
             viewer.scrollToIndexRequest.collect { targetIndex ->
                 if (targetIndex in items.indices) {
+                    startHold.onUserScrollIntent()
                     lazyListState.scrollToItem(targetIndex)
                 }
             }
@@ -267,6 +310,7 @@ fun ComposeWebtoonReader(
         // Listen to external scroll-by requests (e.g. from volume keys or D-pad)
         LaunchedEffect(viewer, lazyListState, scrollDistance) {
             viewer.scrollByRequest.collect { factor ->
+                startHold.onUserScrollIntent()
                 lazyListState.animateScrollBy(factor * scrollDistance)
             }
         }
@@ -379,6 +423,7 @@ fun ComposeWebtoonReader(
             // document units, and `clip` keeps the scaled result inside the viewport.
             LazyColumn(
                 state = lazyListState,
+                userScrollEnabled = positioned,
                 // A4: the one container transform now lives in `webtoonDocumentTransform` —
                 // the same code path an E2 pinch injection can drive, rather than a transform
                 // only reachable through this composition.
@@ -429,6 +474,7 @@ fun ComposeWebtoonReader(
                                             if (!lazyListState.canScrollForward) {
                                                 onNextChapter()
                                             } else {
+                                                startHold.onUserScrollIntent()
                                                 scope.launch { lazyListState.animateScrollBy(scrollDistance) }
                                             }
                                         }
@@ -438,6 +484,7 @@ fun ComposeWebtoonReader(
                                             if (!lazyListState.canScrollBackward) {
                                                 onPreviousChapter()
                                             } else {
+                                                startHold.onUserScrollIntent()
                                                 scope.launch { lazyListState.animateScrollBy(-scrollDistance) }
                                             }
                                         }
@@ -452,6 +499,7 @@ fun ComposeWebtoonReader(
                                 goingToChapterDownloaded = isPreviousChapterDownloaded,
                                 onTransitionClick = onPreviousChapter,
                                 onReturnClick = {
+                                    startHold.onUserScrollIntent()
                                     scope.launch { lazyListState.animateScrollBy(scrollDistance) }
                                 },
                                 onReturnToSeries = onReturnToSeries,
@@ -468,6 +516,7 @@ fun ComposeWebtoonReader(
                                 goingToChapterDownloaded = isNextChapterDownloaded,
                                 onTransitionClick = onNextChapter,
                                 onReturnClick = {
+                                    startHold.onUserScrollIntent()
                                     scope.launch { lazyListState.animateScrollBy(-scrollDistance) }
                                 },
                                 onReturnToSeries = onReturnToSeries,
