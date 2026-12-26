@@ -26,6 +26,23 @@ interface Source {
         get() = ""
 
     /**
+     * Primary language of the source as a valid IETF BCP 47 tag.
+     *
+     * For backward compatibility with pre-1.7 sources, falls back to [lang] and normalizes
+     * `"all"` to `"mul"` and `""` / `"other"` to `"und"`.
+     *
+     * @see SManga.language
+     * @see SChapter.language
+     * @since tachiyomix 1.7
+     */
+    val language: String
+        get() = when (lang) {
+            "all" -> "mul"
+            "", "other" -> "und"
+            else -> lang
+        }
+
+    /**
      * Whether the source has support for latest updates.
      */
     val supportsLatest: Boolean

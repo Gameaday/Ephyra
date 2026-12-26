@@ -38,11 +38,12 @@ class ChapterImpl : Chapter {
     // attached/copy-merged by extensions via `copyFrom`; host storage keeps it empty.
     override var memo: JsonObject = JsonObject(emptyMap())
 
-    // Inherited from `SChapter` (tachiyomix 1.7). These describe the *source's* view of a chapter —
-    // its own string numbering, volume, scanlation groups, content language, lock state and note.
+    // Inherited from `SChapter` (tachiyomix 1.7). These describe the *source's* view of a chapter.
     // Host storage does not persist them, so they stay at their defaults rather than being invented;
     // `chapter_number` above remains the stored value and `effectiveNumber()` prefers `number` when
     // an extension sets it.
+    override var thumbnail: eu.kanade.tachiyomi.source.model.SChapter.Thumbnail? = null
+
     override var number: String? = null
 
     override var volume: String? = null
@@ -51,9 +52,27 @@ class ChapterImpl : Chapter {
 
     override var language: String? = null
 
-    override var locked: Boolean = false
+    override var contentAccess: eu.kanade.tachiyomi.source.model.SChapter.ContentAccess =
+        eu.kanade.tachiyomi.source.model.SChapter.ContentAccess.Open
+
+    @Deprecated("Provide SChapter.contentAccess instead")
+    override var locked: Boolean
+        get() = contentAccess != eu.kanade.tachiyomi.source.model.SChapter.ContentAccess.Open &&
+            contentAccess != eu.kanade.tachiyomi.source.model.SChapter.ContentAccess.Unlocked
+        set(value) {
+            contentAccess = if (value) {
+                eu.kanade.tachiyomi.source.model.SChapter.ContentAccess.Locked
+            } else {
+                eu.kanade.tachiyomi.source.model.SChapter.ContentAccess.Open
+            }
+        }
 
     override var note: String? = null
+
+    override var stats: eu.kanade.tachiyomi.source.model.SChapter.Stats =
+        eu.kanade.tachiyomi.source.model.SChapter.Stats()
+
+    override var hasMusic: Boolean = false
 
     override fun equals(other: Any?): Boolean {
         if (this === other) return true

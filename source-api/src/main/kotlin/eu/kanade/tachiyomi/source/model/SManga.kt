@@ -11,15 +11,96 @@ interface SManga : Serializable {
 
     var title: String
 
+    /**
+     * Alternative titles for the manga.
+     *
+     * This list can include official translations, romanizations,
+     * or other titles the series is known by in different regions or languages.
+     *
+     * @since tachiyomix 1.7
+     */
+    var altTitles: List<String>
+
+    var thumbnail_url: String?
+
+    /**
+     * URL of the manga's banner image.
+     *
+     * Typically, a wide image shown in headers or detailed views.
+     * May be `null` if the source does not provide one.
+     *
+     * @since tachiyomix 1.7
+     */
+    var banner: String?
+
     var artist: String?
 
     var author: String?
+
+    var status: Int
+
+    /**
+     * Primary language of the manga.
+     *
+     * Expected to be a valid IETF BCP 47 language tag, for example:
+     * * `"en"` → English
+     * * `"en-US"` → English (United States)
+     * * `"zh-Hant"` → Traditional Chinese
+     * * `"es-419"` → Spanish (Latin America)
+     * * `"mul"` → Multiple languages
+     * * `"und"` → Undetermined
+     *
+     * If `Source.language` is not `"mul"`, any non-null value must match it.
+     * A `null` value should be treated as `Source.language`.
+     *
+     * @see eu.kanade.tachiyomi.source.Source.language
+     * @see SChapter.language
+     * @since tachiyomix 1.7
+     */
+    var language: String?
+
+    /**
+     * Language the manga was originally published in.
+     *
+     * Expected to be a valid IETF BCP 47 language tag, following the same format as [language].
+     * `null` if unknown.
+     *
+     * @see language
+     * @since tachiyomix 1.7
+     */
+    var originalLanguage: String?
+
+    /**
+     * Age-based content rating of the manga.
+     *
+     * `null` if unknown.
+     *
+     * @since tachiyomix 1.7
+     */
+    var contentRating: ContentRating?
+
+    /**
+     * Source-provided rating of the manga.
+     *
+     * `null` if the source has no rating for it.
+     *
+     * @see Rating
+     * @since tachiyomix 1.7
+     */
+    var rating: Rating?
+
+    /**
+     * Legacy percentile rating score kept for `tachiyomix 1.7.0-pr1` compatibility.
+     * Prefer [rating] instead.
+     */
+    @Deprecated("Provide SManga.rating instead")
+    var score: Int?
 
     var description: String?
 
     /**
      * Single-genre string. Deprecated upstream in favour of [genres]; kept because extensions
-     * compiled against older APIs still assign it and [effectiveGenres] reads it.
+     * compiled against older APIs still assign it. Backed by [genres] in [SMangaImpl].
      */
     @Deprecated("Provide SManga.genres instead")
     var genre: String?
@@ -27,56 +108,51 @@ interface SManga : Serializable {
     /**
      * Genres, as the list the source actually reports.
      *
-     * **Why this is not the same thing as [genre].** Upstream deprecates [genre] rather than
-     * removing it, declares this authoritative, and does **not** mirror one into the other. So an
-     * extension that sets only [genres] leaves [genre] null, and an app that reads [genre] sees
-     * nothing from a source using the current field.
-     *
-     * That is only possible because the field exists. Assigning one this interface does not declare
-     * fails with `NoSuchFieldError` — after the extension loaded, mid-browse, with no useful
-     * message. See [effectiveGenres] for reading both.
-     *
      * @since tachiyomix 1.7
      */
     var genres: List<String>
 
     /**
-     * Preferred reading mode the source reports, or `null` when it offers a mix and is explicit that
-     * it has no majority.
+     * Links to other sites about the manga, such as its official site or where to buy it.
+     *
+     * @see ExternalLink
+     * @since tachiyomix 1.7
+     */
+    var externalLinks: List<ExternalLink>
+
+    /**
+     * Labelled information about the manga that has no property of its own. Defaults to an empty list.
+     *
+     * @see ExtraInfo
+     * @since tachiyomix 1.7
+     */
+    var extraInfo: List<ExtraInfo>
+
+    /**
+     * Ids of the manga on trackers, keyed by tracker.
+     *
+     * Only include trackers the source knows the id for. Defaults to an empty map.
+     *
+     * @see Tracker
+     * @since tachiyomix 1.7
+     */
+    var trackers: Map<Tracker, String>
+
+    /**
+     * Counts for the whole manga. Defaults to [Stats] with all counts unknown.
+     *
+     * @since tachiyomix 1.7
+     */
+    var stats: Stats
+
+    /**
+     * Preferred reading mode provided by the source, or the majority from the source.
+     *
+     * Leave it `null` if the source provides entries of various modes and doesn't provide explicit data.
      *
      * @since tachiyomix 1.7
      */
     var readingMode: ReadingMode?
-
-    /** A wide header image, when the source offers one. */
-    var banner: String?
-
-    /** Alternative titles — official translations, romanizations, regional names. */
-    var altTitles: List<String>
-
-    /**
-     * BCP 47 tag for the work's primary language. `null` means "same as the source's language".
-     *
-     * @since tachiyomix 1.7
-     */
-    var language: String?
-
-    /** Source-provided rating as a percentile, or `null` when there is none. */
-    var score: Int?
-
-    /**
-     * Content rating, for sources that expose one.
-     *
-     * Non-null upstream with a `SAFE` default, because an app filtering or blurring covers has to
-     * be able to read it without a null check on a field that is almost always set.
-     *
-     * @since tachiyomix 1.7
-     */
-    var contentRating: ContentRating
-
-    var status: Int
-
-    var thumbnail_url: String?
 
     var update_strategy: UpdateStrategy
 
@@ -87,68 +163,141 @@ interface SManga : Serializable {
      *
      * The JSON object is not visible to users and is intended for internal or source-specific
      * purposes. Apps may define their own namespaced keys (e.g., `"ephyra.*"`) for sources to
-     * populate. This mirrors the upstream `tachiyomix` 1.6 `SManga` API — extensions compiled
-     * against it call `getMemo()`/`setMemo()` on instances, so this member must exist or the
-     * extension crashes at runtime with an `IncompatibleClassChangeError`.
+     * populate.
      *
      * @since tachiyomix 1.6
      */
     var memo: JsonObject
 
+    @Suppress("DEPRECATION")
     fun effectiveGenres(): List<String>? {
-        // Reads both, because upstream does not mirror one into the other: an extension compiled
-        // against 1.7 sets `genres` and leaves `genre` null, and one compiled against 1.4 does the
-        // reverse. Preferring the current field and falling back means neither source's genres are
-        // silently invisible.
         if (genres.isNotEmpty()) return genres
         if (genre.isNullOrBlank()) return null
         return genre?.split(", ")?.map { it.trim() }?.filterNot { it.isBlank() }?.distinct()
     }
 
+    @Suppress("DEPRECATION")
     fun copy() = create().also {
         it.url = url
         it.title = title
+        it.altTitles = altTitles
         it.artist = artist
         it.author = author
         it.description = description
-        it.genre = genre
         it.genres = genres
         it.status = status
         it.thumbnail_url = thumbnail_url
+        it.banner = banner
+        it.language = language
+        it.originalLanguage = originalLanguage
+        it.contentRating = contentRating
+        it.rating = rating
+        it.score = score
+        it.externalLinks = externalLinks
+        it.extraInfo = extraInfo
+        it.trackers = trackers
+        it.stats = stats
+        it.readingMode = readingMode
         it.update_strategy = update_strategy
         it.initialized = initialized
         it.memo = memo
-        it.banner = banner
-        it.altTitles = altTitles
-        it.language = language
-        it.score = score
-        it.contentRating = contentRating
-        it.readingMode = readingMode
     }
 
     /**
-     * Age or content rating, for sources that expose one.
+     * Rating of a manga on the source.
      *
-     * Defaults to [SAFE] upstream because an app blurring covers has to be able to read it without a
-     * null check on a field that is almost always unset.
+     * @property score Percentile score, between 0 and 100.
+     * @property votes Number of ratings behind [score], `null` if unknown.
+     * @since tachiyomix 1.7
+     */
+    class Rating(
+        val score: Int,
+        val votes: Int? = null,
+    )
+
+    /**
+     * Link to another site about a manga.
+     *
+     * @property label What the link is, shown to the user as given.
+     * @property url Absolute URL of the link.
+     * @property language Language of the linked site, as an IETF BCP 47 tag like [SManga.language].
+     * `null` if unknown or not tied to a language.
+     * @since tachiyomix 1.7
+     */
+    class ExternalLink(
+        val label: String,
+        val url: String,
+        val language: String? = null,
+    )
+
+    /**
+     * Entry of [SManga.extraInfo].
+     *
+     * @property label What the value is, shown to the user as given.
+     * @property value Value of the entry, shown to the user as given.
+     * @since tachiyomix 1.7
+     */
+    class ExtraInfo(
+        val label: String,
+        val value: String,
+    )
+
+    /**
+     * Trackers a source can give the manga's id for in [SManga.trackers].
      *
      * @since tachiyomix 1.7
      */
+    enum class Tracker {
+        AniList,
+        Bangumi,
+        Comick,
+        Hikka,
+        Kitsu,
+        MangaBaka,
+        MangaUpdates,
+        MyAnimeList,
+        Shikimori,
+        AnimePlanet,
+        NovelUpdates,
+    }
+
+    /**
+     * Counts for a manga on the source. A count is `null` if the source does not provide it.
+     *
+     * @property views Number of times the manga was viewed or read.
+     * @property likes Number of likes the manga received.
+     * @property followers Number of users following the manga, such as subscribers or bookmarks.
+     * @since tachiyomix 1.7
+     */
+    data class Stats(
+        val views: Long? = null,
+        val likes: Long? = null,
+        val followers: Long? = null,
+    )
+
     enum class ContentRating {
-        SAFE,
-        SUGGESTIVE,
-        ADULT,
+        /** Suitable for all ages. */
+        Everyone,
+
+        /** Suitable for teens. May contain violence, suggestive themes or strong language. */
+        Teen,
+
+        /** Suitable for mature readers. May contain intense violence, gore, sexual content or strong language. */
+        Mature,
+
+        /** Suitable for adults only. */
+        Adults,
     }
 
-    /**
-     * Preferred reading mode the source reports.
-     *
-     * @since tachiyomix 1.7
-     */
     enum class ReadingMode {
-        RIGHT_TO_LEFT,
-        LEFT_TO_RIGHT,
-        LONG_STRIP,
+        /** Pages read from right to left, as in most manga. */
+        RightToLeft,
+
+        /** Pages read from left to right, as in most comics. */
+        LeftToRight,
+
+        /** One continuous vertical strip, as in most webtoons. */
+        LongStrip,
     }
 
     companion object {
@@ -157,8 +306,24 @@ interface SManga : Serializable {
         const val COMPLETED = 2
         const val LICENSED = 3
         const val PUBLISHING_FINISHED = 4
+
+        /** The manga's publication stopped before its planned end. */
         const val CANCELLED = 5
         const val ON_HIATUS = 6
+
+        /**
+         * The source stopped releasing the manga, while its publication goes on.
+         *
+         * @since tachiyomix 1.7
+         */
+        const val DROPPED = 7
+
+        /**
+         * The manga is announced but hasn't started publishing.
+         *
+         * @since tachiyomix 1.7
+         */
+        const val UPCOMING = 8
 
         fun create(): SManga {
             return SMangaImpl()

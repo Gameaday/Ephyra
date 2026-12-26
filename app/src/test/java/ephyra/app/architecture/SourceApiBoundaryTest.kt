@@ -17,6 +17,7 @@ class SourceApiBoundaryTest {
         val root = repositoryRoot()
         val compatibilityFiles = setOf(
             "source-api/src/main/kotlin/ephyra/source/api/LegacySourceGateway.kt",
+            "source-api/src/main/kotlin/eu/kanade/tachiyomi/AppInfo.kt",
             "source-api/src/main/kotlin/eu/kanade/tachiyomi/source/online/HttpSource.kt",
             "source-api/src/main/kotlin/eu/kanade/tachiyomi/source/online/ParsedHttpSource.kt",
             "source-api/src/main/kotlin/eu/kanade/tachiyomi/source/online/ResolvableSource.kt",
@@ -25,7 +26,9 @@ class SourceApiBoundaryTest {
             // category as HttpSource above — compatibility code that the boundary may not police.
             "source-api/src/main/kotlin/eu/kanade/tachiyomi/source/online/PageImageAddress.kt",
             "source-api/src/main/kotlin/eu/kanade/tachiyomi/source/CatalogueSource.kt",
+            "source-api/src/main/kotlin/eu/kanade/tachiyomi/source/ResolvableSource.kt",
             "source-api/src/main/kotlin/eu/kanade/tachiyomi/source/Source.kt",
+            "source-api/src/main/kotlin/eu/kanade/tachiyomi/source/SourceMigrator.kt",
         )
         val targetFiles = File(root, "source-api/src/main")
             .walkTopDown()

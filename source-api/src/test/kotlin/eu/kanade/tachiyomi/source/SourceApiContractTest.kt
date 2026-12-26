@@ -55,7 +55,7 @@ class SourceApiContractTest {
         assertFalse(
             type.declaredMethods.any { it.name == name },
             "Removed 1.4/1.5 ABI member `$type.$name` is back. `ExtensionLoader.SUPPORTED_LIB_VERSIONS` " +
-                "is `listOf(1.6)`, so no loadable extension can reach it.",
+                "is `listOf(1.6, 1.7)`, so no loadable extension can reach it.",
         )
     }
 
@@ -69,6 +69,7 @@ class SourceApiContractTest {
         assertSuspendMember(source, "getPageList")
         assertSuspendMember(source, "getMangaDetails")
         assertSuspendMember(source, "getChapterList")
+        assertMember(source, "getLanguage")
         // The 1.4/1.5 Observable bridge was removed with WS1: `ExtensionLoader` refuses anything
         // below 1.6, so the deprecated surface is unreachable. Pinned absent so it cannot return.
         assertAbsentMember(source, "fetchMangaDetails")
@@ -107,6 +108,7 @@ class SourceApiContractTest {
         assertMember(http, "pageListRequest")
         assertMember(http, "pageListParse")
         assertSuspendMember(http, "getImageUrl")
+        assertSuspendMember(http, "musicRequest")
         // Removed with the 1.4/1.5 ABI (WS1). The image chain is now `Page.imageUrl` plus
         // `getImageUrl`; `fetchImageUrl`/`imageUrlRequest`/`imageUrlParse` served the legacy
         // fetch-and-parse path that no loadable extension can reach.

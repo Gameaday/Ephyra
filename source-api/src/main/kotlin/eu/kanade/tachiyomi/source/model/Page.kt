@@ -15,6 +15,32 @@ open class Page(
     @Transient var uri: Uri? = null, // Deprecated but can't be deleted due to extensions
 ) : ProgressListener {
 
+    /**
+     * Key of the music playing while this page is shown, turned into a request with
+     * [musicRequest][eu.kanade.tachiyomi.source.online.HttpSource.musicRequest] right before it's played or
+     * downloaded. `null` for no music.
+     *
+     * @see SChapter.hasMusic
+     * @since tachiyomix 1.7
+     */
+    var musicKey: String? = null
+
+    /**
+     * No-arg constructor matching `tachiyomix 1.7` (`Page()`).
+     */
+    constructor() : this(index = 0, url = "", imageUrl = null, uri = null)
+
+    /**
+     * `tachiyomix 1.7` constructor without `index`/`uri`.
+     */
+    constructor(
+        url: String = "",
+        imageUrl: String? = null,
+        musicKey: String? = null,
+    ) : this(index = 0, url = url, imageUrl = imageUrl, uri = null) {
+        this.musicKey = musicKey
+    }
+
     val number: Int
         get() = index + 1
 

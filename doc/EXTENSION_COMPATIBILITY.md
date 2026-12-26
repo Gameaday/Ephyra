@@ -18,7 +18,7 @@ Conflating them is what produced the reported MangaDex failure. The version says
 
 ## Supported versions
 
-`ExtensionLoader` accepts **`1.6` only** (`SUPPORTED_LIB_VERSIONS = listOf(1.6)`), read from the
+`ExtensionLoader` accepts **`1.6` and `1.7`** (`SUPPORTED_LIB_VERSIONS = listOf(1.6, 1.7)`), read from the
 `tachiyomix.extensionLib` manifest key, falling back to a version parsed out of the version name for
 older APKs. An extension declaring anything else - including `1.4` and `1.5` - is rejected with
 `LoadFailureReason.UNSUPPORTED_LIB_VERSION` rather than loaded and left to fail later, which is the
@@ -168,11 +168,13 @@ the more consequential gap: an extension assigning a field we did not declare fa
 
 **Now closed.** Upstream declares, and this fork now declares:
 
-| Model | Fields added |
+| Model | Fields / types |
 |---|---|
-`SManga` | `genres`, `banner`, `altTitles`, `contentRating`, `score`, `readingMode`, `language` |
-`SChapter` | `number`, `volume`, `scanlators`, `note`, `language`, `locked` |
-`SMangaUpdate` | primary constructor taking two suspending lambdas, plus the eager secondary form |
+`SManga` | `genres` (mirrored with `genre`), `banner`, `altTitles`, `contentRating` (nullable `Everyone`/`Teen`/`Mature`/`Adults`), `rating` (plus deprecated `score`), `externalLinks`, `extraInfo`, `trackers`, `stats`, `readingMode` (`RightToLeft`/`LeftToRight`/`LongStrip`), `language`, `originalLanguage`, statuses `DROPPED` (7) and `UPCOMING` (8) |
+`SChapter` | `thumbnail`, `number` (mirrored with `chapter_number`, `"nan"` treated as absent), `volume`, `scanlators` (mirrored with `scanlator`), `contentAccess` (plus deprecated `locked`), `note`, `language`, `stats`, `hasMusic` |
+`SMangaUpdate` | primary constructor taking two suspending lambdas plus optional `related`, eager secondary form, legacy 2-arg constructor, and hidden blocking `getManga`/`getChapters` accessors |
+`Page` | `musicKey`, plus `Page()` and `Page(url, imageUrl, musicKey)` constructors alongside the existing 1.6 primary constructor |
+`Source` / `HttpSource` / `AppInfo` | `Source.language` (normalizing `lang`), `HttpSource.musicRequest`, `AppInfo.getMaxContentRating`, `eu.kanade.tachiyomi.source.ResolvableSource`, `SourceMigrator`, `SourceMigrators`, `ImageDecoder` |
 
 **The deprecated fields are not a substitute, and upstream does not mirror between them.** It
 deprecates `genre`/`scanlator` and `chapter_number` rather than removing them and keeps the new field
@@ -301,7 +303,7 @@ What was done, in one change:
 
 The divergence is gated three ways: `SourceApiContractTest` asserts the removed members are absent
 from the compiled ABI, `SourceApiBoundaryTest` scans `source-api/src/main` for any `rx.*`/`Observable`
-token, and `ExtensionLoaderVersionTest` pins `SUPPORTED_LIB_VERSIONS` to `listOf(1.6)`.
+token, and `ExtensionLoaderVersionTest` pins `SUPPORTED_LIB_VERSIONS` to `listOf(1.6, 1.7)`.
 
 ## Why this is a capability model and not a flag
 
